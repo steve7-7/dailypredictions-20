@@ -10,42 +10,111 @@ interface Prediction {
   status: string;
   odds: Record<string, number>;
   competition_name: string;
+  competition_cluster: string;
+  federation: string;
+  season: string;
+  is_expired: boolean;
+  market: string;
+  result: string;
+  last_update_at: string;
 }
 
 const SAMPLE_PREDICTIONS: Prediction[] = [
   {
-    id: 405930,
-    start_date: "2026-05-11T00:00:00",
-    home_team: "Minnesota United",
-    away_team: "Austin FC",
-    prediction: "1",
+    competition_cluster: "Paraguay",
+    prediction: "2",
     status: "pending",
+    federation: "CONMEBOL",
+    is_expired: false,
+    season: "2026 - Apertura",
+    id: 405921,
+    result: "",
+    start_date: "2026-05-11T00:00:00",
+    last_update_at: "2026-05-10T16:58:02.154138",
+    home_team: "Sportivo Luqueno",
+    competition_name: "Primera Division",
+    away_team: "Libertad Asuncion",
+    market: "classic",
     odds: {
-      "1": 1.702,
-      "2": 4.552,
-      "12": 1.228,
-      "X": 3.96,
-      "1X": 1.182,
-      "X2": 2.088,
+      "1": 3.26,
+      "2": 2.15,
+      "12": 1.306,
+      "X": 3.136,
+      "1X": 1.622,
+      "X2": 1.282,
     },
-    competition_name: "Major League Soccer",
   },
   {
-    id: 405931,
-    start_date: "2026-05-11T02:00:00",
-    home_team: "Los Angeles FC",
-    away_team: "Houston Dynamo",
-    prediction: "1",
+    competition_cluster: "Bolivia",
+    prediction: "2",
     status: "pending",
+    federation: "CONMEBOL",
+    is_expired: false,
+    season: "2026",
+    id: 405902,
+    result: "",
+    start_date: "2026-05-11T00:30:00",
+    last_update_at: "2026-05-10T16:58:02.154138",
+    home_team: "Blooming Santa Cruz",
+    competition_name: "Primera Division",
+    away_team: "Bolivar La Paz",
+    market: "classic",
     odds: {
-      "1": 1.632,
-      "2": 5.048,
-      "12": 1.224,
-      "X": 4.058,
-      "1X": 1.146,
-      "X2": 2.23,
+      "1": 3.18,
+      "2": 1.882,
+      "12": 1.202,
+      "X": 3.71,
+      "1X": 1.748,
+      "X2": 1.274,
     },
-    competition_name: "Major League Soccer",
+  },
+  {
+    competition_cluster: "Brazil",
+    prediction: "1X",
+    status: "pending",
+    federation: "CONMEBOL",
+    is_expired: false,
+    season: "2026",
+    id: 405904,
+    result: "",
+    start_date: "2026-05-11T00:30:00",
+    last_update_at: "2026-05-10T16:58:02.154138",
+    home_team: "Vasco Da Gama RJ",
+    competition_name: "Serie A",
+    away_team: "Atletico PR",
+    market: "classic",
+    odds: {
+      "1": 1.862,
+      "2": 4.306,
+      "12": 1.306,
+      "X": 3.39,
+      "1X": 1.212,
+      "X2": 1.908,
+    },
+  },
+  {
+    competition_cluster: "Ecuador",
+    prediction: "1X",
+    status: "pending",
+    federation: "CONMEBOL",
+    is_expired: false,
+    season: "2026",
+    id: 405907,
+    result: "",
+    start_date: "2026-05-11T00:10:00",
+    last_update_at: "2026-05-10T16:58:02.154138",
+    home_team: "Manta FC",
+    competition_name: "Serie A",
+    away_team: "Macara Ambato",
+    market: "classic",
+    odds: {
+      "1": 2.706,
+      "2": 2.584,
+      "12": 1.346,
+      "X": 2.984,
+      "1X": 1.446,
+      "X2": 1.38,
+    },
   },
 ];
 
@@ -139,20 +208,23 @@ export default function Index() {
               {/* Match Header */}
               <div className="p-6 pb-4 border-b border-slate-100">
                 <div className="flex items-center justify-between mb-3">
-                  <span className="text-xs font-semibold text-slate-500 uppercase tracking-wide">
-                    {match.competition_name}
-                  </span>
+                  <div>
+                    <span className="text-xs font-semibold text-slate-500 uppercase tracking-wide">
+                      {match.competition_name}
+                    </span>
+                    <p className="text-xs text-slate-400 mt-1">{match.competition_cluster} • {match.season}</p>
+                  </div>
                   <span className="inline-flex items-center gap-1 px-2 py-1 rounded bg-blue-50 text-blue-700 text-xs font-medium">
                     <span className="w-2 h-2 rounded-full bg-blue-500 animate-pulse" />
                     {match.status}
                   </span>
                 </div>
-                <div className="flex items-center justify-between text-slate-700">
-                  <div className="text-sm font-medium">{match.home_team}</div>
-                  <span className="text-xs text-slate-500">
+                <div className="flex items-center justify-between text-slate-700 mt-4">
+                  <div className="text-sm font-medium flex-1">{match.home_team}</div>
+                  <span className="text-xs text-slate-500 px-2 whitespace-nowrap">
                     {formatTime(match.start_date)}
                   </span>
-                  <div className="text-sm font-medium">{match.away_team}</div>
+                  <div className="text-sm font-medium flex-1 text-right">{match.away_team}</div>
                 </div>
               </div>
 

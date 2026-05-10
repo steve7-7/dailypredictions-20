@@ -1,5 +1,6 @@
 import { useState, useEffect } from "react";
-import { TrendingUp, Calendar, AlertCircle, Loader } from "lucide-react";
+import { TrendingUp, Calendar, AlertCircle, Loader, BarChart3 } from "lucide-react";
+import { Link } from "react-router-dom";
 
 interface Prediction {
   id: number;
@@ -93,17 +94,23 @@ export default function Index() {
                 <p className="text-xs text-slate-500">Daily Sports Predictions</p>
               </div>
             </div>
-            <div className="text-right">
-              <p className="text-sm font-medium text-slate-900">
-                {new Date().toLocaleDateString([], {
-                  weekday: "long",
-                  month: "long",
-                  day: "numeric",
-                })}
-              </p>
-              <p className="text-xs text-slate-500">
-                {predictions.length} Matches Today
-              </p>
+            <div className="flex items-center gap-6">
+              <Link to="/stats" className="flex items-center gap-2 text-sm font-medium text-slate-600 hover:text-slate-900 transition-colors">
+                <BarChart3 className="w-4 h-4" />
+                Stats
+              </Link>
+              <div className="text-right">
+                <p className="text-sm font-medium text-slate-900">
+                  {new Date().toLocaleDateString([], {
+                    weekday: "long",
+                    month: "long",
+                    day: "numeric",
+                  })}
+                </p>
+                <p className="text-xs text-slate-500">
+                  {predictions.length} Matches Today
+                </p>
+              </div>
             </div>
           </div>
         </div>

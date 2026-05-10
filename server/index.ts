@@ -3,6 +3,7 @@ import express from "express";
 import cors from "cors";
 import { handleDemo } from "./routes/demo";
 import { handlePredictions } from "./routes/predictions";
+import { handlePerformanceStats } from "./routes/performance-stats";
 
 export function createServer() {
   const app = express();
@@ -20,6 +21,7 @@ export function createServer() {
 
   app.get("/api/demo", handleDemo);
   app.get("/api/predictions", handlePredictions);
+  app.get("/api/performance-stats", handlePerformanceStats);
 
   return app;
 }

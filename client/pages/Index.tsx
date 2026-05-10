@@ -1,5 +1,5 @@
-import { useState } from "react";
-import { TrendingUp, Calendar } from "lucide-react";
+import { useState, useEffect } from "react";
+import { TrendingUp, Calendar, AlertCircle, Loader } from "lucide-react";
 
 interface Prediction {
   id: number;
@@ -19,105 +19,6 @@ interface Prediction {
   last_update_at: string;
 }
 
-const SAMPLE_PREDICTIONS: Prediction[] = [
-  {
-    competition_cluster: "Paraguay",
-    prediction: "2",
-    status: "pending",
-    federation: "CONMEBOL",
-    is_expired: false,
-    season: "2026 - Apertura",
-    id: 405921,
-    result: "",
-    start_date: "2026-05-11T00:00:00",
-    last_update_at: "2026-05-10T16:58:02.154138",
-    home_team: "Sportivo Luqueno",
-    competition_name: "Primera Division",
-    away_team: "Libertad Asuncion",
-    market: "classic",
-    odds: {
-      "1": 3.26,
-      "2": 2.15,
-      "12": 1.306,
-      "X": 3.136,
-      "1X": 1.622,
-      "X2": 1.282,
-    },
-  },
-  {
-    competition_cluster: "Bolivia",
-    prediction: "2",
-    status: "pending",
-    federation: "CONMEBOL",
-    is_expired: false,
-    season: "2026",
-    id: 405902,
-    result: "",
-    start_date: "2026-05-11T00:30:00",
-    last_update_at: "2026-05-10T16:58:02.154138",
-    home_team: "Blooming Santa Cruz",
-    competition_name: "Primera Division",
-    away_team: "Bolivar La Paz",
-    market: "classic",
-    odds: {
-      "1": 3.18,
-      "2": 1.882,
-      "12": 1.202,
-      "X": 3.71,
-      "1X": 1.748,
-      "X2": 1.274,
-    },
-  },
-  {
-    competition_cluster: "Brazil",
-    prediction: "1X",
-    status: "pending",
-    federation: "CONMEBOL",
-    is_expired: false,
-    season: "2026",
-    id: 405904,
-    result: "",
-    start_date: "2026-05-11T00:30:00",
-    last_update_at: "2026-05-10T16:58:02.154138",
-    home_team: "Vasco Da Gama RJ",
-    competition_name: "Serie A",
-    away_team: "Atletico PR",
-    market: "classic",
-    odds: {
-      "1": 1.862,
-      "2": 4.306,
-      "12": 1.306,
-      "X": 3.39,
-      "1X": 1.212,
-      "X2": 1.908,
-    },
-  },
-  {
-    competition_cluster: "Ecuador",
-    prediction: "1X",
-    status: "pending",
-    federation: "CONMEBOL",
-    is_expired: false,
-    season: "2026",
-    id: 405907,
-    result: "",
-    start_date: "2026-05-11T00:10:00",
-    last_update_at: "2026-05-10T16:58:02.154138",
-    home_team: "Manta FC",
-    competition_name: "Serie A",
-    away_team: "Macara Ambato",
-    market: "classic",
-    odds: {
-      "1": 2.706,
-      "2": 2.584,
-      "12": 1.346,
-      "X": 2.984,
-      "1X": 1.446,
-      "X2": 1.38,
-    },
-  },
-];
-
 function formatTime(isoString: string): string {
   const date = new Date(isoString);
   return date.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
@@ -131,15 +32,49 @@ function getPredictionLabel(prediction: string): string {
       return "Away Win";
     case "X":
       return "Draw";
+    case "1X":
+      return "Home Win or Draw";
+    case "12":
+      return "Home or Away Win";
+    case "X2":
+      return "Draw or Away Win";
     default:
       return prediction;
   }
 }
 
 export default function Index() {
+  const [predictions, setPredictions] = useState<Prediction[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
   const [selectedPrediction, setSelectedPrediction] = useState<number | null>(
     null
   );
+
+  useEffect(() => {
+    fetchPredictions();
+  }, []);
+
+  const fetchPredictions = async () => {
+    try {
+      setLoading(true);
+      setError(null);
+      const response = await fetch("/api/predictions");
+      if (!response.ok) {
+        throw new Error("Failed to fetch predictions");
+      }
+      const result = await response.json();
+      const predictionsData = result.data || [];
+      setPredictions(predictionsData);
+    } catch (err) {
+      setError(
+        err instanceof Error ? err.message : "An error occurred while fetching predictions"
+      );
+      console.error("Error fetching predictions:", err);
+    } finally {
+      setLoading(false);
+    }
+  };
 
   return (
     <div className="min-h-screen bg-gradient-to-b from-slate-50 via-white to-slate-50">
@@ -167,7 +102,7 @@ export default function Index() {
                 })}
               </p>
               <p className="text-xs text-slate-500">
-                {SAMPLE_PREDICTIONS.length} Matches Today
+                {predictions.length} Matches Today
               </p>
             </div>
           </div>
@@ -193,106 +128,154 @@ export default function Index() {
           </p>
         </div>
 
-        {/* Predictions Grid */}
-        <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3 mb-8">
-          {SAMPLE_PREDICTIONS.map((match) => (
-            <div
-              key={match.id}
-              onClick={() =>
-                setSelectedPrediction(
-                  selectedPrediction === match.id ? null : match.id
-                )
-              }
-              className="group cursor-pointer bg-white rounded-xl border border-slate-200 hover:border-primary/50 hover:shadow-lg transition-all duration-300 overflow-hidden"
-            >
-              {/* Match Header */}
-              <div className="p-6 pb-4 border-b border-slate-100">
-                <div className="flex items-center justify-between mb-3">
-                  <div>
-                    <span className="text-xs font-semibold text-slate-500 uppercase tracking-wide">
-                      {match.competition_name}
-                    </span>
-                    <p className="text-xs text-slate-400 mt-1">{match.competition_cluster} • {match.season}</p>
-                  </div>
-                  <span className="inline-flex items-center gap-1 px-2 py-1 rounded bg-blue-50 text-blue-700 text-xs font-medium">
-                    <span className="w-2 h-2 rounded-full bg-blue-500 animate-pulse" />
-                    {match.status}
-                  </span>
-                </div>
-                <div className="flex items-center justify-between text-slate-700 mt-4">
-                  <div className="text-sm font-medium flex-1">{match.home_team}</div>
-                  <span className="text-xs text-slate-500 px-2 whitespace-nowrap">
-                    {formatTime(match.start_date)}
-                  </span>
-                  <div className="text-sm font-medium flex-1 text-right">{match.away_team}</div>
-                </div>
-              </div>
+        {/* Loading State */}
+        {loading && (
+          <div className="flex items-center justify-center py-16">
+            <div className="text-center">
+              <Loader className="w-8 h-8 text-primary animate-spin mx-auto mb-3" />
+              <p className="text-slate-600">Loading predictions...</p>
+            </div>
+          </div>
+        )}
 
-              {/* Prediction Highlight */}
-              <div className="px-6 py-4 bg-gradient-to-r from-primary/5 to-secondary/5">
-                <div className="flex items-center justify-between">
-                  <span className="text-sm text-slate-600">Our Prediction:</span>
-                  <span className="inline-flex items-center gap-2 px-3 py-1 rounded-lg bg-primary text-white font-semibold text-sm">
-                    <span className="w-2 h-2 rounded-full bg-white" />
-                    {getPredictionLabel(match.prediction)}
-                  </span>
-                </div>
-              </div>
-
-              {/* Odds Preview / Expanded */}
-              {selectedPrediction === match.id && (
-                <div className="px-6 py-4 bg-slate-50 border-t border-slate-100 animate-in fade-in duration-200">
-                  <h4 className="text-sm font-semibold text-slate-900 mb-3">
-                    Available Odds
-                  </h4>
-                  <div className="grid grid-cols-3 gap-2">
-                    {Object.entries(match.odds).map(([market, odd]) => (
-                      <div
-                        key={market}
-                        className="bg-white p-2 rounded border border-slate-200 text-center hover:border-primary/50 transition-colors"
-                      >
-                        <div className="text-xs font-semibold text-slate-600">
-                          {market}
-                        </div>
-                        <div className="text-sm font-bold text-primary mt-1">
-                          {odd.toFixed(2)}
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              )}
-
-              {/* Footer */}
-              <div className="px-6 py-3 bg-white border-t border-slate-100">
-                <button className="w-full text-sm font-medium text-primary hover:text-secondary transition-colors">
-                  {selectedPrediction === match.id
-                    ? "Hide Odds"
-                    : "View Full Odds"}
+        {/* Error State */}
+        {error && (
+          <div className="p-4 rounded-lg border border-red-200 bg-red-50 mb-8">
+            <div className="flex items-start gap-3">
+              <AlertCircle className="w-5 h-5 text-red-600 flex-shrink-0 mt-0.5" />
+              <div>
+                <h3 className="font-semibold text-red-900">Error Loading Predictions</h3>
+                <p className="text-sm text-red-700 mt-1">{error}</p>
+                <button
+                  onClick={fetchPredictions}
+                  className="text-sm font-medium text-red-600 hover:text-red-700 mt-2 underline"
+                >
+                  Try Again
                 </button>
               </div>
             </div>
-          ))}
-        </div>
+          </div>
+        )}
 
-        {/* CTA Section */}
-        <div className="bg-gradient-to-r from-primary via-secondary to-primary/80 rounded-2xl p-8 md:p-12 text-center text-white">
-          <h3 className="text-3xl font-bold mb-3">Stay Updated</h3>
-          <p className="text-primary-foreground/90 mb-6 max-w-2xl mx-auto">
-            Get daily predictions delivered to your inbox. Sign up to receive
-            expert analysis and odds updates.
-          </p>
-          <div className="flex gap-3 justify-center flex-col sm:flex-row">
-            <input
-              type="email"
-              placeholder="Enter your email"
-              className="px-4 py-3 rounded-lg text-slate-900 placeholder-slate-500 flex-1 sm:flex-initial sm:min-w-64 focus:outline-none focus:ring-2 focus:ring-white/50"
-            />
-            <button className="px-6 py-3 bg-white text-primary font-semibold rounded-lg hover:bg-slate-50 transition-colors">
-              Subscribe
+        {/* Predictions Grid */}
+        {!loading && predictions.length > 0 && (
+          <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3 mb-8">
+            {predictions.map((match) => (
+              <div
+                key={match.id}
+                onClick={() =>
+                  setSelectedPrediction(
+                    selectedPrediction === match.id ? null : match.id
+                  )
+                }
+                className="group cursor-pointer bg-white rounded-xl border border-slate-200 hover:border-primary/50 hover:shadow-lg transition-all duration-300 overflow-hidden"
+              >
+                {/* Match Header */}
+                <div className="p-6 pb-4 border-b border-slate-100">
+                  <div className="flex items-center justify-between mb-3">
+                    <div>
+                      <span className="text-xs font-semibold text-slate-500 uppercase tracking-wide">
+                        {match.competition_name}
+                      </span>
+                      <p className="text-xs text-slate-400 mt-1">{match.competition_cluster} • {match.season}</p>
+                    </div>
+                    <span className="inline-flex items-center gap-1 px-2 py-1 rounded bg-blue-50 text-blue-700 text-xs font-medium">
+                      <span className="w-2 h-2 rounded-full bg-blue-500 animate-pulse" />
+                      {match.status}
+                    </span>
+                  </div>
+                  <div className="flex items-center justify-between text-slate-700 mt-4">
+                    <div className="text-sm font-medium flex-1">{match.home_team}</div>
+                    <span className="text-xs text-slate-500 px-2 whitespace-nowrap">
+                      {formatTime(match.start_date)}
+                    </span>
+                    <div className="text-sm font-medium flex-1 text-right">{match.away_team}</div>
+                  </div>
+                </div>
+
+                {/* Prediction Highlight */}
+                <div className="px-6 py-4 bg-gradient-to-r from-primary/5 to-secondary/5">
+                  <div className="flex items-center justify-between">
+                    <span className="text-sm text-slate-600">Our Prediction:</span>
+                    <span className="inline-flex items-center gap-2 px-3 py-1 rounded-lg bg-primary text-white font-semibold text-sm">
+                      <span className="w-2 h-2 rounded-full bg-white" />
+                      {getPredictionLabel(match.prediction)}
+                    </span>
+                  </div>
+                </div>
+
+                {/* Odds Preview / Expanded */}
+                {selectedPrediction === match.id && (
+                  <div className="px-6 py-4 bg-slate-50 border-t border-slate-100 animate-in fade-in duration-200">
+                    <h4 className="text-sm font-semibold text-slate-900 mb-3">
+                      Available Odds
+                    </h4>
+                    <div className="grid grid-cols-3 gap-2">
+                      {Object.entries(match.odds).map(([market, odd]) => (
+                        <div
+                          key={market}
+                          className="bg-white p-2 rounded border border-slate-200 text-center hover:border-primary/50 transition-colors"
+                        >
+                          <div className="text-xs font-semibold text-slate-600">
+                            {market}
+                          </div>
+                          <div className="text-sm font-bold text-primary mt-1">
+                            {odd.toFixed(2)}
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                {/* Footer */}
+                <div className="px-6 py-3 bg-white border-t border-slate-100">
+                  <button className="w-full text-sm font-medium text-primary hover:text-secondary transition-colors">
+                    {selectedPrediction === match.id
+                      ? "Hide Odds"
+                      : "View Full Odds"}
+                  </button>
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+
+        {/* Empty State */}
+        {!loading && predictions.length === 0 && !error && (
+          <div className="text-center py-16">
+            <Calendar className="w-12 h-12 text-slate-300 mx-auto mb-4" />
+            <h3 className="text-lg font-semibold text-slate-900 mb-2">No Predictions Available</h3>
+            <p className="text-slate-600 mb-6">Check back later for today's matches</p>
+            <button
+              onClick={fetchPredictions}
+              className="px-4 py-2 bg-primary text-white rounded-lg hover:bg-primary/90 transition-colors"
+            >
+              Refresh
             </button>
           </div>
-        </div>
+        )}
+
+        {/* CTA Section */}
+        {predictions.length > 0 && (
+          <div className="bg-gradient-to-r from-primary via-secondary to-primary/80 rounded-2xl p-8 md:p-12 text-center text-white">
+            <h3 className="text-3xl font-bold mb-3">Stay Updated</h3>
+            <p className="text-primary-foreground/90 mb-6 max-w-2xl mx-auto">
+              Get daily predictions delivered to your inbox. Sign up to receive
+              expert analysis and odds updates.
+            </p>
+            <div className="flex gap-3 justify-center flex-col sm:flex-row">
+              <input
+                type="email"
+                placeholder="Enter your email"
+                className="px-4 py-3 rounded-lg text-slate-900 placeholder-slate-500 flex-1 sm:flex-initial sm:min-w-64 focus:outline-none focus:ring-2 focus:ring-white/50"
+              />
+              <button className="px-6 py-3 bg-white text-primary font-semibold rounded-lg hover:bg-slate-50 transition-colors">
+                Subscribe
+              </button>
+            </div>
+          </div>
+        )}
       </main>
 
       {/* Footer */}

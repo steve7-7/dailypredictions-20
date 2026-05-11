@@ -20,6 +20,14 @@ export function createServer() {
     res.json({ message: ping });
   });
 
+  app.get("/api/debug/env", (_req, res) => {
+    res.json({
+      hasApiKey: !!process.env.RAPIDAPI_KEY,
+      nodeEnv: process.env.NODE_ENV,
+      timestamp: new Date().toISOString(),
+    });
+  });
+
   app.get("/api/demo", handleDemo);
   app.get("/api/predictions", handlePredictions);
   app.get("/api/performance-stats", handlePerformanceStats);

@@ -32,13 +32,20 @@ export default function Stats() {
     try {
       setLoading(true);
       setError(null);
+
+      console.log("Fetching performance stats...");
       const response = await fetch("/api/performance-stats?market=classic");
 
       if (!response.ok) {
-        const errorData = await response.json().catch(() => ({}));
-        throw new Error(
-          errorData.error || `Failed to fetch: ${response.status} ${response.statusText}`
-        );
+        let errorMessage = `Failed to fetch: ${response.status} ${response.statusText}`;
+        try {
+          const errorData = await response.json();
+          errorMessage = errorData.error || errorMessage;
+          console.error("API error details:", errorData);
+        } catch (_) {
+          // Response wasn't JSON
+        }
+        throw new Error(errorMessage);
       }
 
       const result = await response.json();

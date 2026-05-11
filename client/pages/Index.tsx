@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { TrendingUp, Calendar, AlertCircle, Loader, BarChart3 } from "lucide-react";
+import { TrendingUp, Calendar, AlertCircle, Loader, BarChart3, History } from "lucide-react";
 import { Link } from "react-router-dom";
 
 interface Prediction {
@@ -98,6 +98,10 @@ export default function Index() {
               <Link to="/stats" className="flex items-center gap-2 text-sm font-medium text-slate-600 hover:text-slate-900 transition-colors">
                 <BarChart3 className="w-4 h-4" />
                 Stats
+              </Link>
+              <Link to="/past-predictions" className="flex items-center gap-2 text-sm font-medium text-slate-600 hover:text-slate-900 transition-colors">
+                <History className="w-4 h-4" />
+                History
               </Link>
               <div className="text-right">
                 <p className="text-sm font-medium text-slate-900">

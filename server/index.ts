@@ -5,6 +5,7 @@ import { handleDemo } from "./routes/demo";
 import { handlePredictions } from "./routes/predictions";
 import { handlePerformanceStats } from "./routes/performance-stats";
 import { handleFixtureIds } from "./routes/fixture-ids";
+import { handlePastPredictions } from "./routes/past-predictions";
 
 export function createServer() {
   const app = express();
@@ -32,6 +33,7 @@ export function createServer() {
   app.get("/api/predictions", handlePredictions);
   app.get("/api/performance-stats", handlePerformanceStats);
   app.get("/api/fixture-ids", handleFixtureIds);
+  app.get("/api/past-predictions", handlePastPredictions);
 
   return app;
 }

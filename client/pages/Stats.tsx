@@ -32,25 +32,39 @@ export default function Stats() {
     try {
       setLoading(true);
       setError(null);
-      const response = await fetch("/api/performance-stats");
+      const response = await fetch("/api/performance-stats?market=classic");
+
       if (!response.ok) {
-        throw new Error("Failed to fetch performance stats");
+        const errorData = await response.json().catch(() => ({}));
+        throw new Error(
+          errorData.error || `Failed to fetch: ${response.status} ${response.statusText}`
+        );
       }
+
       const result = await response.json();
+      console.log("Performance stats response:", result);
+
       // Handle different response formats
-      let statsData = [];
+      let statsData: PerformanceStat[] = [];
       if (Array.isArray(result)) {
         statsData = result;
       } else if (result.data && Array.isArray(result.data)) {
         statsData = result.data;
       } else if (result.tipsters && Array.isArray(result.tipsters)) {
         statsData = result.tipsters;
+      } else if (typeof result === "object" && result !== null) {
+        // Try to extract array from unknown object structure
+        const values = Object.values(result);
+        if (Array.isArray(values[0])) {
+          statsData = values[0];
+        }
       }
-      setStats(statsData);
+
+      console.log("Processed stats data:", statsData);
+      setStats(statsData || []);
     } catch (err) {
-      setError(
-        err instanceof Error ? err.message : "An error occurred while fetching stats"
-      );
+      const errorMessage = err instanceof Error ? err.message : "An error occurred while fetching stats";
+      setError(errorMessage);
       console.error("Error fetching stats:", err);
       setStats([]);
     } finally {

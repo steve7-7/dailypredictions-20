@@ -37,13 +37,22 @@ export default function Stats() {
         throw new Error("Failed to fetch performance stats");
       }
       const result = await response.json();
-      const statsData = result.data || [];
+      // Handle different response formats
+      let statsData = [];
+      if (Array.isArray(result)) {
+        statsData = result;
+      } else if (result.data && Array.isArray(result.data)) {
+        statsData = result.data;
+      } else if (result.tipsters && Array.isArray(result.tipsters)) {
+        statsData = result.tipsters;
+      }
       setStats(statsData);
     } catch (err) {
       setError(
         err instanceof Error ? err.message : "An error occurred while fetching stats"
       );
       console.error("Error fetching stats:", err);
+      setStats([]);
     } finally {
       setLoading(false);
     }
@@ -58,21 +67,25 @@ export default function Stats() {
     }
   };
 
-  const filteredAndSortedStats = stats
-    .filter((stat) => stat.accuracy >= minAccuracy)
-    .sort((a, b) => {
-      const aVal = a[sortKey];
-      const bVal = b[sortKey];
-      const comparison = aVal > bVal ? 1 : aVal < bVal ? -1 : 0;
-      return sortOrder === "asc" ? comparison : -comparison;
-    });
+  const filteredAndSortedStats = Array.isArray(stats)
+    ? stats
+        .filter((stat) => stat.accuracy >= minAccuracy)
+        .sort((a, b) => {
+          const aVal = a[sortKey];
+          const bVal = b[sortKey];
+          const comparison = aVal > bVal ? 1 : aVal < bVal ? -1 : 0;
+          return sortOrder === "asc" ? comparison : -comparison;
+        })
+    : [];
 
-  const avgAccuracy = stats.length > 0
+  const avgAccuracy = Array.isArray(stats) && stats.length > 0
     ? (stats.reduce((sum, s) => sum + s.accuracy, 0) / stats.length).toFixed(1)
     : 0;
 
-  const totalProfit = stats.reduce((sum, s) => sum + s.total_profit_loss, 0);
-  const avgROI = stats.length > 0
+  const totalProfit = Array.isArray(stats)
+    ? stats.reduce((sum, s) => sum + s.total_profit_loss, 0)
+    : 0;
+  const avgROI = Array.isArray(stats) && stats.length > 0
     ? (stats.reduce((sum, s) => sum + s.roi, 0) / stats.length).toFixed(1)
     : 0;
 
@@ -175,7 +188,7 @@ export default function Stats() {
         )}
 
         {/* Stats Summary Cards */}
-        {!loading && stats.length > 0 && (
+        {!loading && Array.isArray(stats) && stats.length > 0 && (
           <div className="grid md:grid-cols-4 gap-4 mb-8">
             <div className="bg-gradient-to-br from-blue-50 to-blue-100 border border-blue-200 rounded-xl p-6">
               <div className="text-sm font-medium text-blue-700 mb-2">Total Tipsters</div>
@@ -203,7 +216,7 @@ export default function Stats() {
         )}
 
         {/* Filters */}
-        {!loading && stats.length > 0 && (
+        {!loading && Array.isArray(stats) && stats.length > 0 && (
           <div className="mb-6 bg-white border border-slate-200 rounded-lg p-4">
             <label className="block text-sm font-medium text-slate-900 mb-2">
               Filter by minimum accuracy: {minAccuracy}%
@@ -326,7 +339,7 @@ export default function Stats() {
         )}
 
         {/* Empty State */}
-        {!loading && filteredAndSortedStats.length === 0 && stats.length > 0 && (
+        {!loading && filteredAndSortedStats.length === 0 && Array.isArray(stats) && stats.length > 0 && (
           <div className="text-center py-16">
             <BarChart3 className="w-12 h-12 text-slate-300 mx-auto mb-4" />
             <h3 className="text-lg font-semibold text-slate-900 mb-2">No Tipsters Match Criteria</h3>
@@ -340,7 +353,7 @@ export default function Stats() {
           </div>
         )}
 
-        {!loading && stats.length === 0 && !error && (
+        {!loading && (!Array.isArray(stats) || stats.length === 0) && !error && (
           <div className="text-center py-16">
             <BarChart3 className="w-12 h-12 text-slate-300 mx-auto mb-4" />
             <h3 className="text-lg font-semibold text-slate-900 mb-2">No Stats Available</h3>
@@ -355,7 +368,7 @@ export default function Stats() {
         )}
 
         {/* Info Section */}
-        {!loading && stats.length > 0 && (
+        {!loading && Array.isArray(stats) && stats.length > 0 && (
           <div className="mt-12 grid md:grid-cols-3 gap-6">
             <div className="bg-blue-50 border border-blue-200 rounded-xl p-6">
               <h3 className="font-semibold text-blue-900 mb-2">Accuracy</h3>

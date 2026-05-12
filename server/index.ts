@@ -7,6 +7,7 @@ import { handlePerformanceStats } from "./routes/performance-stats";
 import { handleFixtureIds } from "./routes/fixture-ids";
 import { handlePastPredictions } from "./routes/past-predictions";
 import { handleBetigoloHistory } from "./routes/betigolo-history";
+import { handleBetminerAccumulators, handleClearBetminerCache } from "./routes/betminer-accumulators";
 
 export function createServer() {
   const app = express();
@@ -36,6 +37,8 @@ export function createServer() {
   app.get("/api/fixture-ids", handleFixtureIds);
   app.get("/api/past-predictions", handlePastPredictions);
   app.get("/api/betigolo-history", handleBetigoloHistory);
+  app.get("/api/betminer-accumulators", handleBetminerAccumulators);
+  app.post("/api/cache/clear", handleClearBetminerCache);
 
   return app;
 }

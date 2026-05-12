@@ -9,6 +9,7 @@ import { BrowserRouter, Routes, Route } from "react-router-dom";
 import PreviousResults from "./pages/PreviousResults";
 import Index from "./pages/Index";
 import Stats from "./pages/Stats";
+import Accumulators from "./pages/Accumulators";
 import PastPredictions from "./pages/PastPredictions";
 import Diagnostics from "./pages/Diagnostics";
 import NotFound from "./pages/NotFound";

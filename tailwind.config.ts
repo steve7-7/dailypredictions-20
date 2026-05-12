@@ -27,6 +27,8 @@ export default {
           DEFAULT: "hsl(var(--secondary))",
           foreground: "hsl(var(--secondary-foreground))",
         },
+        indigo: "hsl(var(--indigo))",
+        "hot-pink": "hsl(var(--hot-pink))",
         destructive: {
           DEFAULT: "hsl(var(--destructive))",
           foreground: "hsl(var(--destructive-foreground))",

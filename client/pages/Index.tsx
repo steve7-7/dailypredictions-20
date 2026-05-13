@@ -11,6 +11,7 @@ import {
 import { Link, useSearchParams } from "react-router-dom";
 import { SubscriptionVerifyResponse, UserAuthResponse } from "@shared/api";
 import { getAuthToken, setAuthToken, clearAuthToken } from "@/utils/auth";
+import { useSEO } from "@/hooks/useSEO";
 
 interface Prediction {
   id: number;
@@ -58,6 +59,15 @@ function getPredictionLabel(prediction: string): string {
 }
 
 export default function Index() {
+  useSEO({
+    title: "Today's Football Predictions - ScorePredicted | Daily Expert Tips",
+    description:
+      "Get today's expert football predictions with live odds across multiple markets. Subscribe to unlock premium daily tips from global competitions.",
+    keywords:
+      "today football predictions, daily tips, football odds, expert predictions, sports betting tips today",
+    canonicalUrl: "https://dailyfreepredictions.hyper.co.ke/predictions",
+  });
+
   const [searchParams] = useSearchParams();
   const [predictions, setPredictions] = useState<Prediction[]>([]);
   const [loading, setLoading] = useState(true);

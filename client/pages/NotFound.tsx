@@ -1,7 +1,15 @@
 import { useLocation } from "react-router-dom";
 import { useEffect } from "react";
+import { useSEO } from "@/hooks/useSEO";
 
 const NotFound = () => {
+  useSEO({
+    title: "Page Not Found - ScorePredicted | 404",
+    description:
+      "The page you are looking for doesn't exist. Return to ScorePredicted for daily football predictions and expert tips.",
+    noIndex: true,
+  });
+
   const location = useLocation();
 
   useEffect(() => {

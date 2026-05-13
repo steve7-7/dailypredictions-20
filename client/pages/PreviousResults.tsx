@@ -1,6 +1,7 @@
 import { useState, useEffect } from "react";
 import { TrendingUp, AlertCircle, Loader, Trophy, CheckCircle2, XCircle, Clock } from "lucide-react";
 import { Link } from "react-router-dom";
+import { useSEO } from "@/hooks/useSEO";
 
 interface Result {
   id?: string | number;
@@ -18,7 +19,16 @@ interface Result {
 type FilterStatus = "all" | "won" | "lost" | "pending";
 
 export default function PreviousResults() {
-  const [results, setResults] = useState<Result[]>([]);
+  useSEO({
+    title: "Prediction Results - ScorePredicted | Win/Loss Tracker",
+    description:
+      "View all previous football prediction results on ScorePredicted. Track wins, losses, and overall success rate with our transparent prediction history.",
+    keywords:
+      "prediction results, football tips results, sports betting results, prediction history, win rate tracker",
+    canonicalUrl: "https://dailyfreepredictions.hyper.co.ke/",
+  });
+
+    const [results, setResults] = useState<Result[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [filterStatus, setFilterStatus] = useState<FilterStatus>("all");

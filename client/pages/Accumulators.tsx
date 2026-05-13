@@ -1,6 +1,7 @@
 import { useState, useEffect } from "react";
 import { TrendingUp, AlertCircle, Loader, Zap, RefreshCw, Clock } from "lucide-react";
 import { Link } from "react-router-dom";
+import { useSEO } from "@/hooks/useSEO";
 
 interface Accumulator {
   id?: string | number;
@@ -12,7 +13,16 @@ interface Accumulator {
 }
 
 export default function Accumulators() {
-  const [accumulators, setAccumulators] = useState<Accumulator[]>([]);
+  useSEO({
+    title: "Accumulator Bets - ScorePredicted | Multi-Leg Football Accas",
+    description:
+      "Explore high-potential accumulator combinations with multiple selections. Find the best multi-leg football bets for maximum returns on ScorePredicted.",
+    keywords:
+      "accumulator bets, football accumulators, multi-leg bets, acca tips, accumulator predictions, football acca",
+    canonicalUrl: "https://dailyfreepredictions.hyper.co.ke/accumulators",
+  });
+
+    const [accumulators, setAccumulators] = useState<Accumulator[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [cacheInfo, setCacheInfo] = useState<{

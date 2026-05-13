@@ -1,6 +1,7 @@
 import { useState, useEffect } from "react";
 import { TrendingUp, AlertCircle, Loader, History, CheckCircle2, XCircle, Clock } from "lucide-react";
 import { Link } from "react-router-dom";
+import { useSEO } from "@/hooks/useSEO";
 
 interface PastPrediction {
   id: number;
@@ -23,7 +24,16 @@ interface PastPrediction {
 type FilterStatus = "all" | "won" | "lost" | "pending";
 
 export default function PastPredictions() {
-  const [predictions, setPredictions] = useState<PastPrediction[]>([]);
+  useSEO({
+    title: "Prediction History - ScorePredicted | Past Football Tips & Results",
+    description:
+      "Browse the complete history of football predictions with match details, odds, and outcomes. Filter by won, lost, or pending predictions.",
+    keywords:
+      "past predictions, football tips history, previous predictions, betting history, prediction archive",
+    canonicalUrl: "https://dailyfreepredictions.hyper.co.ke/past-predictions",
+  });
+
+    const [predictions, setPredictions] = useState<PastPrediction[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [filterStatus, setFilterStatus] = useState<FilterStatus>("all");

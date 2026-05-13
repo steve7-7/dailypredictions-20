@@ -1,8 +1,16 @@
 import { useState, useEffect } from "react";
-import { TrendingUp, Calendar, AlertCircle, Loader, BarChart3, History, Lock } from "lucide-react";
+import {
+  TrendingUp,
+  Calendar,
+  AlertCircle,
+  Loader,
+  BarChart3,
+  History,
+  Lock,
+} from "lucide-react";
 import { Link } from "react-router-dom";
-import { UserAuthResponse } from "@shared/api";
-import { getAuthToken, clearAuthToken } from "@/utils/auth";
+import { SubscriptionVerifyResponse, UserAuthResponse } from "@shared/api";
+import { getAuthToken, setAuthToken, clearAuthToken } from "@/utils/auth";
 
 interface Prediction {
   id: number;
@@ -52,21 +60,85 @@ export default function Index() {
   const [predictions, setPredictions] = useState<Prediction[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [selectedPrediction, setSelectedPrediction] = useState<number | null>(null);
+  const [selectedPrediction, setSelectedPrediction] = useState<number | null>(
+    null,
+  );
   const [authLoading, setAuthLoading] = useState(true);
   const [isSubscribed, setIsSubscribed] = useState(false);
 
   useEffect(() => {
-    checkAuth();
+    initializeAccess();
   }, []);
 
   useEffect(() => {
+    if (authLoading) {
+      return;
+    }
+
     if (isSubscribed) {
       fetchPredictions();
-    } else if (!authLoading) {
+    } else {
       setLoading(false);
     }
   }, [isSubscribed, authLoading]);
+
+  const getCheckoutReference = (): string | null => {
+    const params = new URLSearchParams(window.location.search);
+    return params.get("reference") || params.get("trxref");
+  };
+
+  const clearCheckoutReference = () => {
+    const url = new URL(window.location.href);
+    url.searchParams.delete("reference");
+    url.searchParams.delete("trxref");
+    window.history.replaceState(
+      {},
+      document.title,
+      `${url.pathname}${url.search}${url.hash}`,
+    );
+  };
+
+  const verifyCheckout = async (reference: string) => {
+    const response = await fetch("/api/subscription/verify", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({ reference }),
+    });
+
+    if (!response.ok) {
+      throw new Error(
+        "We could not verify your Paystack payment. Please contact support if you were charged.",
+      );
+    }
+
+    const data: SubscriptionVerifyResponse = await response.json();
+    setAuthToken(data.token);
+    setIsSubscribed(data.isSubscribed);
+  };
+
+  const initializeAccess = async () => {
+    setAuthLoading(true);
+    const checkoutReference = getCheckoutReference();
+
+    if (checkoutReference) {
+      try {
+        await verifyCheckout(checkoutReference);
+        clearCheckoutReference();
+      } catch (err) {
+        console.error("Error verifying checkout:", err);
+        setError(
+          err instanceof Error
+            ? err.message
+            : "Unable to verify subscription payment",
+        );
+        clearCheckoutReference();
+      }
+    }
+
+    await checkAuth();
+  };
 
   const checkAuth = async () => {
     try {
@@ -119,7 +191,9 @@ export default function Index() {
       setPredictions(predictionsData);
     } catch (err) {
       setError(
-        err instanceof Error ? err.message : "An error occurred while fetching predictions"
+        err instanceof Error
+          ? err.message
+          : "An error occurred while fetching predictions",
       );
       console.error("Error fetching predictions:", err);
     } finally {
@@ -133,7 +207,10 @@ export default function Index() {
       <header className="sticky top-0 z-40 border-b border-slate-200 bg-white/80 backdrop-blur-sm">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3">
           <div className="flex items-center justify-between h-14">
-            <Link to="/" className="flex items-center gap-3 hover:opacity-80 transition-opacity">
+            <Link
+              to="/"
+              className="flex items-center gap-3 hover:opacity-80 transition-opacity"
+            >
               <div className="w-10 h-10 rounded-lg bg-gradient-to-br from-indigo to-hot-pink flex items-center justify-center flex-shrink-0">
                 <TrendingUp className="w-6 h-6 text-white" />
               </div>
@@ -146,13 +223,22 @@ export default function Index() {
             </Link>
 
             <nav className="flex items-center gap-1 sm:gap-6 flex-1 justify-center">
-              <Link to="/" className="px-3 py-2 text-sm font-medium text-slate-600 hover:text-slate-900 hover:bg-slate-50 rounded-lg transition-colors">
+              <Link
+                to="/"
+                className="px-3 py-2 text-sm font-medium text-slate-600 hover:text-slate-900 hover:bg-slate-50 rounded-lg transition-colors"
+              >
                 Today
               </Link>
-              <Link to="/stats" className="px-3 py-2 text-sm font-medium text-slate-600 hover:text-slate-900 hover:bg-slate-50 rounded-lg transition-colors">
+              <Link
+                to="/stats"
+                className="px-3 py-2 text-sm font-medium text-slate-600 hover:text-slate-900 hover:bg-slate-50 rounded-lg transition-colors"
+              >
                 Stats
               </Link>
-              <Link to="/past-predictions" className="px-3 py-2 text-sm font-medium text-slate-600 hover:text-slate-900 hover:bg-slate-50 rounded-lg transition-colors">
+              <Link
+                to="/past-predictions"
+                className="px-3 py-2 text-sm font-medium text-slate-600 hover:text-slate-900 hover:bg-slate-50 rounded-lg transition-colors"
+              >
                 History
               </Link>
             </nav>
@@ -186,8 +272,8 @@ export default function Index() {
             Today's Predictions
           </h2>
           <p className="text-lg text-slate-600 max-w-2xl">
-            Expert predictions for today's matches with comprehensive odds across
-            multiple markets.
+            Expert predictions for today's matches with comprehensive odds
+            across multiple markets.
           </p>
         </div>
 
@@ -199,22 +285,38 @@ export default function Index() {
                 <Lock className="w-6 h-6 text-primary" />
               </div>
               <div>
-                <h3 className="text-2xl font-bold text-slate-900">Premium Feature</h3>
-                <p className="text-slate-600 mt-1">Subscribe to unlock today's predictions and expert analysis</p>
+                <h3 className="text-2xl font-bold text-slate-900">
+                  Premium Feature
+                </h3>
+                <p className="text-slate-600 mt-1">
+                  Subscribe to unlock today's predictions and expert analysis
+                </p>
               </div>
             </div>
             <div className="grid md:grid-cols-3 gap-4 my-6">
               <div className="bg-white rounded-lg p-4 border border-slate-200">
-                <div className="text-sm font-semibold text-slate-600 mb-2">✓ Daily Predictions</div>
-                <div className="text-sm text-slate-500">Fresh predictions for every match</div>
+                <div className="text-sm font-semibold text-slate-600 mb-2">
+                  ✓ Daily Predictions
+                </div>
+                <div className="text-sm text-slate-500">
+                  Fresh predictions for every match
+                </div>
               </div>
               <div className="bg-white rounded-lg p-4 border border-slate-200">
-                <div className="text-sm font-semibold text-slate-600 mb-2">✓ Live Odds</div>
-                <div className="text-sm text-slate-500">Real-time odds across all markets</div>
+                <div className="text-sm font-semibold text-slate-600 mb-2">
+                  ✓ Live Odds
+                </div>
+                <div className="text-sm text-slate-500">
+                  Real-time odds across all markets
+                </div>
               </div>
               <div className="bg-white rounded-lg p-4 border border-slate-200">
-                <div className="text-sm font-semibold text-slate-600 mb-2">✓ Performance Stats</div>
-                <div className="text-sm text-slate-500">Detailed accuracy and historical data</div>
+                <div className="text-sm font-semibold text-slate-600 mb-2">
+                  ✓ Performance Stats
+                </div>
+                <div className="text-sm text-slate-500">
+                  Detailed accuracy and historical data
+                </div>
               </div>
             </div>
             <button
@@ -230,8 +332,12 @@ export default function Index() {
         {isSubscribed && !authLoading && (
           <div className="mb-8 p-4 rounded-lg bg-green-50 border border-green-200 flex items-center justify-between">
             <div className="flex items-center gap-3">
-              <div className="w-8 h-8 rounded-full bg-green-500 flex items-center justify-center text-white text-sm font-bold">✓</div>
-              <p className="text-green-800 font-medium">You have access to daily predictions</p>
+              <div className="w-8 h-8 rounded-full bg-green-500 flex items-center justify-center text-white text-sm font-bold">
+                ✓
+              </div>
+              <p className="text-green-800 font-medium">
+                You have access to daily predictions
+              </p>
             </div>
             <button
               onClick={handleLogout}
@@ -247,7 +353,9 @@ export default function Index() {
           <div className="flex items-center justify-center py-16">
             <div className="text-center">
               <Loader className="w-8 h-8 text-primary animate-spin mx-auto mb-3" />
-              <p className="text-slate-600">{authLoading ? "Checking access..." : "Loading predictions..."}</p>
+              <p className="text-slate-600">
+                {authLoading ? "Checking access..." : "Loading predictions..."}
+              </p>
             </div>
           </div>
         )}
@@ -258,7 +366,9 @@ export default function Index() {
             <div className="flex items-start gap-3">
               <AlertCircle className="w-5 h-5 text-red-600 flex-shrink-0 mt-0.5" />
               <div>
-                <h3 className="font-semibold text-red-900">Error Loading Predictions</h3>
+                <h3 className="font-semibold text-red-900">
+                  Error Loading Predictions
+                </h3>
                 <p className="text-sm text-red-700 mt-1">{error}</p>
                 <button
                   onClick={fetchPredictions}
@@ -279,7 +389,7 @@ export default function Index() {
                 key={match.id}
                 onClick={() =>
                   setSelectedPrediction(
-                    selectedPrediction === match.id ? null : match.id
+                    selectedPrediction === match.id ? null : match.id,
                   )
                 }
                 className="group cursor-pointer bg-white rounded-xl border border-slate-200 hover:border-primary/50 hover:shadow-lg transition-all duration-300 overflow-hidden"
@@ -291,7 +401,9 @@ export default function Index() {
                       <span className="text-xs font-semibold text-slate-500 uppercase tracking-wide">
                         {match.competition_name}
                       </span>
-                      <p className="text-xs text-slate-400 mt-1">{match.competition_cluster} • {match.season}</p>
+                      <p className="text-xs text-slate-400 mt-1">
+                        {match.competition_cluster} • {match.season}
+                      </p>
                     </div>
                     <span className="inline-flex items-center gap-1 px-2 py-1 rounded bg-blue-50 text-blue-700 text-xs font-medium">
                       <span className="w-2 h-2 rounded-full bg-blue-500 animate-pulse" />
@@ -299,18 +411,24 @@ export default function Index() {
                     </span>
                   </div>
                   <div className="flex items-center justify-between text-slate-700 mt-4">
-                    <div className="text-sm font-medium flex-1">{match.home_team}</div>
+                    <div className="text-sm font-medium flex-1">
+                      {match.home_team}
+                    </div>
                     <span className="text-xs text-slate-500 px-2 whitespace-nowrap">
                       {formatTime(match.start_date)}
                     </span>
-                    <div className="text-sm font-medium flex-1 text-right">{match.away_team}</div>
+                    <div className="text-sm font-medium flex-1 text-right">
+                      {match.away_team}
+                    </div>
                   </div>
                 </div>
 
                 {/* Prediction Highlight */}
                 <div className="px-6 py-4 bg-gradient-to-r from-primary/5 to-secondary/5">
                   <div className="flex items-center justify-between">
-                    <span className="text-sm text-slate-600">Our Prediction:</span>
+                    <span className="text-sm text-slate-600">
+                      Our Prediction:
+                    </span>
                     <span className="inline-flex items-center gap-2 px-3 py-1 rounded-lg bg-primary text-white font-semibold text-sm">
                       <span className="w-2 h-2 rounded-full bg-white" />
                       {getPredictionLabel(match.prediction)}
@@ -359,8 +477,12 @@ export default function Index() {
         {!loading && isSubscribed && predictions.length === 0 && !error && (
           <div className="text-center py-16">
             <Calendar className="w-12 h-12 text-slate-300 mx-auto mb-4" />
-            <h3 className="text-lg font-semibold text-slate-900 mb-2">No Predictions Available</h3>
-            <p className="text-slate-600 mb-6">Check back later for today's matches</p>
+            <h3 className="text-lg font-semibold text-slate-900 mb-2">
+              No Predictions Available
+            </h3>
+            <p className="text-slate-600 mb-6">
+              Check back later for today's matches
+            </p>
             <button
               onClick={fetchPredictions}
               className="px-4 py-2 bg-primary text-white rounded-lg hover:bg-primary/90 transition-colors"
@@ -459,7 +581,8 @@ export default function Index() {
           </div>
           <div className="border-t border-slate-200 pt-8">
             <p className="text-center text-sm text-slate-600">
-              © 2026 ScorePredicted. All predictions are for entertainment purposes only.
+              © 2026 ScorePredicted. All predictions are for entertainment
+              purposes only.
             </p>
           </div>
         </div>

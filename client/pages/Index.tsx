@@ -2,7 +2,7 @@ import { useState, useEffect } from "react";
 import { TrendingUp, Calendar, AlertCircle, Loader, BarChart3, History, Lock } from "lucide-react";
 import { Link } from "react-router-dom";
 import { UserAuthResponse } from "@shared/api";
-import { getAuthToken, setAuthToken, clearAuthToken } from "@/utils/auth";
+import { getAuthToken, clearAuthToken } from "@/utils/auth";
 
 interface Prediction {
   id: number;
@@ -26,6 +26,8 @@ function formatTime(isoString: string): string {
   const date = new Date(isoString);
   return date.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
 }
+
+const SUBSCRIPTION_URL = "https://paystack.com/buy/today-predictions-vbmpjc";
 
 function getPredictionLabel(prediction: string): string {
   switch (prediction) {
@@ -89,8 +91,7 @@ export default function Index() {
   };
 
   const handleSubscribe = () => {
-    setAuthToken("demo-subscription-token");
-    setIsSubscribed(true);
+    window.location.href = SUBSCRIPTION_URL;
   };
 
   const handleLogout = () => {
@@ -103,7 +104,13 @@ export default function Index() {
     try {
       setLoading(true);
       setError(null);
-      const response = await fetch("/api/predictions");
+      const token = getAuthToken();
+      const headers: HeadersInit = {};
+      if (token) {
+        headers.Authorization = `Bearer ${token}`;
+      }
+
+      const response = await fetch("/api/predictions", { headers });
       if (!response.ok) {
         throw new Error("Failed to fetch predictions");
       }

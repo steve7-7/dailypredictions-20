@@ -1,16 +1,35 @@
-import { RequestHandler } from "express";
+import { Request, RequestHandler, Response } from "express";
 import { UserAuthResponse } from "@shared/api";
 
+function getSubscriptionToken(req: Request): string | undefined {
+  return req.headers.authorization?.replace("Bearer ", "").trim() || undefined;
+}
+
+export function hasActiveSubscription(req: Request): boolean {
+  // In production, replace this token check with Paystack subscription verification
+  // and a database-backed subscriber record.
+  return !!getSubscriptionToken(req);
+}
+
+export function requireActiveSubscription(req: Request, res: Response): boolean {
+  if (hasActiveSubscription(req)) {
+    return true;
+  }
+
+  res.status(401).json({
+    error: "Subscription required",
+    subscriptionUrl: "https://paystack.com/buy/today-predictions-vbmpjc",
+  });
+  return false;
+}
+
 export const handleCheckAuth: RequestHandler = (req, res) => {
-  // Get auth token from headers or cookies
-  const token = req.headers.authorization?.replace("Bearer ", "");
-  
-  // For now, check if user has a subscription flag in localStorage
-  // In production, verify token against database
+  const isSubscribed = hasActiveSubscription(req);
+
   const response: UserAuthResponse = {
-    isSubscribed: !!token, // Simple check - replace with real auth logic
-    userId: token ? "user-123" : undefined,
+    isSubscribed,
+    userId: isSubscribed ? "user-123" : undefined,
   };
-  
+
   res.json(response);
 };

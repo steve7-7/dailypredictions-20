@@ -16,3 +16,11 @@ export interface UserAuthResponse {
   userId?: string;
   email?: string;
 }
+
+export interface SubscriptionVerifyResponse {
+  token: string;
+  isSubscribed: boolean;
+  userId?: string;
+  email?: string;
+  expiresAt?: string;
+}

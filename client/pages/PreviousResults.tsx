@@ -11,6 +11,7 @@ interface Result {
   league?: string;
   match?: string;
   status?: string;
+  prediction?: string;
   [key: string]: any;
 }
 
@@ -55,23 +56,25 @@ export default function PreviousResults() {
         resultData = result.map((pred: any) => ({
           id: pred.id,
           tip: pred.prediction,
-          odds: pred.odds?.['1'] || 0,
+          odds: pred.odds?.[pred.prediction] || 0,
           result: pred.result,
           date: pred.start_date,
           league: pred.competition_name,
           match: `${pred.home_team} vs ${pred.away_team}`,
           status: pred.status,
+          prediction: pred.prediction,
         }));
       } else if (result.data && Array.isArray(result.data)) {
         resultData = result.data.map((pred: any) => ({
           id: pred.id,
           tip: pred.prediction,
-          odds: pred.odds?.['1'] || 0,
+          odds: pred.odds?.[pred.prediction] || 0,
           result: pred.result,
           date: pred.start_date,
           league: pred.competition_name,
           match: `${pred.home_team} vs ${pred.away_team}`,
           status: pred.status,
+          prediction: pred.prediction,
         }));
       }
 
@@ -88,14 +91,15 @@ export default function PreviousResults() {
   };
 
   const isResultCorrect = (result: Result): boolean | null => {
-    if (!result.result || !result.status) return null;
+    if (!result.status) return null;
     const statusStr = String(result.status).toLowerCase();
-    const resultStr = String(result.result).toLowerCase();
-    
-    if (statusStr.includes("won") || resultStr.includes("won")) return true;
-    if (statusStr.includes("lost") || resultStr.includes("loss")) return false;
+
     if (statusStr.includes("pending") || statusStr.includes("active")) return null;
-    
+    if (statusStr.includes("finished")) {
+      if (!result.prediction || !result.result) return null;
+      return result.prediction === result.result;
+    }
+
     return null;
   };
 

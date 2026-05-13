@@ -11,6 +11,7 @@ interface Result {
   league?: string;
   match?: string;
   status?: string;
+  prediction?: string;
   [key: string]: any;
 }
 
@@ -31,10 +32,10 @@ export default function PreviousResults() {
     try {
       setLoading(true);
       setError(null);
-      
-      console.log("Fetching betigolo history...");
-      const response = await fetch("/api/betigolo-history");
-      
+
+      console.log("Fetching past predictions history...");
+      const response = await fetch("/api/past-predictions?status=finished&limit=100");
+
       if (!response.ok) {
         let errorMessage = `Failed to fetch: ${response.status} ${response.statusText}`;
         try {
@@ -46,21 +47,37 @@ export default function PreviousResults() {
         }
         throw new Error(errorMessage);
       }
-      
+
       const result = await response.json();
-      console.log("Betigolo history response:", result);
-      
+      console.log("Past predictions response:", result);
+
       let resultData: Result[] = [];
       if (Array.isArray(result)) {
-        resultData = result;
+        resultData = result.map((pred: any) => ({
+          id: pred.id,
+          tip: pred.prediction,
+          odds: pred.odds?.[pred.prediction] || 0,
+          result: pred.result,
+          date: pred.start_date,
+          league: pred.competition_name,
+          match: `${pred.home_team} vs ${pred.away_team}`,
+          status: pred.status,
+          prediction: pred.prediction,
+        }));
       } else if (result.data && Array.isArray(result.data)) {
-        resultData = result.data;
-      } else if (result.results && Array.isArray(result.results)) {
-        resultData = result.results;
-      } else if (result.history && Array.isArray(result.history)) {
-        resultData = result.history;
+        resultData = result.data.map((pred: any) => ({
+          id: pred.id,
+          tip: pred.prediction,
+          odds: pred.odds?.[pred.prediction] || 0,
+          result: pred.result,
+          date: pred.start_date,
+          league: pred.competition_name,
+          match: `${pred.home_team} vs ${pred.away_team}`,
+          status: pred.status,
+          prediction: pred.prediction,
+        }));
       }
-      
+
       console.log("Processed results data:", resultData);
       setResults(resultData || []);
     } catch (err) {
@@ -74,14 +91,15 @@ export default function PreviousResults() {
   };
 
   const isResultCorrect = (result: Result): boolean | null => {
-    if (!result.result || !result.status) return null;
+    if (!result.status) return null;
     const statusStr = String(result.status).toLowerCase();
-    const resultStr = String(result.result).toLowerCase();
-    
-    if (statusStr.includes("won") || resultStr.includes("won")) return true;
-    if (statusStr.includes("lost") || resultStr.includes("loss")) return false;
+
     if (statusStr.includes("pending") || statusStr.includes("active")) return null;
-    
+    if (statusStr.includes("finished")) {
+      if (!result.prediction || !result.result) return null;
+      return result.prediction === result.result;
+    }
+
     return null;
   };
 

@@ -48,9 +48,7 @@ export default function Index() {
   const [predictions, setPredictions] = useState<Prediction[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [selectedPrediction, setSelectedPrediction] = useState<number | null>(
-    null
-  );
+  const [selectedPrediction, setSelectedPrediction] = useState<number | null>(null);
 
   useEffect(() => {
     fetchPredictions();

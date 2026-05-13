@@ -2,21 +2,22 @@ import { useState, useEffect } from "react";
 import { TrendingUp, Calendar, AlertCircle, Loader, BarChart3, History } from "lucide-react";
 import { Link } from "react-router-dom";
 
-interface Accumulator {
-  id?: string;
-  name?: string;
-  description?: string;
-  matches?: Array<{
-    home_team?: string;
-    away_team?: string;
-    competition?: string;
-    odds?: number;
-    prediction?: string;
-    start_date?: string;
-  }>;
-  total_odds?: number;
-  creation_date?: string;
-  [key: string]: any;
+interface Prediction {
+  id: number;
+  start_date: string;
+  home_team: string;
+  away_team: string;
+  prediction: string;
+  status: string;
+  odds: Record<string, number>;
+  competition_name: string;
+  competition_cluster: string;
+  federation: string;
+  season: string;
+  is_expired: boolean;
+  market: string;
+  result: string;
+  last_update_at: string;
 }
 
 function formatTime(isoString: string): string {
@@ -44,31 +45,31 @@ function getPredictionLabel(prediction: string): string {
 }
 
 export default function Index() {
-  const [accumulators, setAccumulators] = useState<Accumulator[]>([]);
+  const [predictions, setPredictions] = useState<Prediction[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [selectedAccumulator, setSelectedAccumulator] = useState<string | null>(null);
+  const [selectedPrediction, setSelectedPrediction] = useState<number | null>(null);
 
   useEffect(() => {
-    fetchAccumulators();
+    fetchPredictions();
   }, []);
 
-  const fetchAccumulators = async () => {
+  const fetchPredictions = async () => {
     try {
       setLoading(true);
       setError(null);
-      const response = await fetch("/api/betminer-accumulators");
+      const response = await fetch("/api/predictions");
       if (!response.ok) {
-        throw new Error("Failed to fetch accumulators");
+        throw new Error("Failed to fetch predictions");
       }
       const result = await response.json();
-      const accumulatorsData = Array.isArray(result.data) ? result.data : result.data?.accs || [];
-      setAccumulators(accumulatorsData);
+      const predictionsData = result.data || [];
+      setPredictions(predictionsData);
     } catch (err) {
       setError(
         err instanceof Error ? err.message : "An error occurred while fetching predictions"
       );
-      console.error("Error fetching accumulators:", err);
+      console.error("Error fetching predictions:", err);
     } finally {
       setLoading(false);
     }
@@ -112,7 +113,7 @@ export default function Index() {
                 })}
               </p>
               <p className="text-xs text-slate-500">
-                {accumulators.length} accumulator{accumulators.length !== 1 ? "s" : ""}
+                {predictions.length} match{predictions.length !== 1 ? "es" : ""}
               </p>
             </div>
           </div>
@@ -157,7 +158,7 @@ export default function Index() {
                 <h3 className="font-semibold text-red-900">Error Loading Predictions</h3>
                 <p className="text-sm text-red-700 mt-1">{error}</p>
                 <button
-                  onClick={fetchAccumulators}
+                  onClick={fetchPredictions}
                   className="text-sm font-medium text-red-600 hover:text-red-700 mt-2 underline"
                 >
                   Try Again
@@ -167,78 +168,73 @@ export default function Index() {
           </div>
         )}
 
-        {/* Accumulators Grid */}
-        {!loading && accumulators.length > 0 && (
-          <div className="space-y-4 mb-8">
-            {accumulators.map((acc, idx) => (
+        {/* Predictions Grid */}
+        {!loading && predictions.length > 0 && (
+          <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3 mb-8">
+            {predictions.map((match) => (
               <div
-                key={acc.id || idx}
+                key={match.id}
                 onClick={() =>
-                  setSelectedAccumulator(
-                    selectedAccumulator === (acc.id || idx.toString()) ? null : (acc.id || idx.toString())
+                  setSelectedPrediction(
+                    selectedPrediction === match.id ? null : match.id
                   )
                 }
                 className="group cursor-pointer bg-white rounded-xl border border-slate-200 hover:border-primary/50 hover:shadow-lg transition-all duration-300 overflow-hidden"
               >
-                {/* Header */}
+                {/* Match Header */}
                 <div className="p-6 pb-4 border-b border-slate-100">
                   <div className="flex items-center justify-between mb-3">
-                    <div className="flex-1">
-                      <h3 className="text-lg font-semibold text-slate-900">{acc.name || `Accumulator ${idx + 1}`}</h3>
-                      {acc.description && <p className="text-sm text-slate-600 mt-1">{acc.description}</p>}
+                    <div>
+                      <span className="text-xs font-semibold text-slate-500 uppercase tracking-wide">
+                        {match.competition_name}
+                      </span>
+                      <p className="text-xs text-slate-400 mt-1">{match.competition_cluster} • {match.season}</p>
                     </div>
-                    <span className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-gradient-to-r from-primary to-secondary text-white font-bold">
-                      <span className="text-lg">{acc.total_odds?.toFixed(2) || "N/A"}</span>
-                      <span className="text-sm">Odds</span>
+                    <span className="inline-flex items-center gap-1 px-2 py-1 rounded bg-blue-50 text-blue-700 text-xs font-medium">
+                      <span className="w-2 h-2 rounded-full bg-blue-500 animate-pulse" />
+                      {match.status}
+                    </span>
+                  </div>
+                  <div className="flex items-center justify-between text-slate-700 mt-4">
+                    <div className="text-sm font-medium flex-1">{match.home_team}</div>
+                    <span className="text-xs text-slate-500 px-2 whitespace-nowrap">
+                      {formatTime(match.start_date)}
+                    </span>
+                    <div className="text-sm font-medium flex-1 text-right">{match.away_team}</div>
+                  </div>
+                </div>
+
+                {/* Prediction Highlight */}
+                <div className="px-6 py-4 bg-gradient-to-r from-primary/5 to-secondary/5">
+                  <div className="flex items-center justify-between">
+                    <span className="text-sm text-slate-600">Our Prediction:</span>
+                    <span className="inline-flex items-center gap-2 px-3 py-1 rounded-lg bg-primary text-white font-semibold text-sm">
+                      <span className="w-2 h-2 rounded-full bg-white" />
+                      {getPredictionLabel(match.prediction)}
                     </span>
                   </div>
                 </div>
 
-                {/* Matches List */}
-                {acc.matches && acc.matches.length > 0 && (
-                  <div className="px-6 py-4">
-                    <h4 className="text-sm font-semibold text-slate-900 mb-3">Matches ({acc.matches.length})</h4>
-                    <div className="space-y-2">
-                      {acc.matches.map((match, mIdx) => (
-                        <div key={mIdx} className="p-3 bg-slate-50 rounded-lg border border-slate-200">
-                          <div className="flex items-center justify-between mb-2">
-                            <span className="text-sm font-medium text-slate-900">
-                              {match.home_team} vs {match.away_team}
-                            </span>
-                            <span className="text-xs text-slate-500">{match.competition}</span>
+                {/* Odds Preview / Expanded */}
+                {selectedPrediction === match.id && (
+                  <div className="px-6 py-4 bg-slate-50 border-t border-slate-100 animate-in fade-in duration-200">
+                    <h4 className="text-sm font-semibold text-slate-900 mb-3">
+                      Available Odds
+                    </h4>
+                    <div className="grid grid-cols-3 gap-2">
+                      {Object.entries(match.odds).map(([market, odd]) => (
+                        <div
+                          key={market}
+                          className="bg-white p-2 rounded border border-slate-200 text-center hover:border-primary/50 transition-colors"
+                        >
+                          <div className="text-xs font-semibold text-slate-600">
+                            {market}
                           </div>
-                          <div className="flex items-center justify-between text-sm">
-                            <span className="text-slate-600">Prediction:</span>
-                            <span className="font-semibold text-primary">{match.prediction || "N/A"}</span>
+                          <div className="text-sm font-bold text-primary mt-1">
+                            {odd.toFixed(2)}
                           </div>
-                          {match.odds && (
-                            <div className="text-xs text-slate-500 mt-1">Odds: {match.odds.toFixed(2)}</div>
-                          )}
                         </div>
                       ))}
-                    </div>
-                  </div>
-                )}
-
-                {/* Expanded Details */}
-                {selectedAccumulator === (acc.id || idx.toString()) && (
-                  <div className="px-6 py-4 bg-slate-50 border-t border-slate-100 animate-in fade-in duration-200">
-                    <div className="space-y-3 text-sm">
-                      {acc.creation_date && (
-                        <div>
-                          <span className="text-slate-600">Created: </span>
-                          <span className="font-medium text-slate-900">{new Date(acc.creation_date).toLocaleString()}</span>
-                        </div>
-                      )}
-                      {Object.entries(acc).map(([key, value]) => {
-                        if (["id", "name", "description", "matches", "total_odds", "creation_date"].includes(key)) return null;
-                        return (
-                          <div key={key}>
-                            <span className="text-slate-600 capitalize">{key}: </span>
-                            <span className="font-medium text-slate-900">{String(value).substring(0, 50)}</span>
-                          </div>
-                        );
-                      })}
                     </div>
                   </div>
                 )}
@@ -246,9 +242,9 @@ export default function Index() {
                 {/* Footer */}
                 <div className="px-6 py-3 bg-white border-t border-slate-100">
                   <button className="w-full text-sm font-medium text-primary hover:text-secondary transition-colors">
-                    {selectedAccumulator === (acc.id || idx.toString())
-                      ? "Hide Details"
-                      : "View Details"}
+                    {selectedPrediction === match.id
+                      ? "Hide Odds"
+                      : "View Full Odds"}
                   </button>
                 </div>
               </div>
@@ -257,13 +253,13 @@ export default function Index() {
         )}
 
         {/* Empty State */}
-        {!loading && accumulators.length === 0 && !error && (
+        {!loading && predictions.length === 0 && !error && (
           <div className="text-center py-16">
             <Calendar className="w-12 h-12 text-slate-300 mx-auto mb-4" />
-            <h3 className="text-lg font-semibold text-slate-900 mb-2">No Accumulators Available</h3>
-            <p className="text-slate-600 mb-6">Check back later for today's predictions</p>
+            <h3 className="text-lg font-semibold text-slate-900 mb-2">No Predictions Available</h3>
+            <p className="text-slate-600 mb-6">Check back later for today's matches</p>
             <button
-              onClick={fetchAccumulators}
+              onClick={fetchPredictions}
               className="px-4 py-2 bg-primary text-white rounded-lg hover:bg-primary/90 transition-colors"
             >
               Refresh
@@ -272,7 +268,7 @@ export default function Index() {
         )}
 
         {/* CTA Section */}
-        {accumulators.length > 0 && (
+        {predictions.length > 0 && (
           <div className="bg-gradient-to-r from-primary via-secondary to-primary/80 rounded-2xl p-8 md:p-12 text-center text-white">
             <h3 className="text-3xl font-bold mb-3">Stay Updated</h3>
             <p className="text-primary-foreground/90 mb-6 max-w-2xl mx-auto">

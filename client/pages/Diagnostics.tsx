@@ -1,5 +1,6 @@
 import { useState, useEffect } from "react";
 import { Link } from "react-router-dom";
+import { useSEO } from "@/hooks/useSEO";
 import { AlertCircle, CheckCircle, TrendingUp } from "lucide-react";
 
 interface DiagnosticResult {
@@ -9,7 +10,14 @@ interface DiagnosticResult {
 }
 
 export default function Diagnostics() {
-  const [results, setResults] = useState<DiagnosticResult[]>([]);
+  useSEO({
+    title: "System Diagnostics - ScorePredicted",
+    description:
+      "System diagnostics and API health checks for the ScorePredicted prediction platform.",
+    noIndex: true,
+  });
+
+    const [results, setResults] = useState<DiagnosticResult[]>([]);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {

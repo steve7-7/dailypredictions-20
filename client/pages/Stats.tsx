@@ -1,6 +1,7 @@
 import { useState, useEffect } from "react";
 import { TrendingUp, AlertCircle, Loader, BarChart3, ArrowUp, ArrowDown, ArrowUpDown } from "lucide-react";
 import { Link } from "react-router-dom";
+import { useSEO } from "@/hooks/useSEO";
 
 interface PerformanceStat {
   tipster_id: string;
@@ -17,7 +18,16 @@ type SortKey = "accuracy" | "roi" | "win_rate" | "total_profit_loss" | "total_pr
 type SortOrder = "asc" | "desc";
 
 export default function Stats() {
-  const [stats, setStats] = useState<PerformanceStat[]>([]);
+  useSEO({
+    title: "Prediction Performance Stats - ScorePredicted | Accuracy & ROI",
+    description:
+      "Analyze tipster performance with accuracy rates, ROI, win rates, and profit/loss data. Make informed decisions with detailed sports prediction analytics.",
+    keywords:
+      "prediction statistics, tipster accuracy, betting ROI, win rate analytics, sports prediction performance",
+    canonicalUrl: "https://dailyfreepredictions.hyper.co.ke/stats",
+  });
+
+    const [stats, setStats] = useState<PerformanceStat[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [sortKey, setSortKey] = useState<SortKey>("accuracy");

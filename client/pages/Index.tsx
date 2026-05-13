@@ -11,6 +11,7 @@ import {
 import { Link, useSearchParams } from "react-router-dom";
 import { SubscriptionVerifyResponse, UserAuthResponse } from "@shared/api";
 import { getAuthToken, setAuthToken, clearAuthToken } from "@/utils/auth";
+import { useSEO } from "@/hooks/useSEO";
 
 interface Prediction {
   id: number;
@@ -58,6 +59,15 @@ function getPredictionLabel(prediction: string): string {
 }
 
 export default function Index() {
+  useSEO({
+    title: "Today's Football Predictions - ScorePredicted | Daily Expert Tips",
+    description:
+      "Get today's expert football predictions with live odds across multiple markets. Subscribe to unlock premium daily tips from global competitions.",
+    keywords:
+      "today football predictions, daily tips, football odds, expert predictions, sports betting tips today",
+    canonicalUrl: "https://dailyfreepredictions.hyper.co.ke/predictions",
+  });
+
   const [searchParams] = useSearchParams();
   const [predictions, setPredictions] = useState<Prediction[]>([]);
   const [loading, setLoading] = useState(true);
@@ -146,12 +156,7 @@ export default function Index() {
   };
 
   const handleSubscribe = () => {
-    const checkoutUrl = new URL(SUBSCRIPTION_URL);
-    checkoutUrl.searchParams.set(
-      "redirect_url",
-      `${window.location.origin}${window.location.pathname}`,
-    );
-    window.location.href = checkoutUrl.toString();
+    window.location.href = "/subscribe";
   };
 
   const handleLogout = () => {
@@ -267,52 +272,85 @@ export default function Index() {
 
         {/* Subscription Gate */}
         {!authLoading && !isSubscribed && (
-          <div className="mb-8 p-8 rounded-2xl border-2 border-primary/20 bg-gradient-to-r from-primary/5 to-secondary/5">
-            <div className="flex items-center gap-4 mb-4">
-              <div className="w-12 h-12 rounded-lg bg-primary/10 flex items-center justify-center flex-shrink-0">
-                <Lock className="w-6 h-6 text-primary" />
+          <div className="mb-8 rounded-2xl border-2 border-primary/20 bg-gradient-to-br from-primary/5 via-white to-secondary/5 overflow-hidden">
+            {/* Top accent */}
+            <div className="h-1.5 bg-gradient-to-r from-primary via-secondary to-primary/70" />
+
+            <div className="p-8">
+              <div className="flex items-start gap-4 mb-6">
+                <div className="w-12 h-12 rounded-xl bg-primary/10 flex items-center justify-center flex-shrink-0">
+                  <Lock className="w-6 h-6 text-primary" />
+                </div>
+                <div>
+                  <h3 className="text-2xl font-bold text-slate-900">
+                    Premium Predictions
+                  </h3>
+                  <p className="text-slate-600 mt-1">
+                    Subscribe to unlock today's expert tips, live odds, and
+                    detailed match analysis.
+                  </p>
+                </div>
               </div>
-              <div>
-                <h3 className="text-2xl font-bold text-slate-900">
-                  Premium Feature
-                </h3>
-                <p className="text-slate-600 mt-1">
-                  Subscribe to unlock today's predictions and expert analysis
-                </p>
+
+              <div className="grid sm:grid-cols-3 gap-3 mb-8">
+                {[
+                  {
+                    label: "Daily Predictions",
+                    desc: "Fresh tips for every match day",
+                  },
+                  {
+                    label: "Live Odds",
+                    desc: "Real-time odds across all markets",
+                  },
+                  {
+                    label: "Accumulator Builds",
+                    desc: "High-value multi-leg combos",
+                  },
+                  {
+                    label: "Performance Stats",
+                    desc: "Accuracy, ROI and win rates",
+                  },
+                  {
+                    label: "Full History",
+                    desc: "Every past prediction with results",
+                  },
+                  {
+                    label: "100% Transparent",
+                    desc: "We publish every win and loss",
+                  },
+                ].map(({ label, desc }) => (
+                  <div
+                    key={label}
+                    className="bg-white rounded-xl p-4 border border-slate-200 flex items-start gap-3"
+                  >
+                    <div className="w-5 h-5 rounded-full bg-primary/10 flex items-center justify-center flex-shrink-0 mt-0.5">
+                      <span className="text-primary text-xs font-bold">✓</span>
+                    </div>
+                    <div>
+                      <div className="text-sm font-semibold text-slate-700">
+                        {label}
+                      </div>
+                      <div className="text-xs text-slate-500 mt-0.5">{desc}</div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+
+              <div className="flex flex-col sm:flex-row items-start sm:items-center gap-3">
+                <Link
+                  to="/subscribe"
+                  className="px-7 py-3 bg-primary text-white font-bold rounded-xl hover:bg-primary/90 transition-all shadow-md shadow-primary/20 hover:-translate-y-0.5"
+                >
+                  Subscribe Now
+                </Link>
+                <Link
+                  to="/subscribe"
+                  className="text-sm text-primary font-medium hover:underline"
+                >
+                  View full plan details →
+                </Link>
               </div>
             </div>
-            <div className="grid md:grid-cols-3 gap-4 my-6">
-              <div className="bg-white rounded-lg p-4 border border-slate-200">
-                <div className="text-sm font-semibold text-slate-600 mb-2">
-                  ✓ Daily Predictions
-                </div>
-                <div className="text-sm text-slate-500">
-                  Fresh predictions for every match
-                </div>
-              </div>
-              <div className="bg-white rounded-lg p-4 border border-slate-200">
-                <div className="text-sm font-semibold text-slate-600 mb-2">
-                  ✓ Live Odds
-                </div>
-                <div className="text-sm text-slate-500">
-                  Real-time odds across all markets
-                </div>
-              </div>
-              <div className="bg-white rounded-lg p-4 border border-slate-200">
-                <div className="text-sm font-semibold text-slate-600 mb-2">
-                  ✓ Performance Stats
-                </div>
-                <div className="text-sm text-slate-500">
-                  Detailed accuracy and historical data
-                </div>
-              </div>
-            </div>
-            <button
-              onClick={handleSubscribe}
-              className="px-6 py-3 bg-primary text-white font-semibold rounded-lg hover:bg-primary/90 transition-colors"
-            >
-              Subscribe Now
-            </button>
           </div>
         )}
 

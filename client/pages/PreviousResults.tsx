@@ -1,6 +1,8 @@
 import { useState, useEffect } from "react";
-import { TrendingUp, AlertCircle, Loader, Trophy, CheckCircle2, XCircle, Clock } from "lucide-react";
+import { TrendingUp, AlertCircle, Loader, Trophy, CheckCircle2, XCircle, Clock, Lock } from "lucide-react";
 import { Link } from "react-router-dom";
+import { useSEO } from "@/hooks/useSEO";
+import { getAuthToken } from "@/utils/auth";
 
 interface Result {
   id?: string | number;
@@ -17,14 +19,53 @@ interface Result {
 
 type FilterStatus = "all" | "won" | "lost" | "pending";
 
+const SUBSCRIPTION_URL = "https://paystack.com/buy/today-predictions-vbmpjc";
+
 export default function PreviousResults() {
-  const [results, setResults] = useState<Result[]>([]);
+  useSEO({
+    title: "Prediction Results - ScorePredicted | Win/Loss Tracker",
+    description:
+      "View all previous football prediction results on ScorePredicted. Track wins, losses, and overall success rate with our transparent prediction history.",
+    keywords:
+      "prediction results, football tips results, sports betting results, prediction history, win rate tracker",
+    canonicalUrl: "https://dailyfreepredictions.hyper.co.ke/",
+  });
+
+    const [results, setResults] = useState<Result[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [filterStatus, setFilterStatus] = useState<FilterStatus>("all");
   const [selectedResult, setSelectedResult] = useState<number | null>(null);
+  const [isSubscribed, setIsSubscribed] = useState(false);
+  const [authLoading, setAuthLoading] = useState(true);
+
+  const checkAuth = async () => {
+    try {
+      const token = getAuthToken();
+      const headers: HeadersInit = {};
+      if (token) headers.Authorization = `Bearer ${token}`;
+      const response = await fetch("/api/auth", { headers });
+      if (!response.ok) throw new Error("Auth failed");
+      const data = await response.json();
+      setIsSubscribed(data.isSubscribed);
+    } catch {
+      setIsSubscribed(false);
+    } finally {
+      setAuthLoading(false);
+    }
+  };
+
+  const handleSubscribe = () => {
+    const checkoutUrl = new URL(SUBSCRIPTION_URL);
+    checkoutUrl.searchParams.set(
+      "redirect_url",
+      `${window.location.origin}${window.location.pathname}`,
+    );
+    window.location.href = checkoutUrl.toString();
+  };
 
   useEffect(() => {
+    checkAuth();
     fetchHistory();
   }, []);
 
@@ -287,18 +328,23 @@ export default function PreviousResults() {
                 <div
                   key={result.id || idx}
                   onClick={() =>
-                    setSelectedResult(
-                      selectedResult === idx ? null : idx
-                    )
+                    isSubscribed
+                      ? setSelectedResult(selectedResult === idx ? null : idx)
+                      : undefined
                   }
-                  className={`p-6 rounded-xl border cursor-pointer transition-all ${
-                    status === "won"
-                      ? "bg-green-50 border-green-200 hover:border-green-400"
-                      : status === "lost"
-                      ? "bg-red-50 border-red-200 hover:border-red-400"
-                      : "bg-yellow-50 border-yellow-200 hover:border-yellow-400"
+                  className={`p-6 rounded-xl border transition-all ${
+                    isSubscribed
+                      ? `cursor-pointer ${
+                          status === "won"
+                            ? "bg-green-50 border-green-200 hover:border-green-400"
+                            : status === "lost"
+                            ? "bg-red-50 border-red-200 hover:border-red-400"
+                            : "bg-yellow-50 border-yellow-200 hover:border-yellow-400"
+                        }`
+                      : "bg-white border-slate-200"
                   }`}
                 >
+                  {/* Match header — visible to everyone */}
                   <div className="flex items-start justify-between mb-4">
                     <div className="flex-1">
                       <div className="flex items-center gap-2 mb-2">
@@ -310,74 +356,115 @@ export default function PreviousResults() {
                         </span>
                       </div>
                       <div className="text-sm font-semibold text-slate-900 mb-2">
-                        {result.match || result.tip || "Match"}
+                        {result.match || "Match"}
                       </div>
                     </div>
+                    {/* Status badge — subscribers only */}
                     <div className="flex items-center gap-2">
-                      {status === "won" ? (
-                        <div className="flex items-center gap-2 px-3 py-1 bg-green-200 text-green-900 rounded-full">
-                          <CheckCircle2 className="w-4 h-4" />
-                          <span className="text-xs font-semibold">Won</span>
-                        </div>
-                      ) : status === "lost" ? (
-                        <div className="flex items-center gap-2 px-3 py-1 bg-red-200 text-red-900 rounded-full">
-                          <XCircle className="w-4 h-4" />
-                          <span className="text-xs font-semibold">Lost</span>
-                        </div>
+                      {isSubscribed ? (
+                        status === "won" ? (
+                          <div className="flex items-center gap-2 px-3 py-1 bg-green-200 text-green-900 rounded-full">
+                            <CheckCircle2 className="w-4 h-4" />
+                            <span className="text-xs font-semibold">Won</span>
+                          </div>
+                        ) : status === "lost" ? (
+                          <div className="flex items-center gap-2 px-3 py-1 bg-red-200 text-red-900 rounded-full">
+                            <XCircle className="w-4 h-4" />
+                            <span className="text-xs font-semibold">Lost</span>
+                          </div>
+                        ) : (
+                          <div className="flex items-center gap-2 px-3 py-1 bg-yellow-200 text-yellow-900 rounded-full">
+                            <Clock className="w-4 h-4" />
+                            <span className="text-xs font-semibold">Pending</span>
+                          </div>
+                        )
                       ) : (
-                        <div className="flex items-center gap-2 px-3 py-1 bg-yellow-200 text-yellow-900 rounded-full">
-                          <Clock className="w-4 h-4" />
-                          <span className="text-xs font-semibold">Pending</span>
+                        <div className="flex items-center gap-1 px-2 py-1 bg-slate-100 text-slate-500 rounded-full">
+                          <Lock className="w-3 h-3" />
+                          <span className="text-xs font-medium">Premium</span>
                         </div>
                       )}
                     </div>
                   </div>
 
-                  <div className="flex items-center justify-between text-sm mb-2">
-                    <div>
-                      <span className="text-slate-600">Tip: </span>
-                      <span className="font-semibold text-slate-900">
-                        {result.tip || "N/A"}
-                      </span>
-                    </div>
-                    <div>
-                      <span className="text-slate-600">Odds: </span>
-                      <span className="font-semibold text-slate-900">
-                        {result.odds ? result.odds.toFixed(2) : "N/A"}
-                      </span>
-                    </div>
-                  </div>
-
-                  {result.result && (
-                    <div className="text-sm">
-                      <span className="text-slate-600">Result: </span>
-                      <span className="font-semibold text-slate-900">
-                        {result.result}
-                      </span>
-                    </div>
-                  )}
-
-                  {/* Expanded View */}
-                  {selectedResult === idx && (
-                    <div className="mt-4 pt-4 border-t border-slate-200 animate-in fade-in">
-                      <div className="bg-white/50 rounded p-4">
-                        <h4 className="text-sm font-semibold text-slate-900 mb-3">
-                          Full Details
-                        </h4>
-                        <div className="space-y-2 text-sm">
-                          {Object.entries(result).map(([key, value]) => {
-                            if (["id", "tip", "odds", "result", "date", "league", "match", "status"].includes(key)) return null;
-                            return (
-                              <div key={key}>
-                                <span className="text-slate-600 capitalize">{key}: </span>
-                                <span className="font-medium text-slate-900">
-                                  {String(value)}
-                                </span>
-                              </div>
-                            );
-                          })}
+                  {/* Tip / Odds / Result — subscribers only */}
+                  {isSubscribed ? (
+                    <>
+                      <div className="flex items-center justify-between text-sm mb-2">
+                        <div>
+                          <span className="text-slate-600">Tip: </span>
+                          <span className="font-semibold text-slate-900">
+                            {result.tip || "N/A"}
+                          </span>
+                        </div>
+                        <div>
+                          <span className="text-slate-600">Odds: </span>
+                          <span className="font-semibold text-slate-900">
+                            {result.odds ? result.odds.toFixed(2) : "N/A"}
+                          </span>
                         </div>
                       </div>
+                      {result.result && (
+                        <div className="text-sm">
+                          <span className="text-slate-600">Result: </span>
+                          <span className="font-semibold text-slate-900">
+                            {result.result}
+                          </span>
+                        </div>
+                      )}
+                      {selectedResult === idx && (
+                        <div className="mt-4 pt-4 border-t border-slate-200 animate-in fade-in">
+                          <div className="bg-white/50 rounded p-4">
+                            <h4 className="text-sm font-semibold text-slate-900 mb-3">
+                              Full Details
+                            </h4>
+                            <div className="space-y-2 text-sm">
+                              {Object.entries(result).map(([key, value]) => {
+                                if (
+                                  [
+                                    "id",
+                                    "tip",
+                                    "odds",
+                                    "result",
+                                    "date",
+                                    "league",
+                                    "match",
+                                    "status",
+                                  ].includes(key)
+                                )
+                                  return null;
+                                return (
+                                  <div key={key}>
+                                    <span className="text-slate-600 capitalize">
+                                      {key}:{" "}
+                                    </span>
+                                    <span className="font-medium text-slate-900">
+                                      {String(value)}
+                                    </span>
+                                  </div>
+                                );
+                              })}
+                            </div>
+                          </div>
+                        </div>
+                      )}
+                    </>
+                  ) : (
+                    /* Subscribe CTA for each card */
+                    <div className="flex items-center justify-between pt-2 border-t border-slate-100">
+                      <p className="text-sm text-slate-500 flex items-center gap-1.5">
+                        <Lock className="w-3.5 h-3.5" />
+                        Subscribe to see tips, odds &amp; results
+                      </p>
+                      <button
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          handleSubscribe();
+                        }}
+                        className="px-4 py-1.5 bg-primary text-white text-xs font-semibold rounded-lg hover:bg-primary/90 transition-colors"
+                      >
+                        Subscribe
+                      </button>
                     </div>
                   )}
                 </div>

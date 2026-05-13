@@ -373,16 +373,12 @@ export default function Index() {
             {predictions.map((match) => (
               <div
                 key={match.id}
-                onClick={() => {
-                  if (isSubscribed) {
-                    setSelectedPrediction(
-                      selectedPrediction === match.id ? null : match.id,
-                    );
-                  }
-                }}
-                className={`group bg-white rounded-xl border border-slate-200 hover:border-primary/50 hover:shadow-lg transition-all duration-300 overflow-hidden ${
-                  isSubscribed ? "cursor-pointer" : ""
-                }`}
+                onClick={() =>
+                  setSelectedPrediction(
+                    selectedPrediction === match.id ? null : match.id,
+                  )
+                }
+                className="group cursor-pointer bg-white rounded-xl border border-slate-200 hover:border-primary/50 hover:shadow-lg transition-all duration-300 overflow-hidden"
               >
                 {/* Match Header */}
                 <div className="p-6 pb-4 border-b border-slate-100">
@@ -400,45 +396,40 @@ export default function Index() {
                         <span className="w-2 h-2 rounded-full bg-blue-500 animate-pulse" />
                         {match.status}
                       </span>
-                    </div>
-                  )}
-                  <div className="text-center">
-                    <p className="text-xs font-semibold uppercase tracking-wide text-slate-400 mb-3">
-                      Matchup
-                    </p>
-                    <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-3 text-slate-800">
-                      <div className="text-base font-semibold text-left">
-                        {match.home_team}
-                      </div>
-                      <span className="text-xs font-bold text-slate-400">
-                        VS
-                      </span>
-                      <div className="text-base font-semibold text-right">
-                        {match.away_team}
-                      </div>
-                    </div>
-                    {isSubscribed && match.start_date && (
-                      <p className="text-xs text-slate-500 mt-3">
-                        {formatTime(match.start_date)}
+                      <p className="text-xs text-slate-400 mt-1">
+                        {match.competition_cluster} • {match.season}
                       </p>
-                    )}
+                    </div>
+                    <span className="inline-flex items-center gap-1 px-2 py-1 rounded bg-blue-50 text-blue-700 text-xs font-medium">
+                      <span className="w-2 h-2 rounded-full bg-blue-500 animate-pulse" />
+                      {match.status}
+                    </span>
+                  </div>
+                  <div className="flex items-center justify-between text-slate-700 mt-4">
+                    <div className="text-sm font-medium flex-1">
+                      {match.home_team}
+                    </div>
+                    <span className="text-xs text-slate-500 px-2 whitespace-nowrap">
+                      {formatTime(match.start_date)}
+                    </span>
+                    <div className="text-sm font-medium flex-1 text-right">
+                      {match.away_team}
+                    </div>
                   </div>
                 </div>
 
-                {isSubscribed ? (
-                  <>
-                    {/* Prediction Highlight */}
-                    <div className="px-6 py-4 bg-gradient-to-r from-primary/5 to-secondary/5">
-                      <div className="flex items-center justify-between">
-                        <span className="text-sm text-slate-600">
-                          Our Prediction:
-                        </span>
-                        <span className="inline-flex items-center gap-2 px-3 py-1 rounded-lg bg-primary text-white font-semibold text-sm">
-                          <span className="w-2 h-2 rounded-full bg-white" />
-                          {getPredictionLabel(match.prediction || "")}
-                        </span>
-                      </div>
-                    </div>
+                {/* Prediction Highlight */}
+                <div className="px-6 py-4 bg-gradient-to-r from-primary/5 to-secondary/5">
+                  <div className="flex items-center justify-between">
+                    <span className="text-sm text-slate-600">
+                      Our Prediction:
+                    </span>
+                    <span className="inline-flex items-center gap-2 px-3 py-1 rounded-lg bg-primary text-white font-semibold text-sm">
+                      <span className="w-2 h-2 rounded-full bg-white" />
+                      {getPredictionLabel(match.prediction)}
+                    </span>
+                  </div>
+                </div>
 
                     {/* Odds Preview / Expanded */}
                     {selectedPrediction === match.id && match.odds && (

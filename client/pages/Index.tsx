@@ -1,6 +1,8 @@
 import { useState, useEffect } from "react";
-import { TrendingUp, Calendar, AlertCircle, Loader, BarChart3, History } from "lucide-react";
+import { TrendingUp, Calendar, AlertCircle, Loader, BarChart3, History, Lock } from "lucide-react";
 import { Link } from "react-router-dom";
+import { UserAuthResponse } from "@shared/api";
+import { getAuthToken, setAuthToken, clearAuthToken } from "@/utils/auth";
 
 interface Prediction {
   id: number;
@@ -49,10 +51,53 @@ export default function Index() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [selectedPrediction, setSelectedPrediction] = useState<number | null>(null);
+  const [authLoading, setAuthLoading] = useState(true);
+  const [isSubscribed, setIsSubscribed] = useState(false);
 
   useEffect(() => {
-    fetchPredictions();
+    checkAuth();
   }, []);
+
+  useEffect(() => {
+    if (isSubscribed) {
+      fetchPredictions();
+    } else if (!authLoading) {
+      setLoading(false);
+    }
+  }, [isSubscribed, authLoading]);
+
+  const checkAuth = async () => {
+    try {
+      const token = getAuthToken();
+      const headers: HeadersInit = {};
+      if (token) {
+        headers.Authorization = `Bearer ${token}`;
+      }
+
+      const response = await fetch("/api/auth", { headers });
+      if (!response.ok) {
+        throw new Error("Failed to check authentication");
+      }
+      const data: UserAuthResponse = await response.json();
+      setIsSubscribed(data.isSubscribed);
+    } catch (err) {
+      console.error("Error checking auth:", err);
+      setIsSubscribed(false);
+    } finally {
+      setAuthLoading(false);
+    }
+  };
+
+  const handleSubscribe = () => {
+    setAuthToken("demo-subscription-token");
+    setIsSubscribed(true);
+  };
+
+  const handleLogout = () => {
+    clearAuthToken();
+    setIsSubscribed(false);
+    setPredictions([]);
+  };
 
   const fetchPredictions = async () => {
     try {
@@ -139,12 +184,63 @@ export default function Index() {
           </p>
         </div>
 
+        {/* Subscription Gate */}
+        {!authLoading && !isSubscribed && (
+          <div className="mb-8 p-8 rounded-2xl border-2 border-primary/20 bg-gradient-to-r from-primary/5 to-secondary/5">
+            <div className="flex items-center gap-4 mb-4">
+              <div className="w-12 h-12 rounded-lg bg-primary/10 flex items-center justify-center flex-shrink-0">
+                <Lock className="w-6 h-6 text-primary" />
+              </div>
+              <div>
+                <h3 className="text-2xl font-bold text-slate-900">Premium Feature</h3>
+                <p className="text-slate-600 mt-1">Subscribe to unlock today's predictions and expert analysis</p>
+              </div>
+            </div>
+            <div className="grid md:grid-cols-3 gap-4 my-6">
+              <div className="bg-white rounded-lg p-4 border border-slate-200">
+                <div className="text-sm font-semibold text-slate-600 mb-2">✓ Daily Predictions</div>
+                <div className="text-sm text-slate-500">Fresh predictions for every match</div>
+              </div>
+              <div className="bg-white rounded-lg p-4 border border-slate-200">
+                <div className="text-sm font-semibold text-slate-600 mb-2">✓ Live Odds</div>
+                <div className="text-sm text-slate-500">Real-time odds across all markets</div>
+              </div>
+              <div className="bg-white rounded-lg p-4 border border-slate-200">
+                <div className="text-sm font-semibold text-slate-600 mb-2">✓ Performance Stats</div>
+                <div className="text-sm text-slate-500">Detailed accuracy and historical data</div>
+              </div>
+            </div>
+            <button
+              onClick={handleSubscribe}
+              className="px-6 py-3 bg-primary text-white font-semibold rounded-lg hover:bg-primary/90 transition-colors"
+            >
+              Subscribe Now
+            </button>
+          </div>
+        )}
+
+        {/* Subscription Status Bar */}
+        {isSubscribed && !authLoading && (
+          <div className="mb-8 p-4 rounded-lg bg-green-50 border border-green-200 flex items-center justify-between">
+            <div className="flex items-center gap-3">
+              <div className="w-8 h-8 rounded-full bg-green-500 flex items-center justify-center text-white text-sm font-bold">✓</div>
+              <p className="text-green-800 font-medium">You have access to daily predictions</p>
+            </div>
+            <button
+              onClick={handleLogout}
+              className="text-sm text-green-700 hover:text-green-900 font-medium underline"
+            >
+              Sign Out
+            </button>
+          </div>
+        )}
+
         {/* Loading State */}
-        {loading && (
+        {(authLoading || loading) && (
           <div className="flex items-center justify-center py-16">
             <div className="text-center">
               <Loader className="w-8 h-8 text-primary animate-spin mx-auto mb-3" />
-              <p className="text-slate-600">Loading predictions...</p>
+              <p className="text-slate-600">{authLoading ? "Checking access..." : "Loading predictions..."}</p>
             </div>
           </div>
         )}
@@ -169,7 +265,7 @@ export default function Index() {
         )}
 
         {/* Predictions Grid */}
-        {!loading && predictions.length > 0 && (
+        {!loading && isSubscribed && predictions.length > 0 && (
           <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3 mb-8">
             {predictions.map((match) => (
               <div
@@ -253,7 +349,7 @@ export default function Index() {
         )}
 
         {/* Empty State */}
-        {!loading && predictions.length === 0 && !error && (
+        {!loading && isSubscribed && predictions.length === 0 && !error && (
           <div className="text-center py-16">
             <Calendar className="w-12 h-12 text-slate-300 mx-auto mb-4" />
             <h3 className="text-lg font-semibold text-slate-900 mb-2">No Predictions Available</h3>
@@ -268,7 +364,7 @@ export default function Index() {
         )}
 
         {/* CTA Section */}
-        {predictions.length > 0 && (
+        {isSubscribed && predictions.length > 0 && (
           <div className="bg-gradient-to-r from-primary via-secondary to-primary/80 rounded-2xl p-8 md:p-12 text-center text-white">
             <h3 className="text-3xl font-bold mb-3">Stay Updated</h3>
             <p className="text-primary-foreground/90 mb-6 max-w-2xl mx-auto">

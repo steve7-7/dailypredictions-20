@@ -19,6 +19,10 @@ import {
 import { Link, useSearchParams } from "react-router-dom";
 import { useSEO } from "@/hooks/useSEO";
 import { getAuthToken, setAuthToken, clearAuthToken } from "@/utils/auth";
+import {
+  PAYSTACK_REFERENCE_PARAMS,
+  goToSubscriptionLanding,
+} from "@/utils/subscription";
 
 interface HistoryMatch {
   match_dat: string;
@@ -37,8 +41,6 @@ interface HistoryMatch {
 
 type FilterStatus = "all" | "won" | "lost";
 
-const SUBSCRIPTION_URL = "https://paystack.com/buy/today-predictions-vbmpjc";
-const PAYSTACK_REFERENCE_PARAMS = ["reference", "trxref"];
 const PAGE_SIZE = 50;
 
 function formatDate(dateStr: string): string {
@@ -95,7 +97,8 @@ export default function PastPredictions() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ reference }),
       });
-      if (!response.ok) throw new Error("Unable to verify your Paystack payment");
+      if (!response.ok)
+        throw new Error("Unable to verify your Paystack payment");
       const data = await response.json();
       setAuthToken(data.token);
       setIsSubscribed(data.isSubscribed);
@@ -104,7 +107,9 @@ export default function PastPredictions() {
       clearAuthToken();
       setIsSubscribed(false);
       setError(
-        err instanceof Error ? err.message : "Unable to verify subscription payment",
+        err instanceof Error
+          ? err.message
+          : "Unable to verify subscription payment",
       );
     } finally {
       setAuthLoading(false);
@@ -128,12 +133,7 @@ export default function PastPredictions() {
   };
 
   const handleSubscribe = () => {
-    const url = new URL(SUBSCRIPTION_URL);
-    url.searchParams.set(
-      "redirect_url",
-      `${window.location.origin}/past-predictions`,
-    );
-    window.location.href = url.toString();
+    goToSubscriptionLanding();
   };
 
   const fetchHistory = async () => {
@@ -300,7 +300,9 @@ export default function PastPredictions() {
           <div className="p-4 rounded-lg border border-red-200 bg-red-50 mb-8 flex items-start gap-3">
             <AlertCircle className="w-5 h-5 text-red-600 flex-shrink-0 mt-0.5" />
             <div>
-              <p className="font-semibold text-red-900">Error loading history</p>
+              <p className="font-semibold text-red-900">
+                Error loading history
+              </p>
               <p className="text-sm text-red-700 mt-1">{error}</p>
               <button
                 onClick={fetchHistory}
@@ -462,8 +464,7 @@ export default function PastPredictions() {
                       : "bg-white border-slate-200"
                   }`}
                   onClick={() =>
-                    isSubscribed &&
-                    setExpanded(expanded === idx ? null : idx)
+                    isSubscribed && setExpanded(expanded === idx ? null : idx)
                   }
                 >
                   <div className="p-5">
@@ -514,13 +515,12 @@ export default function PastPredictions() {
                             <span className="text-xs font-medium">Premium</span>
                           </div>
                         )}
-                        {isSubscribed && (
-                          expanded === idx ? (
+                        {isSubscribed &&
+                          (expanded === idx ? (
                             <ChevronUp className="w-4 h-4 text-slate-400" />
                           ) : (
                             <ChevronDown className="w-4 h-4 text-slate-400" />
-                          )
-                        )}
+                          ))}
                       </div>
                     </div>
 

@@ -14,8 +14,7 @@ import {
   ChevronUp,
 } from "lucide-react";
 import { useState } from "react";
-
-const SUBSCRIPTION_URL = "https://paystack.com/buy/today-predictions-vbmpjc";
+import { getSubscriptionCheckoutUrl } from "@/utils/subscription";
 
 const FEATURES = [
   {
@@ -92,12 +91,7 @@ export default function Subscribe() {
   const [openFaq, setOpenFaq] = useState<number | null>(null);
 
   const handleSubscribe = () => {
-    const checkoutUrl = new URL(SUBSCRIPTION_URL);
-    checkoutUrl.searchParams.set(
-      "redirect_url",
-      `${window.location.origin}/predictions`,
-    );
-    window.location.href = checkoutUrl.toString();
+    window.location.href = getSubscriptionCheckoutUrl();
   };
 
   return (
@@ -170,7 +164,8 @@ export default function Subscribe() {
           </div>
 
           <h2 className="text-5xl md:text-6xl font-extrabold text-slate-900 mb-5 leading-tight">
-            Unlock Expert<br />
+            Unlock Expert
+            <br />
             <span className="bg-gradient-to-r from-primary to-secondary bg-clip-text text-transparent">
               Football Predictions
             </span>
@@ -317,7 +312,9 @@ export default function Subscribe() {
             ].map(({ stat, label }) => (
               <div key={label}>
                 <div className="text-4xl font-extrabold mb-1">{stat}</div>
-                <div className="text-primary-foreground/80 text-sm">{label}</div>
+                <div className="text-primary-foreground/80 text-sm">
+                  {label}
+                </div>
               </div>
             ))}
           </div>
@@ -340,7 +337,9 @@ export default function Subscribe() {
                     onClick={() => setOpenFaq(openFaq === i ? null : i)}
                     className="w-full flex items-center justify-between px-6 py-4 text-left"
                   >
-                    <span className="font-semibold text-slate-900 pr-4">{q}</span>
+                    <span className="font-semibold text-slate-900 pr-4">
+                      {q}
+                    </span>
                     {openFaq === i ? (
                       <ChevronUp className="w-5 h-5 text-slate-400 flex-shrink-0" />
                     ) : (
@@ -389,17 +388,26 @@ export default function Subscribe() {
               <h4 className="font-semibold text-slate-900 mb-4">Product</h4>
               <ul className="space-y-2 text-sm text-slate-600">
                 <li>
-                  <Link to="/predictions" className="hover:text-primary transition-colors">
+                  <Link
+                    to="/predictions"
+                    className="hover:text-primary transition-colors"
+                  >
                     Today's Predictions
                   </Link>
                 </li>
                 <li>
-                  <Link to="/stats" className="hover:text-primary transition-colors">
+                  <Link
+                    to="/stats"
+                    className="hover:text-primary transition-colors"
+                  >
                     Stats
                   </Link>
                 </li>
                 <li>
-                  <Link to="/past-predictions" className="hover:text-primary transition-colors">
+                  <Link
+                    to="/past-predictions"
+                    className="hover:text-primary transition-colors"
+                  >
                     History
                   </Link>
                 </li>
@@ -409,10 +417,14 @@ export default function Subscribe() {
               <h4 className="font-semibold text-slate-900 mb-4">Company</h4>
               <ul className="space-y-2 text-sm text-slate-600">
                 <li>
-                  <a href="#" className="hover:text-primary transition-colors">About</a>
+                  <a href="#" className="hover:text-primary transition-colors">
+                    About
+                  </a>
                 </li>
                 <li>
-                  <a href="#" className="hover:text-primary transition-colors">Contact</a>
+                  <a href="#" className="hover:text-primary transition-colors">
+                    Contact
+                  </a>
                 </li>
               </ul>
             </div>
@@ -420,10 +432,14 @@ export default function Subscribe() {
               <h4 className="font-semibold text-slate-900 mb-4">Legal</h4>
               <ul className="space-y-2 text-sm text-slate-600">
                 <li>
-                  <a href="#" className="hover:text-primary transition-colors">Privacy</a>
+                  <a href="#" className="hover:text-primary transition-colors">
+                    Privacy
+                  </a>
                 </li>
                 <li>
-                  <a href="#" className="hover:text-primary transition-colors">Terms</a>
+                  <a href="#" className="hover:text-primary transition-colors">
+                    Terms
+                  </a>
                 </li>
               </ul>
             </div>
@@ -431,17 +447,22 @@ export default function Subscribe() {
               <h4 className="font-semibold text-slate-900 mb-4">Follow</h4>
               <ul className="space-y-2 text-sm text-slate-600">
                 <li>
-                  <a href="#" className="hover:text-primary transition-colors">Twitter</a>
+                  <a href="#" className="hover:text-primary transition-colors">
+                    Twitter
+                  </a>
                 </li>
                 <li>
-                  <a href="#" className="hover:text-primary transition-colors">Discord</a>
+                  <a href="#" className="hover:text-primary transition-colors">
+                    Discord
+                  </a>
                 </li>
               </ul>
             </div>
           </div>
           <div className="border-t border-slate-200 pt-8">
             <p className="text-center text-sm text-slate-600">
-              © 2026 ScorePredicted. All predictions are for entertainment purposes only.
+              © 2026 ScorePredicted. All predictions are for entertainment
+              purposes only.
             </p>
           </div>
         </div>

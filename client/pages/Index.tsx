@@ -215,12 +215,13 @@ export default function Index() {
               </div>
             </Link>
 
-            <nav className="flex items-center gap-1 sm:gap-6 flex-1 justify-center">
+            <nav className="flex items-center gap-2 sm:gap-6 flex-1 justify-center">
               <Link
                 to="/"
-                className="px-3 py-2 text-sm font-medium text-slate-600 hover:text-slate-900 hover:bg-slate-50 rounded-lg transition-colors"
+                className="px-3 py-2 sm:px-4 sm:py-2 text-xs sm:text-sm font-semibold text-primary bg-primary/10 hover:bg-primary/20 rounded-lg transition-colors whitespace-nowrap"
               >
-                Today
+                <span className="hidden sm:inline">Today's Predictions</span>
+                <span className="sm:hidden">Today</span>
               </Link>
               <Link
                 to="/stats"

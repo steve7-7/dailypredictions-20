@@ -1,25 +1,64 @@
 import { useState, useEffect } from "react";
-import { TrendingUp, AlertCircle, Loader, Trophy, CheckCircle2, XCircle, Clock, Lock } from "lucide-react";
-import { Link } from "react-router-dom";
+import {
+  TrendingUp,
+  AlertCircle,
+  Loader,
+  Trophy,
+  CheckCircle2,
+  XCircle,
+  Lock,
+  TrendingDown,
+  Globe,
+  Calendar,
+  Target,
+  DollarSign,
+} from "lucide-react";
+import { Link, useSearchParams } from "react-router-dom";
 import { useSEO } from "@/hooks/useSEO";
-import { getAuthToken } from "@/utils/auth";
+import { getAuthToken, setAuthToken, clearAuthToken } from "@/utils/auth";
+import {
+  PAYSTACK_REFERENCE_PARAMS,
+  goToSubscriptionLanding,
+} from "@/utils/subscription";
 
-interface Result {
-  id?: string | number;
-  tip?: string;
-  odds?: number;
-  result?: string;
-  date?: string;
-  league?: string;
-  match?: string;
-  status?: string;
-  prediction?: string;
-  [key: string]: any;
+interface HistoryMatch {
+  match_dat: string;
+  sport: string;
+  country: string;
+  league: string;
+  home_team: string;
+  away_team: string;
+  tip: string;
+  fair_odd: number;
+  tip_odd: number;
+  result: string;
+  tip_successful: boolean;
+  tip_profit: number;
 }
 
-type FilterStatus = "all" | "won" | "lost" | "pending";
+type FilterStatus = "all" | "won" | "lost";
 
-const SUBSCRIPTION_URL = "https://paystack.com/buy/today-predictions-vbmpjc";
+function formatDate(dateStr: string): string {
+  try {
+    const d = new Date(dateStr);
+    return d.toLocaleDateString([], {
+      day: "numeric",
+      month: "short",
+      year: "numeric",
+    });
+  } catch {
+    return dateStr;
+  }
+}
+
+function formatTime(dateStr: string): string {
+  try {
+    const d = new Date(dateStr);
+    return d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+  } catch {
+    return "";
+  }
+}
 
 export default function PreviousResults() {
   useSEO({
@@ -31,22 +70,52 @@ export default function PreviousResults() {
     canonicalUrl: "https://dailyfreepredictions.hyper.co.ke/",
   });
 
-    const [results, setResults] = useState<Result[]>([]);
+  const [matches, setMatches] = useState<HistoryMatch[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [filterStatus, setFilterStatus] = useState<FilterStatus>("all");
-  const [selectedResult, setSelectedResult] = useState<number | null>(null);
+  const [filter, setFilter] = useState<FilterStatus>("all");
+  const [expanded, setExpanded] = useState<number | null>(null);
   const [isSubscribed, setIsSubscribed] = useState(false);
   const [authLoading, setAuthLoading] = useState(true);
+  const [searchParams] = useSearchParams();
+
+  const verifySubscriptionPayment = async (reference: string) => {
+    try {
+      setAuthLoading(true);
+      setError(null);
+      const response = await fetch("/api/auth/verify", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ reference }),
+      });
+      if (!response.ok)
+        throw new Error("Unable to verify your Paystack payment");
+      const data = await response.json();
+      setAuthToken(data.token);
+      setIsSubscribed(data.isSubscribed);
+      // Remove reference params from URL so a reload doesn't re-verify
+      window.history.replaceState({}, document.title, window.location.pathname);
+    } catch (err) {
+      clearAuthToken();
+      setIsSubscribed(false);
+      setError(
+        err instanceof Error
+          ? err.message
+          : "Unable to verify subscription payment",
+      );
+    } finally {
+      setAuthLoading(false);
+    }
+  };
 
   const checkAuth = async () => {
     try {
       const token = getAuthToken();
       const headers: HeadersInit = {};
       if (token) headers.Authorization = `Bearer ${token}`;
-      const response = await fetch("/api/auth", { headers });
-      if (!response.ok) throw new Error("Auth failed");
-      const data = await response.json();
+      const res = await fetch("/api/auth", { headers });
+      if (!res.ok) throw new Error();
+      const data = await res.json();
       setIsSubscribed(data.isSubscribed);
     } catch {
       setIsSubscribed(false);
@@ -56,134 +125,58 @@ export default function PreviousResults() {
   };
 
   const handleSubscribe = () => {
-    const checkoutUrl = new URL(SUBSCRIPTION_URL);
-    checkoutUrl.searchParams.set(
-      "redirect_url",
-      `${window.location.origin}${window.location.pathname}`,
-    );
-    window.location.href = checkoutUrl.toString();
+    goToSubscriptionLanding();
   };
-
-  useEffect(() => {
-    checkAuth();
-    fetchHistory();
-  }, []);
 
   const fetchHistory = async () => {
     try {
       setLoading(true);
       setError(null);
-
-      console.log("Fetching past predictions history...");
-      const response = await fetch("/api/past-predictions?status=finished&limit=100");
-
-      if (!response.ok) {
-        let errorMessage = `Failed to fetch: ${response.status} ${response.statusText}`;
-        try {
-          const errorData = await response.json();
-          errorMessage = errorData.error || errorMessage;
-          console.error("API error details:", errorData);
-        } catch (_) {
-          // Response wasn't JSON
-        }
-        throw new Error(errorMessage);
-      }
-
-      const result = await response.json();
-      console.log("Past predictions response:", result);
-
-      let resultData: Result[] = [];
-      if (Array.isArray(result)) {
-        resultData = result.map((pred: any) => ({
-          id: pred.id,
-          tip: pred.prediction,
-          odds: pred.odds?.[pred.prediction] || 0,
-          result: pred.result,
-          date: pred.start_date,
-          league: pred.competition_name,
-          match: `${pred.home_team} vs ${pred.away_team}`,
-          status: pred.status,
-          prediction: pred.prediction,
-        }));
-      } else if (result.data && Array.isArray(result.data)) {
-        resultData = result.data.map((pred: any) => ({
-          id: pred.id,
-          tip: pred.prediction,
-          odds: pred.odds?.[pred.prediction] || 0,
-          result: pred.result,
-          date: pred.start_date,
-          league: pred.competition_name,
-          match: `${pred.home_team} vs ${pred.away_team}`,
-          status: pred.status,
-          prediction: pred.prediction,
-        }));
-      }
-
-      console.log("Processed results data:", resultData);
-      setResults(resultData || []);
+      // Send token so server can return full data for subscribers
+      const token = getAuthToken();
+      const headers: HeadersInit = {};
+      if (token) headers.Authorization = `Bearer ${token}`;
+      const res = await fetch("/api/betigolo-history", { headers });
+      if (!res.ok) throw new Error(`${res.status} ${res.statusText}`);
+      const data: HistoryMatch[] = await res.json();
+      // newest first
+      const sorted = [...data].sort(
+        (a, b) =>
+          new Date(b.match_dat).getTime() - new Date(a.match_dat).getTime(),
+      );
+      setMatches(sorted);
     } catch (err) {
-      const errorMessage = err instanceof Error ? err.message : "An error occurred while fetching results";
-      setError(errorMessage);
-      console.error("Error fetching history:", err);
-      setResults([]);
+      setError(err instanceof Error ? err.message : "Failed to fetch history");
     } finally {
       setLoading(false);
     }
   };
 
-  const isResultCorrect = (result: Result): boolean | null => {
-    if (!result.status) return null;
-    const statusStr = String(result.status).toLowerCase();
+  useEffect(() => {
+    const returnedReference = PAYSTACK_REFERENCE_PARAMS.map((p) =>
+      searchParams.get(p),
+    ).find((v): v is string => !!v);
 
-    if (statusStr.includes("pending") || statusStr.includes("active")) return null;
-    if (statusStr.includes("finished")) {
-      if (!result.prediction || !result.result) return null;
-      return result.prediction === result.result;
+    if (returnedReference) {
+      verifySubscriptionPayment(returnedReference);
+    } else {
+      checkAuth();
     }
 
-    return null;
-  };
+    fetchHistory();
+  }, []);
 
-  const filteredResults = results.filter((result) => {
-    const isCorrect = isResultCorrect(result);
-    if (filterStatus === "all") return true;
-    if (filterStatus === "won") return isCorrect === true;
-    if (filterStatus === "lost") return isCorrect === false;
-    if (filterStatus === "pending") return isCorrect === null;
+  const filtered = matches.filter((m) => {
+    if (filter === "won") return m.tip_successful === true;
+    if (filter === "lost") return m.tip_successful === false;
     return true;
   });
 
-  const stats = {
-    total: results.length,
-    won: results.filter((r) => isResultCorrect(r) === true).length,
-    lost: results.filter((r) => isResultCorrect(r) === false).length,
-    pending: results.filter((r) => isResultCorrect(r) === null).length,
-  };
-
-  const winRate = stats.won + stats.lost > 0
-    ? ((stats.won / (stats.won + stats.lost)) * 100).toFixed(1)
-    : 0;
-
-  function formatDate(dateString?: string): string {
-    if (!dateString) return "N/A";
-    try {
-      const date = new Date(dateString);
-      return date.toLocaleDateString([], {
-        month: "short",
-        day: "numeric",
-        year: "numeric",
-      });
-    } catch {
-      return dateString;
-    }
-  }
-
-  function getResultStatus(result: Result): "won" | "lost" | "pending" {
-    const isCorrect = isResultCorrect(result);
-    if (isCorrect === true) return "won";
-    if (isCorrect === false) return "lost";
-    return "pending";
-  }
+  const won = matches.filter((m) => m.tip_successful === true).length;
+  const lost = matches.filter((m) => m.tip_successful === false).length;
+  const winRate =
+    won + lost > 0 ? ((won / (won + lost)) * 100).toFixed(1) : "0";
+  const totalProfit = matches.reduce((s, m) => s + (m.tip_profit ?? 0), 0);
 
   return (
     <div className="min-h-screen bg-gradient-to-b from-slate-50 via-white to-slate-50">
@@ -191,7 +184,10 @@ export default function PreviousResults() {
       <header className="sticky top-0 z-40 border-b border-slate-200 bg-white/80 backdrop-blur-sm">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3">
           <div className="flex items-center justify-between h-14">
-            <Link to="/" className="flex items-center gap-3 hover:opacity-80 transition-opacity">
+            <Link
+              to="/"
+              className="flex items-center gap-3 hover:opacity-80 transition-opacity"
+            >
               <div className="w-10 h-10 rounded-lg bg-gradient-to-br from-indigo to-hot-pink flex items-center justify-center flex-shrink-0">
                 <TrendingUp className="w-6 h-6 text-white" />
               </div>
@@ -203,29 +199,45 @@ export default function PreviousResults() {
               </div>
             </Link>
 
-            <nav className="flex items-center gap-1 sm:gap-6 flex-1 justify-center">
-              <Link to="/" className="px-3 py-2 text-sm font-medium text-primary bg-primary/10 rounded-lg font-semibold">
+            <nav className="flex items-center gap-1 sm:gap-4 flex-1 justify-center">
+              <Link
+                to="/"
+                className="px-3 py-2 text-sm font-semibold text-primary bg-primary/10 rounded-lg"
+              >
                 Results
               </Link>
-              <Link to="/predictions" className="px-3 py-2 text-sm font-medium text-slate-600 hover:text-slate-900 hover:bg-slate-50 rounded-lg transition-colors">
+              <Link
+                to="/predictions"
+                className="px-3 py-2 text-sm font-medium text-slate-600 hover:text-slate-900 hover:bg-slate-50 rounded-lg transition-colors"
+              >
                 Today
               </Link>
-              <Link to="/stats" className="px-3 py-2 text-sm font-medium text-slate-600 hover:text-slate-900 hover:bg-slate-50 rounded-lg transition-colors">
+              <Link
+                to="/stats"
+                className="px-3 py-2 text-sm font-medium text-slate-600 hover:text-slate-900 hover:bg-slate-50 rounded-lg transition-colors"
+              >
                 Stats
+              </Link>
+              <Link
+                to="/past-predictions"
+                className="px-3 py-2 text-sm font-medium text-slate-600 hover:text-slate-900 hover:bg-slate-50 rounded-lg transition-colors"
+              >
+                History
               </Link>
             </nav>
 
             <div className="flex-shrink-0">
-              <p className="text-xs text-slate-500">History</p>
+              <span className="text-xs text-slate-500">
+                {matches.length} results
+              </span>
             </div>
           </div>
         </div>
       </header>
 
-      {/* Main Content */}
       <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-        {/* Hero Section */}
-        <div className="mb-12">
+        {/* Hero */}
+        <div className="mb-10">
           <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-primary/10 border border-primary/20 mb-4">
             <Trophy className="w-4 h-4 text-primary" />
             <span className="text-sm font-medium text-primary">
@@ -236,266 +248,334 @@ export default function PreviousResults() {
             Prediction Results
           </h2>
           <p className="text-lg text-slate-600 max-w-2xl">
-            View all past predictions and track performance. See which tips won and
-            analyze patterns to improve future predictions.
+            Every tip we've ever published — full match details, odds, results
+            and profit/loss. 100% transparent.
           </p>
         </div>
 
-        {/* Loading State */}
+        {/* Loading */}
         {loading && (
-          <div className="flex items-center justify-center py-16">
-            <div className="text-center">
-              <Loader className="w-8 h-8 text-primary animate-spin mx-auto mb-3" />
-              <p className="text-slate-600">Loading previous results...</p>
+          <div className="flex items-center justify-center py-20">
+            <Loader className="w-8 h-8 text-primary animate-spin mr-3" />
+            <p className="text-slate-600">Loading results…</p>
+          </div>
+        )}
+
+        {/* Error */}
+        {error && !loading && (
+          <div className="p-4 rounded-lg border border-red-200 bg-red-50 mb-8 flex items-start gap-3">
+            <AlertCircle className="w-5 h-5 text-red-600 flex-shrink-0 mt-0.5" />
+            <div>
+              <p className="font-semibold text-red-900">
+                Error loading results
+              </p>
+              <p className="text-sm text-red-700 mt-1">{error}</p>
+              <button
+                onClick={fetchHistory}
+                className="text-sm text-red-600 underline mt-2"
+              >
+                Try Again
+              </button>
             </div>
           </div>
         )}
 
-        {/* Error State */}
-        {error && (
-          <div className="p-4 rounded-lg border border-red-200 bg-red-50 mb-8">
-            <div className="flex items-start gap-3">
-              <AlertCircle className="w-5 h-5 text-red-600 flex-shrink-0 mt-0.5" />
-              <div>
-                <h3 className="font-semibold text-red-900">Error Loading Results</h3>
-                <p className="text-sm text-red-700 mt-1">{error}</p>
-                <button
-                  onClick={fetchHistory}
-                  className="text-sm font-medium text-red-600 hover:text-red-700 mt-2 underline"
+        {!loading && !error && matches.length > 0 && (
+          <>
+            {/* Stats Cards */}
+            <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-8">
+              <div className="bg-white border border-slate-200 rounded-xl p-5">
+                <div className="flex items-center gap-2 mb-2">
+                  <Target className="w-4 h-4 text-slate-500" />
+                  <span className="text-xs font-medium text-slate-500 uppercase tracking-wide">
+                    Total
+                  </span>
+                </div>
+                <div className="text-3xl font-bold text-slate-900">
+                  {matches.length}
+                </div>
+                <p className="text-xs text-slate-400 mt-1">
+                  All-time predictions
+                </p>
+              </div>
+
+              <div className="bg-green-50 border border-green-200 rounded-xl p-5">
+                <div className="flex items-center gap-2 mb-2">
+                  <CheckCircle2 className="w-4 h-4 text-green-600" />
+                  <span className="text-xs font-medium text-green-600 uppercase tracking-wide">
+                    Won
+                  </span>
+                </div>
+                <div className="text-3xl font-bold text-green-900">{won}</div>
+                <p className="text-xs text-green-600 mt-1">
+                  Win rate {winRate}%
+                </p>
+              </div>
+
+              <div className="bg-red-50 border border-red-200 rounded-xl p-5">
+                <div className="flex items-center gap-2 mb-2">
+                  <XCircle className="w-4 h-4 text-red-500" />
+                  <span className="text-xs font-medium text-red-500 uppercase tracking-wide">
+                    Lost
+                  </span>
+                </div>
+                <div className="text-3xl font-bold text-red-900">{lost}</div>
+                <p className="text-xs text-red-500 mt-1">Failed tips</p>
+              </div>
+
+              <div
+                className={`${totalProfit >= 0 ? "bg-emerald-50 border-emerald-200" : "bg-red-50 border-red-200"} border rounded-xl p-5`}
+              >
+                <div className="flex items-center gap-2 mb-2">
+                  <DollarSign
+                    className={`w-4 h-4 ${totalProfit >= 0 ? "text-emerald-600" : "text-red-500"}`}
+                  />
+                  <span
+                    className={`text-xs font-medium uppercase tracking-wide ${totalProfit >= 0 ? "text-emerald-600" : "text-red-500"}`}
+                  >
+                    Profit
+                  </span>
+                </div>
+                <div
+                  className={`text-3xl font-bold ${totalProfit >= 0 ? "text-emerald-900" : "text-red-900"}`}
                 >
-                  Try Again
-                </button>
+                  {totalProfit >= 0 ? "+" : ""}
+                  {totalProfit.toFixed(1)}u
+                </div>
+                <p
+                  className={`text-xs mt-1 ${totalProfit >= 0 ? "text-emerald-600" : "text-red-500"}`}
+                >
+                  Total units
+                </p>
               </div>
             </div>
-          </div>
-        )}
 
-        {/* Stats Summary */}
-        {!loading && stats.total > 0 && (
-          <div className="grid md:grid-cols-4 gap-4 mb-8">
-            <div className="bg-white border border-slate-200 rounded-xl p-6">
-              <div className="text-sm font-medium text-slate-600 mb-2">Total Results</div>
-              <div className="text-3xl font-bold text-slate-900">{stats.total}</div>
-              <p className="text-xs text-slate-500 mt-2">All predictions</p>
-            </div>
-            <div className="bg-green-50 border border-green-200 rounded-xl p-6">
-              <div className="text-sm font-medium text-green-700 mb-2">Won</div>
-              <div className="text-3xl font-bold text-green-900">{stats.won}</div>
-              <p className="text-xs text-green-600 mt-2">Successful tips</p>
-            </div>
-            <div className="bg-red-50 border border-red-200 rounded-xl p-6">
-              <div className="text-sm font-medium text-red-700 mb-2">Lost</div>
-              <div className="text-3xl font-bold text-red-900">{stats.lost}</div>
-              <p className="text-xs text-red-600 mt-2">Failed tips</p>
-            </div>
-            <div className="bg-blue-50 border border-blue-200 rounded-xl p-6">
-              <div className="text-sm font-medium text-blue-700 mb-2">Win Rate</div>
-              <div className="text-3xl font-bold text-blue-900">{winRate}%</div>
-              <p className="text-xs text-blue-600 mt-2">Success rate</p>
-            </div>
-          </div>
-        )}
-
-        {/* Filter Buttons */}
-        {!loading && stats.total > 0 && (
-          <div className="flex flex-wrap gap-2 mb-6">
-            {[
-              { value: "all", label: "All", count: stats.total },
-              { value: "won", label: "Won", count: stats.won },
-              { value: "lost", label: "Lost", count: stats.lost },
-            ].map((filter) => (
-              <button
-                key={filter.value}
-                onClick={() => setFilterStatus(filter.value as FilterStatus)}
-                className={`px-4 py-2 rounded-lg font-medium transition-colors ${
-                  filterStatus === filter.value
-                    ? "bg-primary text-white"
-                    : "bg-white border border-slate-200 text-slate-700 hover:border-primary"
-                }`}
-              >
-                {filter.label} <span className="ml-2 text-sm opacity-70">({filter.count})</span>
-              </button>
-            ))}
-          </div>
-        )}
-
-        {/* Results List */}
-        {!loading && filteredResults.length > 0 && (
-          <div className="space-y-4">
-            {filteredResults.map((result, idx) => {
-              const status = getResultStatus(result);
-              return (
+            {/* Win-rate bar */}
+            <div className="bg-white border border-slate-200 rounded-xl p-5 mb-8">
+              <div className="flex items-center justify-between mb-2">
+                <span className="text-sm font-medium text-slate-700">
+                  Overall Win Rate
+                </span>
+                <span className="text-sm font-bold text-primary">
+                  {winRate}%
+                </span>
+              </div>
+              <div className="h-3 bg-slate-100 rounded-full overflow-hidden">
                 <div
-                  key={result.id || idx}
-                  onClick={() =>
-                    isSubscribed
-                      ? setSelectedResult(selectedResult === idx ? null : idx)
-                      : undefined
-                  }
-                  className={`p-6 rounded-xl border transition-all ${
-                    isSubscribed
-                      ? `cursor-pointer ${
-                          status === "won"
-                            ? "bg-green-50 border-green-200 hover:border-green-400"
-                            : status === "lost"
-                            ? "bg-red-50 border-red-200 hover:border-red-400"
-                            : "bg-yellow-50 border-yellow-200 hover:border-yellow-400"
-                        }`
-                      : "bg-white border-slate-200"
+                  className="h-full bg-gradient-to-r from-primary to-secondary rounded-full transition-all duration-700"
+                  style={{ width: `${winRate}%` }}
+                />
+              </div>
+              <div className="flex justify-between text-xs text-slate-400 mt-1">
+                <span>{won} won</span>
+                <span>{lost} lost</span>
+              </div>
+            </div>
+
+            {/* Filters */}
+            <div className="flex flex-wrap gap-2 mb-6">
+              {(["all", "won", "lost"] as FilterStatus[]).map((f) => (
+                <button
+                  key={f}
+                  onClick={() => setFilter(f)}
+                  className={`px-4 py-2 rounded-lg text-sm font-medium transition-colors capitalize ${
+                    filter === f
+                      ? "bg-primary text-white shadow-sm"
+                      : "bg-white border border-slate-200 text-slate-600 hover:border-primary"
                   }`}
                 >
-                  {/* Match header — visible to everyone */}
-                  <div className="flex items-start justify-between mb-4">
-                    <div className="flex-1">
-                      <div className="flex items-center gap-2 mb-2">
-                        <span className="text-xs font-semibold text-slate-500 uppercase">
-                          {result.league || result.competition || "Sports"}
-                        </span>
-                        <span className="text-xs text-slate-400">
-                          {formatDate(result.date)}
-                        </span>
-                      </div>
-                      <div className="text-sm font-semibold text-slate-900 mb-2">
-                        {result.match || "Match"}
-                      </div>
-                    </div>
-                    {/* Status badge — subscribers only */}
-                    <div className="flex items-center gap-2">
-                      {isSubscribed ? (
-                        status === "won" ? (
-                          <div className="flex items-center gap-2 px-3 py-1 bg-green-200 text-green-900 rounded-full">
-                            <CheckCircle2 className="w-4 h-4" />
-                            <span className="text-xs font-semibold">Won</span>
-                          </div>
-                        ) : status === "lost" ? (
-                          <div className="flex items-center gap-2 px-3 py-1 bg-red-200 text-red-900 rounded-full">
-                            <XCircle className="w-4 h-4" />
-                            <span className="text-xs font-semibold">Lost</span>
-                          </div>
-                        ) : (
-                          <div className="flex items-center gap-2 px-3 py-1 bg-yellow-200 text-yellow-900 rounded-full">
-                            <Clock className="w-4 h-4" />
-                            <span className="text-xs font-semibold">Pending</span>
-                          </div>
-                        )
-                      ) : (
-                        <div className="flex items-center gap-1 px-2 py-1 bg-slate-100 text-slate-500 rounded-full">
-                          <Lock className="w-3 h-3" />
-                          <span className="text-xs font-medium">Premium</span>
-                        </div>
-                      )}
-                    </div>
-                  </div>
+                  {f === "all"
+                    ? `All (${matches.length})`
+                    : f === "won"
+                      ? `Won (${won})`
+                      : `Lost (${lost})`}
+                </button>
+              ))}
+            </div>
 
-                  {/* Tip / Odds / Result — subscribers only */}
-                  {isSubscribed ? (
-                    <>
-                      <div className="flex items-center justify-between text-sm mb-2">
-                        <div>
-                          <span className="text-slate-600">Tip: </span>
-                          <span className="font-semibold text-slate-900">
-                            {result.tip || "N/A"}
-                          </span>
+            {/* Match Cards */}
+            <div className="space-y-3">
+              {filtered.map((match, idx) => (
+                <div
+                  key={idx}
+                  className={`rounded-xl border overflow-hidden transition-all ${
+                    isSubscribed
+                      ? `cursor-pointer ${match.tip_successful ? "bg-green-50 border-green-200 hover:border-green-400" : "bg-red-50 border-red-200 hover:border-red-400"}`
+                      : "bg-white border-slate-200"
+                  }`}
+                  onClick={() =>
+                    isSubscribed && setExpanded(expanded === idx ? null : idx)
+                  }
+                >
+                  {/* Card body */}
+                  <div className="p-5">
+                    <div className="flex items-start justify-between gap-4">
+                      {/* Left — always visible */}
+                      <div className="flex-1 min-w-0">
+                        {/* League + date */}
+                        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 mb-3">
+                          <div className="flex items-center gap-1.5 text-xs font-semibold text-slate-500 uppercase tracking-wide">
+                            <Globe className="w-3.5 h-3.5" />
+                            {match.country} · {match.league}
+                          </div>
+                          <div className="flex items-center gap-1 text-xs text-slate-400">
+                            <Calendar className="w-3 h-3" />
+                            {formatDate(match.match_dat)}{" "}
+                            {formatTime(match.match_dat)}
+                          </div>
                         </div>
-                        <div>
-                          <span className="text-slate-600">Odds: </span>
-                          <span className="font-semibold text-slate-900">
-                            {result.odds ? result.odds.toFixed(2) : "N/A"}
+
+                        {/* Teams */}
+                        <div className="flex items-center gap-3">
+                          <span className="text-base font-bold text-slate-900 truncate">
+                            {match.home_team}
+                          </span>
+                          <span className="text-xs font-semibold text-slate-400 flex-shrink-0">
+                            vs
+                          </span>
+                          <span className="text-base font-bold text-slate-900 truncate">
+                            {match.away_team}
                           </span>
                         </div>
                       </div>
-                      {result.result && (
-                        <div className="text-sm">
-                          <span className="text-slate-600">Result: </span>
-                          <span className="font-semibold text-slate-900">
-                            {result.result}
-                          </span>
-                        </div>
-                      )}
-                      {selectedResult === idx && (
-                        <div className="mt-4 pt-4 border-t border-slate-200 animate-in fade-in">
-                          <div className="bg-white/50 rounded p-4">
-                            <h4 className="text-sm font-semibold text-slate-900 mb-3">
-                              Full Details
-                            </h4>
-                            <div className="space-y-2 text-sm">
-                              {Object.entries(result).map(([key, value]) => {
-                                if (
-                                  [
-                                    "id",
-                                    "tip",
-                                    "odds",
-                                    "result",
-                                    "date",
-                                    "league",
-                                    "match",
-                                    "status",
-                                  ].includes(key)
-                                )
-                                  return null;
-                                return (
-                                  <div key={key}>
-                                    <span className="text-slate-600 capitalize">
-                                      {key}:{" "}
-                                    </span>
-                                    <span className="font-medium text-slate-900">
-                                      {String(value)}
-                                    </span>
-                                  </div>
-                                );
-                              })}
+
+                      {/* Right — badge */}
+                      <div className="flex-shrink-0">
+                        {isSubscribed ? (
+                          match.tip_successful ? (
+                            <div className="flex items-center gap-1.5 px-3 py-1.5 bg-green-200 text-green-900 rounded-full">
+                              <CheckCircle2 className="w-4 h-4" />
+                              <span className="text-xs font-bold">Won</span>
                             </div>
+                          ) : (
+                            <div className="flex items-center gap-1.5 px-3 py-1.5 bg-red-200 text-red-900 rounded-full">
+                              <XCircle className="w-4 h-4" />
+                              <span className="text-xs font-bold">Lost</span>
+                            </div>
+                          )
+                        ) : (
+                          <div className="flex items-center gap-1 px-2.5 py-1.5 bg-slate-100 text-slate-500 rounded-full">
+                            <Lock className="w-3 h-3" />
+                            <span className="text-xs font-medium">Premium</span>
+                          </div>
+                        )}
+                      </div>
+                    </div>
+
+                    {/* Premium row */}
+                    {isSubscribed ? (
+                      <div className="mt-4 pt-4 border-t border-slate-200/80 grid grid-cols-2 sm:grid-cols-4 gap-3">
+                        <div className="bg-white/70 rounded-lg p-3 border border-slate-200">
+                          <p className="text-xs text-slate-500 mb-1">Tip</p>
+                          <p className="text-sm font-bold text-primary leading-tight">
+                            {match.tip}
+                          </p>
+                        </div>
+                        <div className="bg-white/70 rounded-lg p-3 border border-slate-200">
+                          <p className="text-xs text-slate-500 mb-1">
+                            Tip Odds
+                          </p>
+                          <p className="text-sm font-bold text-slate-900">
+                            {match.tip_odd?.toFixed(2)}
+                          </p>
+                        </div>
+                        <div className="bg-white/70 rounded-lg p-3 border border-slate-200">
+                          <p className="text-xs text-slate-500 mb-1">Score</p>
+                          <p className="text-sm font-bold text-slate-900">
+                            {match.result}
+                          </p>
+                        </div>
+                        <div
+                          className={`rounded-lg p-3 border ${match.tip_profit >= 0 ? "bg-green-50 border-green-200" : "bg-red-50 border-red-200"}`}
+                        >
+                          <p className="text-xs text-slate-500 mb-1">Profit</p>
+                          <div className="flex items-center gap-1">
+                            {match.tip_profit >= 0 ? (
+                              <TrendingUp className="w-3.5 h-3.5 text-green-600" />
+                            ) : (
+                              <TrendingDown className="w-3.5 h-3.5 text-red-500" />
+                            )}
+                            <p
+                              className={`text-sm font-bold ${match.tip_profit >= 0 ? "text-green-700" : "text-red-700"}`}
+                            >
+                              {match.tip_profit >= 0 ? "+" : ""}
+                              {match.tip_profit?.toFixed(1)}u
+                            </p>
                           </div>
                         </div>
-                      )}
-                    </>
-                  ) : (
-                    /* Subscribe CTA for each card */
-                    <div className="flex items-center justify-between pt-2 border-t border-slate-100">
-                      <p className="text-sm text-slate-500 flex items-center gap-1.5">
-                        <Lock className="w-3.5 h-3.5" />
-                        Subscribe to see tips, odds &amp; results
-                      </p>
-                      <button
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          handleSubscribe();
-                        }}
-                        className="px-4 py-1.5 bg-primary text-white text-xs font-semibold rounded-lg hover:bg-primary/90 transition-colors"
-                      >
-                        Subscribe
-                      </button>
-                    </div>
-                  )}
-                </div>
-              );
-            })}
-          </div>
-        )}
+                      </div>
+                    ) : (
+                      <div className="mt-4 pt-4 border-t border-slate-100 flex items-center justify-between gap-3">
+                        <p className="text-sm text-slate-500 flex items-center gap-1.5">
+                          <Lock className="w-3.5 h-3.5" />
+                          Subscribe to see tip, odds, score &amp; profit
+                        </p>
+                        <button
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            handleSubscribe();
+                          }}
+                          className="px-4 py-1.5 bg-primary text-white text-xs font-bold rounded-lg hover:bg-primary/90 transition-colors flex-shrink-0"
+                        >
+                          Subscribe
+                        </button>
+                      </div>
+                    )}
 
-        {/* Empty State */}
-        {!loading && filteredResults.length === 0 && !error && (
-          <div className="text-center py-16">
-            <Trophy className="w-12 h-12 text-slate-300 mx-auto mb-4" />
-            <h3 className="text-lg font-semibold text-slate-900 mb-2">
-              {filterStatus === "all"
-                ? "No Results Yet"
-                : `No ${filterStatus} Results`}
-            </h3>
-            <p className="text-slate-600 mb-6">
-              {filterStatus === "all"
-                ? "Check back later for prediction results"
-                : "Try adjusting your filter"}
-            </p>
-            {filterStatus !== "all" && (
-              <button
-                onClick={() => setFilterStatus("all")}
-                className="px-4 py-2 bg-primary text-white rounded-lg hover:bg-primary/90 transition-colors"
-              >
-                View All Results
-              </button>
+                    {/* Expanded — extra detail for subscribers */}
+                    {isSubscribed && expanded === idx && (
+                      <div className="mt-4 pt-4 border-t border-slate-200 animate-in fade-in duration-200">
+                        <div className="grid sm:grid-cols-2 gap-3 text-sm">
+                          <div className="flex justify-between">
+                            <span className="text-slate-500">Sport</span>
+                            <span className="font-medium text-slate-900">
+                              {match.sport}
+                            </span>
+                          </div>
+                          <div className="flex justify-between">
+                            <span className="text-slate-500">Fair Odd</span>
+                            <span className="font-medium text-slate-900">
+                              {match.fair_odd?.toFixed(2)}
+                            </span>
+                          </div>
+                          <div className="flex justify-between">
+                            <span className="text-slate-500">Country</span>
+                            <span className="font-medium text-slate-900">
+                              {match.country}
+                            </span>
+                          </div>
+                          <div className="flex justify-between">
+                            <span className="text-slate-500">League</span>
+                            <span className="font-medium text-slate-900">
+                              {match.league}
+                            </span>
+                          </div>
+                        </div>
+                        <p className="text-xs text-slate-400 mt-3 text-center">
+                          Click card to collapse
+                        </p>
+                      </div>
+                    )}
+                  </div>
+                </div>
+              ))}
+            </div>
+
+            {filtered.length === 0 && (
+              <div className="text-center py-16">
+                <Trophy className="w-12 h-12 text-slate-300 mx-auto mb-4" />
+                <h3 className="font-semibold text-slate-900 mb-2">
+                  No {filter} results
+                </h3>
+                <button
+                  onClick={() => setFilter("all")}
+                  className="px-4 py-2 bg-primary text-white rounded-lg text-sm mt-2"
+                >
+                  View All
+                </button>
+              </div>
             )}
-          </div>
+          </>
         )}
       </main>
 
@@ -512,12 +592,18 @@ export default function PreviousResults() {
                   </Link>
                 </li>
                 <li>
-                  <Link to="/predictions" className="hover:text-primary transition-colors">
+                  <Link
+                    to="/predictions"
+                    className="hover:text-primary transition-colors"
+                  >
                     Today's Picks
                   </Link>
                 </li>
                 <li>
-                  <Link to="/stats" className="hover:text-primary transition-colors">
+                  <Link
+                    to="/stats"
+                    className="hover:text-primary transition-colors"
+                  >
                     Stats
                   </Link>
                 </li>
@@ -571,7 +657,8 @@ export default function PreviousResults() {
           </div>
           <div className="border-t border-slate-200 pt-8">
             <p className="text-center text-sm text-slate-600">
-              © 2026 ScorePredicted. All predictions are for entertainment purposes only.
+              © 2026 ScorePredicted. All predictions are for entertainment
+              purposes only.
             </p>
           </div>
         </div>

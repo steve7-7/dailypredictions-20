@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://dailypredictions.com/sitemap.xml
+Sitemap: https://dailyfreepredictions.hyper.co.ke/sitemap.xml

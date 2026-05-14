@@ -1,9 +1,7 @@
 import { RequestHandler } from "express";
 
 export const handlePastPredictions: RequestHandler = async (req, res) => {
-  const status = req.query.status || "finished";
-  const limit = req.query.limit || "50";
-  const url = `https://football-prediction-api.p.rapidapi.com/api/v2/predictions?status=${status}&limit=${limit}&market=classic`;
+  const url = "https://betigolo-tips.p.rapidapi.com/premium/history";
   
   const apiKey = process.env.RAPIDAPI_KEY;
   
@@ -19,7 +17,7 @@ export const handlePastPredictions: RequestHandler = async (req, res) => {
     method: "GET" as const,
     headers: {
       "x-rapidapi-key": apiKey,
-      "x-rapidapi-host": "football-prediction-api.p.rapidapi.com",
+      "x-rapidapi-host": "betigolo-tips.p.rapidapi.com",
       "Content-Type": "application/json",
     },
   };

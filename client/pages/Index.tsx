@@ -11,6 +11,10 @@ import {
 import { Link, useSearchParams } from "react-router-dom";
 import { SubscriptionVerifyResponse, UserAuthResponse } from "@shared/api";
 import { getAuthToken, setAuthToken, clearAuthToken } from "@/utils/auth";
+import {
+  PAYSTACK_REFERENCE_PARAMS,
+  goToSubscriptionLanding,
+} from "@/utils/subscription";
 import { useSEO } from "@/hooks/useSEO";
 
 interface Prediction {
@@ -35,9 +39,6 @@ function formatTime(isoString: string): string {
   const date = new Date(isoString);
   return date.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
 }
-
-const SUBSCRIPTION_URL = "https://paystack.com/buy/today-predictions-vbmpjc";
-const PAYSTACK_REFERENCE_PARAMS = ["reference", "trxref"];
 
 function getPredictionLabel(prediction: string): string {
   switch (prediction) {
@@ -156,7 +157,7 @@ export default function Index() {
   };
 
   const handleSubscribe = () => {
-    window.location.href = "/subscribe";
+    goToSubscriptionLanding();
   };
 
   const handleLogout = () => {
@@ -330,7 +331,9 @@ export default function Index() {
                       <div className="text-sm font-semibold text-slate-700">
                         {label}
                       </div>
-                      <div className="text-xs text-slate-500 mt-0.5">{desc}</div>
+                      <div className="text-xs text-slate-500 mt-0.5">
+                        {desc}
+                      </div>
                     </div>
                   </div>
                 ))}

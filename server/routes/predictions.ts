@@ -7,12 +7,12 @@ export const handlePredictions: RequestHandler = async (req, res) => {
   }
 
   const url =
-    "https://football-prediction-api.p.rapidapi.com/api/v2/predictions?market=classic";
+    "https://betigolo-tips.p.rapidapi.com/premium/history"";
   const options = {
     method: "GET",
     headers: {
       "x-rapidapi-key": process.env.RAPIDAPI_KEY || "",
-      "x-rapidapi-host": "football-prediction-api.p.rapidapi.com",
+      "x-rapidapi-host": "betigolo-tips.p.rapidapi.com",
       "Content-Type": "application/json",
     },
   };

@@ -196,50 +196,50 @@ export default function Index() {
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-b from-slate-50 via-white to-slate-50">
+    <div className="min-h-screen bg-gradient-to-b from-slate-950 via-slate-900 to-slate-950">
       {/* Header */}
-      <header className="sticky top-0 z-40 border-b border-slate-200 bg-white/80 backdrop-blur-sm shadow-none">
+      <header className="sticky top-0 z-40 border-b border-slate-800 bg-slate-900/80 backdrop-blur-sm shadow-none">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3">
           <div className="flex items-center justify-between h-14">
             <Link
               to="/"
               className="flex items-center gap-3 hover:opacity-80 transition-opacity"
             >
-              <div className="w-10 h-10 rounded-lg bg-gradient-to-br from-indigo to-hot-pink flex items-center justify-center flex-shrink-0">
-                <TrendingUp className="w-6 h-6 text-white" />
+              <div className="w-10 h-10 rounded-lg bg-gradient-to-br from-yellow-400 to-lime-500 flex items-center justify-center flex-shrink-0">
+                <TrendingUp className="w-6 h-6 text-slate-900" />
               </div>
               <div className="hidden sm:block">
-                <h1 className="text-lg font-bold text-slate-900 leading-tight">
+                <h1 className="text-lg font-bold text-white leading-tight">
                   ScorePredicted
                 </h1>
-                <p className="text-xs text-slate-500">Predictions</p>
+                <p className="text-xs text-slate-400">Predictions</p>
               </div>
             </Link>
 
             <nav className="flex items-center gap-2 sm:gap-6 flex-1 justify-center">
               <Link
                 to="/"
-                className="px-3 py-2 sm:px-4 sm:py-2 text-xs sm:text-sm font-semibold text-primary bg-primary/10 hover:bg-primary/20 rounded-lg transition-colors whitespace-nowrap"
+                className="px-3 py-2 sm:px-4 sm:py-2 text-xs sm:text-sm font-semibold text-yellow-400 bg-yellow-400/10 hover:bg-yellow-400/20 rounded-lg transition-colors whitespace-nowrap"
               >
                 <span className="hidden sm:inline">Today's Predictions</span>
                 <span className="sm:hidden">Today</span>
               </Link>
               <Link
                 to="/stats"
-                className="px-3 py-2 text-sm font-medium text-slate-600 hover:text-slate-900 hover:bg-slate-50 rounded-lg transition-colors"
+                className="px-3 py-2 text-sm font-medium text-slate-300 hover:text-yellow-400 hover:bg-slate-800/50 rounded-lg transition-colors"
               >
                 Stats
               </Link>
               <Link
                 to="/past-predictions"
-                className="px-3 py-2 text-sm font-medium text-slate-600 hover:text-slate-900 hover:bg-slate-50 rounded-lg transition-colors"
+                className="px-3 py-2 text-sm font-medium text-slate-300 hover:text-yellow-400 hover:bg-slate-800/50 rounded-lg transition-colors"
               >
                 History
               </Link>
             </nav>
 
             <div className="text-right flex-shrink-0">
-              <p className="text-sm font-semibold text-slate-900 hidden sm:block">
+              <p className="text-sm font-semibold text-slate-300 hidden sm:block">
                 {new Date().toLocaleDateString([], {
                   month: "short",
                   day: "numeric",

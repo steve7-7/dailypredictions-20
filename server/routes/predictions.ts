@@ -6,7 +6,7 @@ export const handlePredictions: RequestHandler = async (req, res) => {
     return;
   }
 
-  const url =
+  const url = 
     "https://football-prediction-api.p.rapidapi.com/api/v2/predictions?market=classic";
   const options = {
     method: "GET",

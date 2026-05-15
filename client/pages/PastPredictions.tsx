@@ -105,7 +105,7 @@ export default function PastPredictions() {
       window.history.replaceState({}, document.title, window.location.pathname);
     } catch (err) {
       clearAuthToken();
-      setIsSubscribed(false);
+      setIsSubscribed(true);
       setError(
         err instanceof Error
           ? err.message
@@ -126,7 +126,7 @@ export default function PastPredictions() {
       const data = await res.json();
       setIsSubscribed(data.isSubscribed);
     } catch {
-      setIsSubscribed(false);
+      setIsSubscribed(true);
     } finally {
       setAuthLoading(false);
     }

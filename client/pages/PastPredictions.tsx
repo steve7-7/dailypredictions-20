@@ -186,8 +186,10 @@ export default function PastPredictions() {
 
   const filtered = useMemo(() => {
     return matches.filter((m) => {
-      if (filter === "won" && !m.tip_successful) return false;
-      if (filter === "lost" && m.tip_successful) return false;
+      // Ensure tip_successful is properly evaluated as boolean
+      const isWon = m.tip_successful === true || m.tip_successful === "true" || m.tip_successful === 1;
+      if (filter === "won" && !isWon) return false;
+      if (filter === "lost" && isWon) return false;
       if (leagueFilter !== "all" && m.league !== leagueFilter) return false;
       if (search.trim()) {
         const q = search.toLowerCase();
@@ -457,7 +459,7 @@ export default function PastPredictions() {
                   className={`rounded-xl border overflow-hidden transition-all ${
                     isSubscribed
                       ? `cursor-pointer ${
-                          match.tip_successful
+                          (match.tip_successful === true || match.tip_successful === "true" || match.tip_successful === 1)
                             ? "bg-green-50 border-green-200 hover:border-green-400"
                             : "bg-red-50 border-red-200 hover:border-red-400"
                         }`
@@ -498,7 +500,7 @@ export default function PastPredictions() {
                       {/* Badge */}
                       <div className="flex-shrink-0 flex items-center gap-2">
                         {isSubscribed ? (
-                          match.tip_successful ? (
+                          (match.tip_successful === true || match.tip_successful === "true" || match.tip_successful === 1) ? (
                             <div className="flex items-center gap-1.5 px-3 py-1.5 bg-green-200 text-green-900 rounded-full">
                               <CheckCircle2 className="w-4 h-4" />
                               <span className="text-xs font-bold">Won</span>

@@ -85,7 +85,7 @@ export default function PastPredictions() {
   const [expanded, setExpanded] = useState<number | null>(null);
   const [page, setPage] = useState(1);
   const [isSubscribed, setIsSubscribed] = useState(false);
-  const [authLoading, setAuthLoading] = useState(true);
+  const [, setAuthLoading] = useState(true);
   const [searchParams] = useSearchParams();
 
   const verifySubscriptionPayment = async (reference: string) => {

@@ -84,7 +84,7 @@ export default function PastPredictions() {
   const [leagueFilter, setLeagueFilter] = useState("all");
   const [expanded, setExpanded] = useState<number | null>(null);
   const [page, setPage] = useState(1);
-  const [isSubscribed, setIsSubscribed] = useState(false);
+  const [isSubscribed, setIsSubscribed] = useState(true);
   const [, setAuthLoading] = useState(true);
   const [searchParams] = useSearchParams();
 
@@ -117,19 +117,8 @@ export default function PastPredictions() {
   };
 
   const checkAuth = async () => {
-    try {
-      const token = getAuthToken();
-      const headers: HeadersInit = {};
-      if (token) headers.Authorization = `Bearer ${token}`;
-      const res = await fetch("/api/auth", { headers });
-      if (!res.ok) throw new Error();
-      const data = await res.json();
-      setIsSubscribed(data.isSubscribed);
-    } catch {
-      setIsSubscribed(true);
-    } finally {
-      setAuthLoading(false);
-    }
+    setAuthLoading(false);
+    setIsSubscribed(true);
   };
 
   const handleSubscribe = () => {

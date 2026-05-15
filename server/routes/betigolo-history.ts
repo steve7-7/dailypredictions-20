@@ -2,8 +2,6 @@ import { RequestHandler } from "express";
 import { hasActiveSubscription } from "./auth";
 
 export const handleBetigoloHistory: RequestHandler = async (req, res) => {
-  const subscribed = hasActiveSubscription(req);
-
   const url = "https://betigolo-tips.p.rapidapi.com/premium/history";
   const apiKey =
     process.env.RAPIDAPI_KEY ||
@@ -35,23 +33,6 @@ export const handleBetigoloHistory: RequestHandler = async (req, res) => {
     }
 
     const data = await response.json();
-
-    if (!subscribed) {
-      // P2 fix: strip all premium fields for non-subscribers so they cannot
-      // extract tip/odds/result from the raw API response, even via DevTools.
-      // The client still receives the match list for display purposes.
-      const stripped = (Array.isArray(data) ? data : []).map(
-        (match: Record<string, unknown>) => ({
-          match_dat: match.match_dat,
-          sport: match.sport,
-          country: match.country,
-          league: match.league,
-          home_team: match.home_team,
-          away_team: match.away_team,
-        }),
-      );
-      return res.json(stripped);
-    }
 
     console.log(
       `Betigolo history fetched: ${Array.isArray(data) ? data.length : "?"} records`,

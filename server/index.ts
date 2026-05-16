@@ -11,6 +11,7 @@ import {
   handleClearBetminerCache,
 } from "./routes/betminer-accumulators";
 import { handleCheckAuth, handleVerifySubscription } from "./routes/auth";
+import { handleLiveMatches } from "./routes/live-matches";
 
 export function createServer() {
   const app = express();
@@ -43,6 +44,7 @@ export function createServer() {
   app.get("/api/betigolo-history", handleBetigoloHistory);
   app.get("/api/betminer-accumulators", handleBetminerAccumulators);
   app.post("/api/cache/clear", handleClearBetminerCache);
+  app.get("/api/live-matches", handleLiveMatches);
 
   return app;
 }

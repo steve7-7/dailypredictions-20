@@ -1,10 +1,6 @@
 import { RequestHandler } from "express";
-import { requireActiveSubscription } from "./auth";
 
 export const handlePredictions: RequestHandler = async (req, res) => {
-  if (!requireActiveSubscription(req, res)) {
-    return;
-  }
 
   const url = 
     "https://football-prediction-api.p.rapidapi.com/api/v2/predictions?market=classic";

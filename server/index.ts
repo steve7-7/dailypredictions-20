@@ -10,7 +10,6 @@ import {
   handleBetminerAccumulators,
   handleClearBetminerCache,
 } from "./routes/betminer-accumulators";
-import { handleCheckAuth, handleVerifySubscription } from "./routes/auth";
 import { handleLiveMatches } from "./routes/live-matches";
 import { handleTeamMedia } from "./routes/team-media";
 
@@ -36,8 +35,6 @@ export function createServer() {
     });
   });
 
-  app.get("/api/auth", handleCheckAuth);
-  app.post("/api/auth/verify", handleVerifySubscription);
   app.get("/api/demo", handleDemo);
   app.get("/api/predictions", handlePredictions);
   app.get("/api/performance-stats", handlePerformanceStats);

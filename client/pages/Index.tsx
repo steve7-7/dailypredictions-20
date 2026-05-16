@@ -6,15 +6,8 @@ import {
   Loader,
   BarChart3,
   History,
-  Lock,
 } from "lucide-react";
-import { Link, useSearchParams } from "react-router-dom";
-import { SubscriptionVerifyResponse, UserAuthResponse } from "@shared/api";
-import { getAuthToken, setAuthToken, clearAuthToken } from "@/utils/auth";
-import {
-  PAYSTACK_REFERENCE_PARAMS,
-  goToSubscriptionLanding,
-} from "@/utils/subscription";
+import { Link } from "react-router-dom";
 import { useSEO } from "@/hooks/useSEO";
 
 interface Prediction {
@@ -76,107 +69,17 @@ export default function Index() {
   const [selectedPrediction, setSelectedPrediction] = useState<number | null>(
     null,
   );
-  const [authLoading, setAuthLoading] = useState(true);
-  const [isSubscribed, setIsSubscribed] = useState(false);
 
   useEffect(() => {
-    const returnedReference = PAYSTACK_REFERENCE_PARAMS.map((param) =>
-      searchParams.get(param),
-    ).find((value): value is string => !!value);
-
-    if (returnedReference) {
-      verifySubscriptionPayment(returnedReference);
-    } else {
-      checkAuth();
-    }
+    fetchPredictions();
   }, []);
-
-  useEffect(() => {
-    if (isSubscribed) {
-      fetchPredictions();
-    } else if (!authLoading) {
-      setLoading(false);
-    }
-  }, [isSubscribed, authLoading]);
-
-  const checkAuth = async () => {
-    try {
-      const token = getAuthToken();
-      const headers: HeadersInit = {};
-      if (token) {
-        headers.Authorization = `Bearer ${token}`;
-      }
-
-      const response = await fetch("/api/auth", { headers });
-      if (!response.ok) {
-        throw new Error("Failed to check authentication");
-      }
-      const data: UserAuthResponse = await response.json();
-      setIsSubscribed(data.isSubscribed);
-    } catch (err) {
-      console.error("Error checking auth:", err);
-      setIsSubscribed(false);
-    } finally {
-      setAuthLoading(false);
-    }
-  };
-
-  const verifySubscriptionPayment = async (reference: string) => {
-    try {
-      setAuthLoading(true);
-      setError(null);
-
-      const response = await fetch("/api/auth/verify", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({ reference }),
-      });
-
-      if (!response.ok) {
-        throw new Error("Unable to verify your Paystack payment");
-      }
-
-      const data: SubscriptionVerifyResponse = await response.json();
-      setAuthToken(data.token);
-      setIsSubscribed(data.isSubscribed);
-      window.history.replaceState({}, document.title, window.location.pathname);
-    } catch (err) {
-      clearAuthToken();
-      setIsSubscribed(false);
-      setError(
-        err instanceof Error
-          ? err.message
-          : "Unable to verify your subscription payment",
-      );
-      console.error("Error verifying subscription payment:", err);
-    } finally {
-      setAuthLoading(false);
-    }
-  };
-
-  const handleSubscribe = () => {
-    goToSubscriptionLanding();
-  };
-
-  const handleLogout = () => {
-    clearAuthToken();
-    setIsSubscribed(false);
-    setPredictions([]);
-  };
 
   const fetchPredictions = async () => {
     try {
       setLoading(true);
       setError(null);
-      const token = getAuthToken();
-      const headers: HeadersInit = {};
-      if (token) {
-        headers.Authorization = `Bearer ${token}`;
-      }
 
-      const response = await fetch("/api/predictions", { headers });
+      const response = await fetch("/api/predictions");
       if (!response.ok) {
         throw new Error("Failed to fetch predictions");
       }
@@ -272,120 +175,12 @@ export default function Index() {
           </p>
         </div>
 
-        {/* Subscription Gate */}
-        {!authLoading && !isSubscribed && (
-          <div className="mb-8 rounded-2xl border-2 border-primary/20 bg-gradient-to-br from-primary/5 via-white to-secondary/5 overflow-hidden">
-            {/* Top accent */}
-            <div className="h-1.5 bg-gradient-to-r from-primary via-secondary to-primary/70" />
-
-            <div className="p-8">
-              <div className="flex items-start gap-4 mb-6">
-                <div className="w-12 h-12 rounded-xl bg-primary/10 flex items-center justify-center flex-shrink-0">
-                  <Lock className="w-6 h-6 text-primary" />
-                </div>
-                <div>
-                  <h3 className="text-2xl font-bold text-slate-900">
-                    Premium Predictions
-                  </h3>
-                  <p className="text-slate-600 mt-1">
-                    Subscribe to unlock today's expert tips, live odds, and
-                    detailed match analysis.
-                  </p>
-                </div>
-              </div>
-
-              <div className="grid sm:grid-cols-3 gap-3 mb-8">
-                {[
-                  {
-                    label: "Daily Predictions",
-                    desc: "Fresh tips for every match day",
-                  },
-                  {
-                    label: "Live Odds",
-                    desc: "Real-time odds across all markets",
-                  },
-                  {
-                    label: "Accumulator Builds",
-                    desc: "High-value multi-leg combos",
-                  },
-                  {
-                    label: "Performance Stats",
-                    desc: "Accuracy, ROI and win rates",
-                  },
-                  {
-                    label: "Full History",
-                    desc: "Every past prediction with results",
-                  },
-                  {
-                    label: "100% Transparent",
-                    desc: "We publish every win and loss",
-                  },
-                ].map(({ label, desc }) => (
-                  <div
-                    key={label}
-                    className="bg-white rounded-xl p-4 border border-slate-200 flex items-start gap-3"
-                  >
-                    <div className="w-5 h-5 rounded-full bg-primary/10 flex items-center justify-center flex-shrink-0 mt-0.5">
-                      <span className="text-primary text-xs font-bold">✓</span>
-                    </div>
-                    <div>
-                      <div className="text-sm font-semibold text-slate-700">
-                        {label}
-                      </div>
-                      <div className="text-xs text-slate-500 mt-0.5">
-                        {desc}
-                      </div>
-                    </div>
-                  </div>
-                ))}
-              </div>
-
-              <div className="flex flex-col sm:flex-row items-start sm:items-center gap-3">
-                <Link
-                  to="/subscribe"
-                  className="px-7 py-3 bg-primary text-white font-bold rounded-xl hover:bg-primary/90 transition-all shadow-md shadow-primary/20 hover:-translate-y-0.5"
-                >
-                  Subscribe Now
-                </Link>
-                <Link
-                  to="/subscribe"
-                  className="text-sm text-primary font-medium hover:underline"
-                >
-                  View full plan details →
-                </Link>
-              </div>
-            </div>
-          </div>
-        )}
-
-        {/* Subscription Status Bar */}
-        {isSubscribed && !authLoading && (
-          <div className="mb-8 p-4 rounded-lg bg-green-50 border border-green-200 flex items-center justify-between">
-            <div className="flex items-center gap-3">
-              <div className="w-8 h-8 rounded-full bg-green-500 flex items-center justify-center text-white text-sm font-bold">
-                ✓
-              </div>
-              <p className="text-green-800 font-medium">
-                You have access to daily predictions
-              </p>
-            </div>
-            <button
-              onClick={handleLogout}
-              className="text-sm text-green-700 hover:text-green-900 font-medium underline"
-            >
-              Sign Out
-            </button>
-          </div>
-        )}
-
         {/* Loading State */}
-        {(authLoading || loading) && (
+        {loading && (
           <div className="flex items-center justify-center py-16">
             <div className="text-center">
               <Loader className="w-8 h-8 text-primary animate-spin mx-auto mb-3" />
-              <p className="text-slate-600">
-                {authLoading ? "Checking access..." : "Loading predictions..."}
-              </p>
+              <p className="text-slate-600">Loading predictions...</p>
             </div>
           </div>
         )}
@@ -412,7 +207,7 @@ export default function Index() {
         )}
 
         {/* Predictions Grid */}
-        {!loading && isSubscribed && predictions.length > 0 && (
+        {!loading && predictions.length > 0 && (
           <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3 mb-8">
             {predictions.map((match) => (
               <div

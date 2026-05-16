@@ -16,13 +16,8 @@ import {
   ChevronDown,
   ChevronUp,
 } from "lucide-react";
-import { Link, useSearchParams } from "react-router-dom";
+import { Link } from "react-router-dom";
 import { useSEO } from "@/hooks/useSEO";
-import { getAuthToken, setAuthToken, clearAuthToken } from "@/utils/auth";
-import {
-  PAYSTACK_REFERENCE_PARAMS,
-  goToSubscriptionLanding,
-} from "@/utils/subscription";
 
 interface HistoryMatch {
   match_dat: string;
@@ -84,56 +79,12 @@ export default function PastPredictions() {
   const [leagueFilter, setLeagueFilter] = useState("all");
   const [expanded, setExpanded] = useState<number | null>(null);
   const [page, setPage] = useState(1);
-  const [isSubscribed, setIsSubscribed] = useState(true);
-  const [, setAuthLoading] = useState(true);
-  const [searchParams] = useSearchParams();
-
-  const verifySubscriptionPayment = async (reference: string) => {
-    try {
-      setAuthLoading(true);
-      setError(null);
-      const response = await fetch("/api/auth/verify", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ reference }),
-      });
-      if (!response.ok)
-        throw new Error("Unable to verify your Paystack payment");
-      const data = await response.json();
-      setAuthToken(data.token);
-      setIsSubscribed(data.isSubscribed);
-      window.history.replaceState({}, document.title, window.location.pathname);
-    } catch (err) {
-      clearAuthToken();
-      setIsSubscribed(true);
-      setError(
-        err instanceof Error
-          ? err.message
-          : "Unable to verify subscription payment",
-      );
-    } finally {
-      setAuthLoading(false);
-    }
-  };
-
-  const checkAuth = async () => {
-    setAuthLoading(false);
-    setIsSubscribed(true);
-  };
-
-  const handleSubscribe = () => {
-    goToSubscriptionLanding();
-  };
 
   const fetchHistory = async () => {
     try {
       setLoading(true);
       setError(null);
-      // Send token so server can return full data for subscribers
-      const token = getAuthToken();
-      const headers: HeadersInit = {};
-      if (token) headers.Authorization = `Bearer ${token}`;
-      const res = await fetch("/api/betigolo-history", { headers });
+      const res = await fetch("/api/betigolo-history");
       if (!res.ok) throw new Error(`${res.status} ${res.statusText}`);
       const data: HistoryMatch[] = await res.json();
       const sorted = [...data].sort(
@@ -149,16 +100,6 @@ export default function PastPredictions() {
   };
 
   useEffect(() => {
-    const returnedReference = PAYSTACK_REFERENCE_PARAMS.map((p) =>
-      searchParams.get(p),
-    ).find((v): v is string => !!v);
-
-    if (returnedReference) {
-      verifySubscriptionPayment(returnedReference);
-    } else {
-      checkAuth();
-    }
-
     fetchHistory();
   }, []);
 

@@ -10,17 +10,3 @@
 export interface DemoResponse {
   message: string;
 }
-
-export interface UserAuthResponse {
-  isSubscribed: boolean;
-  userId?: string;
-  email?: string;
-}
-
-export interface SubscriptionVerifyResponse {
-  token: string;
-  isSubscribed: boolean;
-  userId?: string;
-  email?: string;
-  expiresAt?: string;
-}

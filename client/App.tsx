@@ -12,7 +12,6 @@ import Stats from "./pages/Stats";
 import Accumulators from "./pages/Accumulators";
 import PastPredictions from "./pages/PastPredictions";
 import Diagnostics from "./pages/Diagnostics";
-import Subscribe from "./pages/Subscribe";
 import LiveScores from "./pages/LiveScores";
 import NotFound from "./pages/NotFound";
 
@@ -31,7 +30,6 @@ const App = () => (
           <Route path="/past-predictions" element={<PastPredictions />} />
           <Route path="/live" element={<LiveScores />} />
           <Route path="/diagnostics" element={<Diagnostics />} />
-          <Route path="/subscribe" element={<Subscribe />} />
           {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
           <Route path="*" element={<NotFound />} />
         </Routes>

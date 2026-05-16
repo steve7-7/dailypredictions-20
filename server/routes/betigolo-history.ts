@@ -1,5 +1,4 @@
 import { RequestHandler } from "express";
-import { hasActiveSubscription } from "./auth";
 
 export const handleBetigoloHistory: RequestHandler = async (req, res) => {
   const url = "https://betigolo-tips.p.rapidapi.com/premium/history";

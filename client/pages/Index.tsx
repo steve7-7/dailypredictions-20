@@ -56,13 +56,12 @@ export default function Index() {
   useSEO({
     title: "Today's Football Predictions - ScorePredicted | Daily Expert Tips",
     description:
-      "Get today's expert football predictions with live odds across multiple markets. Subscribe to unlock premium daily tips from global competitions.",
+      "Get today's expert football predictions with live odds across multiple markets and competitions around the world.",
     keywords:
       "today football predictions, daily tips, football odds, expert predictions, sports betting tips today",
     canonicalUrl: "https://dailyfreepredictions.hyper.co.ke/predictions",
   });
 
-  const [searchParams] = useSearchParams();
   const [predictions, setPredictions] = useState<Prediction[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -299,7 +298,7 @@ export default function Index() {
         )}
 
         {/* Empty State */}
-        {!loading && isSubscribed && predictions.length === 0 && !error && (
+        {!loading && predictions.length === 0 && !error && (
           <div className="text-center py-16">
             <Calendar className="w-12 h-12 text-slate-300 mx-auto mb-4" />
             <h3 className="text-lg font-semibold text-slate-900 mb-2">
@@ -314,27 +313,6 @@ export default function Index() {
             >
               Refresh
             </button>
-          </div>
-        )}
-
-        {/* CTA Section */}
-        {isSubscribed && predictions.length > 0 && (
-          <div className="bg-gradient-to-r from-primary via-secondary to-primary/80 rounded-2xl p-8 md:p-12 text-center text-white">
-            <h3 className="text-3xl font-bold mb-3">Stay Updated</h3>
-            <p className="text-primary-foreground/90 mb-6 max-w-2xl mx-auto">
-              Get daily predictions delivered to your inbox. Sign up to receive
-              expert analysis and odds updates.
-            </p>
-            <div className="flex gap-3 justify-center flex-col sm:flex-row">
-              <input
-                type="email"
-                placeholder="Enter your email"
-                className="px-4 py-3 rounded-lg text-slate-900 placeholder-slate-500 flex-1 sm:flex-initial sm:min-w-64 focus:outline-none focus:ring-2 focus:ring-white/50"
-              />
-              <button className="px-6 py-3 bg-white text-primary font-semibold rounded-lg hover:bg-slate-50 transition-colors">
-                Subscribe
-              </button>
-            </div>
           </div>
         )}
       </main>

@@ -6,12 +6,13 @@ import {
   Trophy,
   CheckCircle2,
   XCircle,
-  Lock,
   TrendingDown,
   Globe,
   Calendar,
   Target,
   DollarSign,
+  ChevronDown,
+  ChevronUp,
 } from "lucide-react";
 import { Link } from "react-router-dom";
 import { useSEO } from "@/hooks/useSEO";
@@ -27,7 +28,7 @@ interface HistoryMatch {
   fair_odd: number;
   tip_odd: number;
   result: string;
-  tip_successful: boolean;
+  tip_successful: boolean | string | number;
   tip_profit: number;
 }
 
@@ -333,21 +334,16 @@ export default function PreviousResults() {
               {filtered.map((match, idx) => (
                 <div
                   key={idx}
-                  className={`rounded-xl border overflow-hidden transition-all ${
-                    isSubscribed
-                      ? `cursor-pointer ${match.tip_successful ? "bg-green-900/20 border-green-700/50 hover:border-green-500" : "bg-red-900/20 border-red-700/50 hover:border-red-500"}`
-                      : "bg-slate-800/50 border-slate-700"
+                  className={`cursor-pointer rounded-xl border overflow-hidden transition-all ${
+                    match.tip_successful
+                      ? "bg-green-900/20 border-green-700/50 hover:border-green-500"
+                      : "bg-red-900/20 border-red-700/50 hover:border-red-500"
                   }`}
-                  onClick={() =>
-                    isSubscribed && setExpanded(expanded === idx ? null : idx)
-                  }
+                  onClick={() => setExpanded(expanded === idx ? null : idx)}
                 >
-                  {/* Card body */}
                   <div className="p-5">
                     <div className="flex items-start justify-between gap-4">
-                      {/* Left — always visible */}
                       <div className="flex-1 min-w-0">
-                        {/* League + date */}
                         <div className="flex flex-wrap items-center gap-x-3 gap-y-1 mb-3">
                           <div className="flex items-center gap-1.5 text-xs font-semibold text-slate-400 uppercase tracking-wide">
                             <Globe className="w-3.5 h-3.5" />
@@ -355,12 +351,10 @@ export default function PreviousResults() {
                           </div>
                           <div className="flex items-center gap-1 text-xs text-slate-500">
                             <Calendar className="w-3 h-3" />
-                            {formatDate(match.match_dat)}{" "}
-                            {formatTime(match.match_dat)}
+                            {formatDate(match.match_dat)} {formatTime(match.match_dat)}
                           </div>
                         </div>
 
-                        {/* Teams */}
                         <div className="flex items-center gap-3">
                           <span className="text-base font-bold text-white truncate">
                             {match.home_team}
@@ -374,91 +368,66 @@ export default function PreviousResults() {
                         </div>
                       </div>
 
-                      {/* Right — badge */}
-                      <div className="flex-shrink-0">
-                        {isSubscribed ? (
-                          match.tip_successful ? (
-                            <div className="flex items-center gap-1.5 px-3 py-1.5 bg-green-500/20 text-green-300 rounded-full border border-green-500/30">
-                              <CheckCircle2 className="w-4 h-4" />
-                              <span className="text-xs font-bold">Won</span>
-                            </div>
-                          ) : (
-                            <div className="flex items-center gap-1.5 px-3 py-1.5 bg-red-500/20 text-red-300 rounded-full border border-red-500/30">
-                              <XCircle className="w-4 h-4" />
-                              <span className="text-xs font-bold">Lost</span>
-                            </div>
-                          )
-                        ) : (
-                          <div className="flex items-center gap-1 px-2.5 py-1.5 bg-slate-700 text-slate-300 rounded-full">
-                            <Lock className="w-3 h-3" />
-                            <span className="text-xs font-medium">Premium</span>
+                      <div className="flex-shrink-0 flex items-center gap-2">
+                        {match.tip_successful ? (
+                          <div className="flex items-center gap-1.5 px-3 py-1.5 bg-green-500/20 text-green-300 rounded-full border border-green-500/30">
+                            <CheckCircle2 className="w-4 h-4" />
+                            <span className="text-xs font-bold">Won</span>
                           </div>
+                        ) : (
+                          <div className="flex items-center gap-1.5 px-3 py-1.5 bg-red-500/20 text-red-300 rounded-full border border-red-500/30">
+                            <XCircle className="w-4 h-4" />
+                            <span className="text-xs font-bold">Lost</span>
+                          </div>
+                        )}
+                        {expanded === idx ? (
+                          <ChevronUp className="w-4 h-4 text-slate-400" />
+                        ) : (
+                          <ChevronDown className="w-4 h-4 text-slate-400" />
                         )}
                       </div>
                     </div>
 
-                    {/* Premium row */}
-                    {isSubscribed ? (
-                      <div className="mt-4 pt-4 border-t border-slate-700/50 grid grid-cols-2 sm:grid-cols-4 gap-3">
-                        <div className="bg-slate-800/50 rounded-lg p-3 border border-slate-700">
-                          <p className="text-xs text-slate-400 mb-1">Tip</p>
-                          <p className="text-sm font-bold text-yellow-400 leading-tight">
-                            {match.tip}
-                          </p>
-                        </div>
-                        <div className="bg-slate-800/50 rounded-lg p-3 border border-slate-700">
-                          <p className="text-xs text-slate-400 mb-1">
-                            Tip Odds
-                          </p>
-                          <p className="text-sm font-bold text-white">
-                            {match.tip_odd?.toFixed(2)}
-                          </p>
-                        </div>
-                        <div className="bg-slate-800/50 rounded-lg p-3 border border-slate-700">
-                          <p className="text-xs text-slate-400 mb-1">Score</p>
-                          <p className="text-sm font-bold text-white">
-                            {match.result}
-                          </p>
-                        </div>
-                        <div
-                          className={`rounded-lg p-3 border ${match.tip_profit >= 0 ? "bg-green-900/20 border-green-700/50" : "bg-red-900/20 border-red-700/50"}`}
-                        >
-                          <p className="text-xs text-slate-400 mb-1">Profit</p>
-                          <div className="flex items-center gap-1">
-                            {match.tip_profit >= 0 ? (
-                              <TrendingUp className="w-3.5 h-3.5 text-green-400" />
-                            ) : (
-                              <TrendingDown className="w-3.5 h-3.5 text-red-400" />
-                            )}
-                            <p
-                              className={`text-sm font-bold ${match.tip_profit >= 0 ? "text-green-300" : "text-red-300"}`}
-                            >
-                              {match.tip_profit >= 0 ? "+" : ""}
-                              {match.tip_profit?.toFixed(1)}u
-                            </p>
-                          </div>
-                        </div>
-                      </div>
-                    ) : (
-                      <div className="mt-4 pt-4 border-t border-slate-700/50 flex items-center justify-between gap-3">
-                        <p className="text-sm text-slate-400 flex items-center gap-1.5">
-                          <Lock className="w-3.5 h-3.5" />
-                          Subscribe to see tip, odds, score &amp; profit
+                    <div className="mt-4 pt-4 border-t border-slate-700/50 grid grid-cols-2 sm:grid-cols-4 gap-3">
+                      <div className="bg-slate-800/50 rounded-lg p-3 border border-slate-700">
+                        <p className="text-xs text-slate-400 mb-1">Tip</p>
+                        <p className="text-sm font-bold text-yellow-400 leading-tight">
+                          {match.tip}
                         </p>
-                        <button
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            handleSubscribe();
-                          }}
-                          className="px-4 py-1.5 bg-yellow-400 text-slate-900 text-xs font-bold rounded-lg hover:bg-yellow-300 transition-colors flex-shrink-0"
-                        >
-                          Subscribe
-                        </button>
                       </div>
-                    )}
+                      <div className="bg-slate-800/50 rounded-lg p-3 border border-slate-700">
+                        <p className="text-xs text-slate-400 mb-1">Tip Odds</p>
+                        <p className="text-sm font-bold text-white">
+                          {match.tip_odd?.toFixed(2)}
+                        </p>
+                      </div>
+                      <div className="bg-slate-800/50 rounded-lg p-3 border border-slate-700">
+                        <p className="text-xs text-slate-400 mb-1">Score</p>
+                        <p className="text-sm font-bold text-white">
+                          {match.result}
+                        </p>
+                      </div>
+                      <div
+                        className={`rounded-lg p-3 border ${match.tip_profit >= 0 ? "bg-green-900/20 border-green-700/50" : "bg-red-900/20 border-red-700/50"}`}
+                      >
+                        <p className="text-xs text-slate-400 mb-1">Profit</p>
+                        <div className="flex items-center gap-1">
+                          {match.tip_profit >= 0 ? (
+                            <TrendingUp className="w-3.5 h-3.5 text-green-400" />
+                          ) : (
+                            <TrendingDown className="w-3.5 h-3.5 text-red-400" />
+                          )}
+                          <p
+                            className={`text-sm font-bold ${match.tip_profit >= 0 ? "text-green-300" : "text-red-300"}`}
+                          >
+                            {match.tip_profit >= 0 ? "+" : ""}
+                            {match.tip_profit?.toFixed(1)}u
+                          </p>
+                        </div>
+                      </div>
+                    </div>
 
-                    {/* Expanded — extra detail for subscribers */}
-                    {isSubscribed && expanded === idx && (
+                    {expanded === idx && (
                       <div className="mt-4 pt-4 border-t border-slate-700/50 animate-in fade-in duration-200">
                         <div className="grid sm:grid-cols-2 gap-3 text-sm">
                           <div className="flex justify-between">

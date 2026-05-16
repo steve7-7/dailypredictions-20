@@ -142,6 +142,38 @@ export default function PastPredictions() {
   const winRate =
     won + lost > 0 ? ((won / (won + lost)) * 100).toFixed(1) : "0";
   const totalProfit = matches.reduce((s, m) => s + (m.tip_profit ?? 0), 0);
+  const totalStaked = matches.length;
+  const roi = totalStaked > 0 ? ((totalProfit / totalStaked) * 100).toFixed(1) : "0";
+
+  // Calculate current streak
+  const getCurrentStreak = () => {
+    let streak = 0;
+    let streakType = "none";
+    for (const match of matches) {
+      const matchWon = match.tip_successful === true || match.tip_successful === "true" || match.tip_successful === 1;
+      if (streak === 0) {
+        streakType = matchWon ? "won" : "lost";
+        streak = 1;
+      } else if ((matchWon && streakType === "won") || (!matchWon && streakType === "lost")) {
+        streak++;
+      } else {
+        break;
+      }
+    }
+    return { streak, type: streakType };
+  };
+  const currentStreak = getCurrentStreak();
+
+  // Per-league stats
+  const leagueStats = matches.reduce((acc, m) => {
+    if (!acc[m.league]) {
+      acc[m.league] = { won: 0, total: 0 };
+    }
+    acc[m.league].total++;
+    const isWon = m.tip_successful === true || m.tip_successful === "true" || m.tip_successful === 1;
+    if (isWon) acc[m.league].won++;
+    return acc;
+  }, {} as Record<string, { won: number; total: number }>);
 
   return (
     <div className="min-h-screen bg-gradient-to-b from-slate-950 via-slate-900 to-slate-950">
@@ -253,7 +285,7 @@ export default function PastPredictions() {
 
         {!loading && !error && matches.length > 0 && (
           <>
-            {/* Stats row */}
+            {/* Stats row - Top */}
             <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-8">
               <div className="bg-white border border-slate-200 rounded-xl p-5">
                 <div className="flex items-center gap-2 mb-2">
@@ -315,6 +347,55 @@ export default function PastPredictions() {
                   className={`text-xs mt-1 ${totalProfit >= 0 ? "text-emerald-600" : "text-red-500"}`}
                 >
                   Total units
+                </p>
+              </div>
+            </div>
+
+            {/* Stats row - Bottom */}
+            <div className="grid grid-cols-2 md:grid-cols-3 gap-4 mb-8">
+              <div className={`${parseFloat(roi) >= 0 ? "bg-blue-50 border-blue-200" : "bg-red-50 border-red-200"} border rounded-xl p-5`}>
+                <div className="flex items-center gap-2 mb-2">
+                  <TrendingUp className={`w-4 h-4 ${parseFloat(roi) >= 0 ? "text-blue-600" : "text-red-500"}`} />
+                  <span className={`text-xs font-medium uppercase tracking-wide ${parseFloat(roi) >= 0 ? "text-blue-600" : "text-red-500"}`}>
+                    ROI
+                  </span>
+                </div>
+                <div className={`text-3xl font-bold ${parseFloat(roi) >= 0 ? "text-blue-900" : "text-red-900"}`}>
+                  {parseFloat(roi) >= 0 ? "+" : ""}
+                  {roi}%
+                </div>
+                <p className={`text-xs mt-1 ${parseFloat(roi) >= 0 ? "text-blue-600" : "text-red-500"}`}>
+                  Return on investment
+                </p>
+              </div>
+
+              <div className={`${currentStreak.type === "won" ? "bg-green-50 border-green-200" : "bg-red-50 border-red-200"} border rounded-xl p-5`}>
+                <div className="flex items-center gap-2 mb-2">
+                  <TrendingUp className={`w-4 h-4 ${currentStreak.type === "won" ? "text-green-600" : "text-red-500"}`} />
+                  <span className={`text-xs font-medium uppercase tracking-wide ${currentStreak.type === "won" ? "text-green-600" : "text-red-500"}`}>
+                    Streak
+                  </span>
+                </div>
+                <div className={`text-3xl font-bold ${currentStreak.type === "won" ? "text-green-900" : "text-red-900"}`}>
+                  {currentStreak.streak} {currentStreak.type === "won" ? "W" : "L"}
+                </div>
+                <p className={`text-xs mt-1 ${currentStreak.type === "won" ? "text-green-600" : "text-red-500"}`}>
+                  Current streak
+                </p>
+              </div>
+
+              <div className="bg-purple-50 border border-purple-200 rounded-xl p-5">
+                <div className="flex items-center gap-2 mb-2">
+                  <Trophy className="w-4 h-4 text-purple-600" />
+                  <span className="text-xs font-medium text-purple-600 uppercase tracking-wide">
+                    Avg Odds
+                  </span>
+                </div>
+                <div className="text-3xl font-bold text-purple-900">
+                  {(matches.reduce((s, m) => s + (m.tip_odd ?? 0), 0) / matches.length).toFixed(2)}
+                </div>
+                <p className="text-xs text-purple-600 mt-1">
+                  Average odds offered
                 </p>
               </div>
             </div>

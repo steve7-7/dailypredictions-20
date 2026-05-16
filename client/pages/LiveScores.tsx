@@ -11,10 +11,17 @@ import { Link } from "react-router-dom";
 import { useSEO } from "@/hooks/useSEO";
 
 interface Team {
+  id?: number;
   name: string;
   shortName?: string;
   country?: { name: string };
   teamColors?: { primary: string; secondary: string };
+}
+
+interface TeamMedia {
+  image?: string;
+  logo?: string;
+  imageUrl?: string;
 }
 
 interface LiveMatch {
@@ -58,6 +65,7 @@ export default function LiveScores() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [filter, setFilter] = useState("all");
+  const [teamLogos, setTeamLogos] = useState<Record<number, string>>({})
 
   const fetchLiveMatches = async () => {
     try {

@@ -12,6 +12,7 @@ import {
 } from "./routes/betminer-accumulators";
 import { handleCheckAuth, handleVerifySubscription } from "./routes/auth";
 import { handleLiveMatches } from "./routes/live-matches";
+import { handleTeamMedia } from "./routes/team-media";
 
 export function createServer() {
   const app = express();
@@ -45,6 +46,7 @@ export function createServer() {
   app.get("/api/betminer-accumulators", handleBetminerAccumulators);
   app.post("/api/cache/clear", handleClearBetminerCache);
   app.get("/api/live-matches", handleLiveMatches);
+  app.get("/api/team/:teamId/media", handleTeamMedia);
 
   return app;
 }

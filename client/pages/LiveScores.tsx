@@ -6,6 +6,7 @@ import {
   Globe,
   TrendingUp,
   Clock,
+  Target,
 } from "lucide-react";
 import { Link } from "react-router-dom";
 import { useSEO } from "@/hooks/useSEO";
@@ -153,16 +154,22 @@ export default function LiveScores() {
                 Today
               </Link>
               <Link
+                to="/stats"
+                className="px-3 py-2 text-sm font-medium text-slate-300 hover:text-yellow-400 hover:bg-slate-800/50 rounded-lg transition-colors"
+              >
+                Stats
+              </Link>
+              <Link
                 to="/live"
                 className="px-3 py-2 text-sm font-semibold text-yellow-400 bg-yellow-400/10 rounded-lg"
               >
                 Live
               </Link>
               <Link
-                to="/stats"
+                to="/past-predictions"
                 className="px-3 py-2 text-sm font-medium text-slate-300 hover:text-yellow-400 hover:bg-slate-800/50 rounded-lg transition-colors"
               >
-                Stats
+                History
               </Link>
             </nav>
 
@@ -178,9 +185,9 @@ export default function LiveScores() {
       <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
         {/* Hero */}
         <div className="mb-10">
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-green-500/10 border border-green-500/20 mb-4">
-            <Zap className="w-4 h-4 text-green-400 animate-pulse" />
-            <span className="text-sm font-medium text-green-400">
+          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-yellow-400/10 border border-yellow-400/20 mb-4">
+            <Zap className="w-4 h-4 text-yellow-400" />
+            <span className="text-sm font-medium text-yellow-400">
               Live Matches
             </span>
           </div>
@@ -223,10 +230,10 @@ export default function LiveScores() {
         {!loading && !error && matches.length > 0 && (
           <>
             {/* Stats Cards */}
-            <div className="grid grid-cols-2 md:grid-cols-3 gap-4 mb-8">
+            <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-8">
               <div className="bg-slate-800/50 border border-slate-700 rounded-xl p-5 hover:border-yellow-400/30 transition-colors">
                 <div className="flex items-center gap-2 mb-2">
-                  <Zap className="w-4 h-4 text-yellow-400" />
+                  <Target className="w-4 h-4 text-yellow-400" />
                   <span className="text-xs font-medium text-slate-400 uppercase tracking-wide">
                     Total
                   </span>
@@ -234,12 +241,14 @@ export default function LiveScores() {
                 <div className="text-3xl font-bold text-white">
                   {matches.length}
                 </div>
-                <p className="text-xs text-slate-400 mt-1">Matches</p>
+                <p className="text-xs text-slate-400 mt-1">
+                  All matches
+                </p>
               </div>
 
               <div className="bg-green-900/20 border border-green-700/50 rounded-xl p-5 hover:border-green-500 transition-colors">
                 <div className="flex items-center gap-2 mb-2">
-                  <Zap className="w-4 h-4 text-green-400 animate-pulse" />
+                  <Zap className="w-4 h-4 text-green-400" />
                   <span className="text-xs font-medium text-green-400 uppercase tracking-wide">
                     Live Now
                   </span>
@@ -257,6 +266,19 @@ export default function LiveScores() {
                 </div>
                 <div className="text-3xl font-bold text-slate-300">{finished}</div>
                 <p className="text-xs text-slate-400 mt-1">Completed</p>
+              </div>
+
+              <div className="bg-slate-800/50 border border-slate-700 rounded-xl p-5 hover:border-yellow-400/30 transition-colors">
+                <div className="flex items-center gap-2 mb-2">
+                  <TrendingUp className="w-4 h-4 text-yellow-400" />
+                  <span className="text-xs font-medium text-slate-400 uppercase tracking-wide">
+                    Status
+                  </span>
+                </div>
+                <div className="text-3xl font-bold text-white">
+                  {inProgress > 0 ? "LIVE" : "WAITING"}
+                </div>
+                <p className="text-xs text-slate-400 mt-1">Updates every 30s</p>
               </div>
             </div>
 
@@ -404,8 +426,83 @@ export default function LiveScores() {
       {/* Footer */}
       <footer className="border-t border-slate-800 bg-slate-900 mt-16">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-          <div className="text-center text-sm text-slate-400">
-            <p>© 2026 ScorePredicted. Live scores update every 30 seconds.</p>
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-8 mb-8">
+            <div>
+              <h4 className="font-semibold text-white mb-4">Product</h4>
+              <ul className="space-y-2 text-sm text-slate-400">
+                <li>
+                  <Link to="/" className="hover:text-yellow-400 transition-colors">
+                    Results
+                  </Link>
+                </li>
+                <li>
+                  <Link
+                    to="/predictions"
+                    className="hover:text-yellow-400 transition-colors"
+                  >
+                    Today's Picks
+                  </Link>
+                </li>
+                <li>
+                  <Link
+                    to="/stats"
+                    className="hover:text-yellow-400 transition-colors"
+                  >
+                    Stats
+                  </Link>
+                </li>
+              </ul>
+            </div>
+            <div>
+              <h4 className="font-semibold text-white mb-4">Company</h4>
+              <ul className="space-y-2 text-sm text-slate-400">
+                <li>
+                  <a href="#" className="hover:text-yellow-400 transition-colors">
+                    About
+                  </a>
+                </li>
+                <li>
+                  <a href="#" className="hover:text-yellow-400 transition-colors">
+                    Contact
+                  </a>
+                </li>
+              </ul>
+            </div>
+            <div>
+              <h4 className="font-semibold text-white mb-4">Legal</h4>
+              <ul className="space-y-2 text-sm text-slate-400">
+                <li>
+                  <a href="#" className="hover:text-yellow-400 transition-colors">
+                    Privacy
+                  </a>
+                </li>
+                <li>
+                  <a href="#" className="hover:text-yellow-400 transition-colors">
+                    Terms
+                  </a>
+                </li>
+              </ul>
+            </div>
+            <div>
+              <h4 className="font-semibold text-white mb-4">Follow</h4>
+              <ul className="space-y-2 text-sm text-slate-400">
+                <li>
+                  <a href="#" className="hover:text-yellow-400 transition-colors">
+                    Twitter
+                  </a>
+                </li>
+                <li>
+                  <a href="#" className="hover:text-yellow-400 transition-colors">
+                    Discord
+                  </a>
+                </li>
+              </ul>
+            </div>
+          </div>
+          <div className="border-t border-slate-800 pt-8">
+            <p className="text-center text-sm text-slate-400">
+              © 2026 ScorePredicted. Live scores update every 30 seconds.
+            </p>
           </div>
         </div>
       </footer>

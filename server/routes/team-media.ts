@@ -7,7 +7,10 @@ export const handleTeamMedia: RequestHandler = async (req, res) => {
     return res.status(400).json({ error: "Team ID is required" });
   }
 
-  const apiKey = process.env.ALLSPORTS_API_KEY || "b9c6883414msh11dde2eba098703p1a13fdjsne11249e78db1";
+  const apiKey = process.env.ALLSPORTS_API_KEY;
+  if (!apiKey) {
+    return res.status(500).json({ error: "API key not configured" });
+  }
   const apiHost = "allsportsapi2.p.rapidapi.com";
 
   const url = `https://allsportsapi2.p.rapidapi.com/api/team/${teamId}/media`;

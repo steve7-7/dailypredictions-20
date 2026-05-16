@@ -66,7 +66,19 @@ export default function LiveScores() {
       const response = await fetch("/api/live-matches");
       if (!response.ok) throw new Error(`${response.status} ${response.statusText}`);
       const data = await response.json();
-      setMatches(data);
+      // Transform API response to match our interface
+      const transformedMatches = Array.isArray(data) ? data.map((match: any) => ({
+        id: match.id,
+        homeTeam: match.homeTeam,
+        awayTeam: match.awayTeam,
+        homeScore: match.homeScore,
+        awayScore: match.awayScore,
+        status: match.status,
+        tournament: match.tournament,
+        startTimestamp: match.startTimestamp,
+        slug: match.slug,
+      })) : [];
+      setMatches(transformedMatches);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Failed to fetch live matches");
       console.error("Error fetching live matches:", err);

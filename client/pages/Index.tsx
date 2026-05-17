@@ -107,7 +107,7 @@ export default function Index() {
               to="/"
               className="flex items-center gap-3 hover:opacity-80 transition-opacity"
             >
-              <div className="w-10 h-10 rounded-lg bg-gradient-to-br from-yellow-400 to-lime-500 flex items-center justify-center flex-shrink-0">
+              <div className="w-10 h-10 rounded-lg bg-gradient-to-br from-blue-400 to-blue-600 flex items-center justify-center flex-shrink-0">
                 <TrendingUp className="w-6 h-6 text-slate-900" />
               </div>
               <div className="hidden sm:block">
@@ -121,20 +121,20 @@ export default function Index() {
             <nav className="flex items-center gap-2 sm:gap-6 flex-1 justify-center">
               <Link
                 to="/"
-                className="px-3 py-2 sm:px-4 sm:py-2 text-xs sm:text-sm font-semibold text-yellow-400 bg-yellow-400/10 hover:bg-yellow-400/20 rounded-lg transition-colors whitespace-nowrap"
+                className="px-3 py-2 sm:px-4 sm:py-2 text-xs sm:text-sm font-semibold text-blue-400 bg-blue-400/10 hover:bg-blue-400/20 rounded-lg transition-colors whitespace-nowrap"
               >
                 <span className="hidden sm:inline">Today's Predictions</span>
                 <span className="sm:hidden">Today</span>
               </Link>
               <Link
                 to="/stats"
-                className="px-3 py-2 text-sm font-medium text-slate-300 hover:text-yellow-400 hover:bg-slate-800/50 rounded-lg transition-colors"
+                className="px-3 py-2 text-sm font-medium text-slate-300 hover:text-blue-400 hover:bg-slate-800/50 rounded-lg transition-colors"
               >
                 Stats
               </Link>
               <Link
                 to="/past-predictions"
-                className="px-3 py-2 text-sm font-medium text-slate-300 hover:text-yellow-400 hover:bg-slate-800/50 rounded-lg transition-colors"
+                className="px-3 py-2 text-sm font-medium text-slate-300 hover:text-blue-400 hover:bg-slate-800/50 rounded-lg transition-colors"
               >
                 History
               </Link>

@@ -445,6 +445,11 @@ export default function Stats() {
                     Stats
                   </Link>
                 </li>
+                <li>
+                  <Link to="/betting-guides" className="hover:text-blue-400 transition-colors">
+                    Betting Guides
+                  </Link>
+                </li>
               </ul>
             </div>
             <div>

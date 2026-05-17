@@ -591,6 +591,14 @@ export default function PreviousResults() {
                     Stats
                   </Link>
                 </li>
+                <li>
+                  <Link
+                    to="/betting-guides"
+                    className="hover:text-green-400 transition-colors"
+                  >
+                    Betting Guides
+                  </Link>
+                </li>
               </ul>
             </div>
             <div>

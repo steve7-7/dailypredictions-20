@@ -325,14 +325,19 @@ export default function Index() {
               <h4 className="font-semibold text-white mb-4">Product</h4>
               <ul className="space-y-2 text-sm text-slate-400">
                 <li>
-                  <a href="#" className="hover:text-primary transition-colors">
+                  <Link to="/" className="hover:text-primary transition-colors">
                     Predictions
-                  </a>
+                  </Link>
                 </li>
                 <li>
-                  <a href="#" className="hover:text-primary transition-colors">
+                  <Link to="/stats" className="hover:text-primary transition-colors">
                     Analytics
-                  </a>
+                  </Link>
+                </li>
+                <li>
+                  <Link to="/betting-guides" className="hover:text-primary transition-colors">
+                    Betting Guides
+                  </Link>
                 </li>
               </ul>
             </div>

@@ -335,6 +335,11 @@ export default function Accumulators() {
                     Accumulators
                   </Link>
                 </li>
+                <li>
+                  <Link to="/betting-guides" className="hover:text-purple-400 transition-colors">
+                    Betting Guides
+                  </Link>
+                </li>
               </ul>
             </div>
             <div>

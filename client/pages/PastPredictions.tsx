@@ -671,6 +671,14 @@ export default function PastPredictions() {
                     Stats
                   </Link>
                 </li>
+                <li>
+                  <Link
+                    to="/betting-guides"
+                    className="hover:text-primary transition-colors"
+                  >
+                    Betting Guides
+                  </Link>
+                </li>
               </ul>
             </div>
             <div>

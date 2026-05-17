@@ -6,7 +6,7 @@
     <priority>1.0</priority>
   </url>
   <url>
-    <loc>https://dailyfreepredictions.hyper.co.ke/predictions</loc>
+    <loc>https://dailyfreepredictions.hyper.co.ke/previous-results</loc>
     <changefreq>daily</changefreq>
     <priority>0.9</priority>
   </url>
@@ -18,7 +18,12 @@
   <url>
     <loc>https://dailyfreepredictions.hyper.co.ke/past-predictions</loc>
     <changefreq>daily</changefreq>
-    <priority>0.8</priority>
+    <priority>0.9</priority>
+  </url>
+  <url>
+    <loc>https://dailyfreepredictions.hyper.co.ke/live</loc>
+    <changefreq>daily</changefreq>
+    <priority>0.9</priority>
   </url>
   <url>
     <loc>https://dailyfreepredictions.hyper.co.ke/diagnostics</loc>
@@ -26,8 +31,23 @@
     <priority>0.7</priority>
   </url>
   <url>
-    <loc>https://dailyfreepredictions.hyper.co.ke/subscribe</loc>
+    <loc>https://dailyfreepredictions.hyper.co.ke/about</loc>
     <changefreq>monthly</changefreq>
-    <priority>0.9</priority>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://dailyfreepredictions.hyper.co.ke/contact</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://dailyfreepredictions.hyper.co.ke/privacy</loc>
+    <changefreq>yearly</changefreq>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://dailyfreepredictions.hyper.co.ke/terms</loc>
+    <changefreq>yearly</changefreq>
+    <priority>0.6</priority>
   </url>
 </urlset>

@@ -15,6 +15,10 @@ import Accumulators from "./pages/Accumulators";
 import PastPredictions from "./pages/PastPredictions";
 import Diagnostics from "./pages/Diagnostics";
 import LiveScores from "./pages/LiveScores";
+import About from "./pages/About";
+import Contact from "./pages/Contact";
+import Privacy from "./pages/Privacy";
+import Terms from "./pages/Terms";
 import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
@@ -30,6 +34,10 @@ const AppContent = () => {
       <Route path="/past-predictions" element={<PastPredictions />} />
       <Route path="/live" element={<LiveScores />} />
       <Route path="/diagnostics" element={<Diagnostics />} />
+      <Route path="/about" element={<About />} />
+      <Route path="/contact" element={<Contact />} />
+      <Route path="/privacy" element={<Privacy />} />
+      <Route path="/terms" element={<Terms />} />
       {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
       <Route path="*" element={<NotFound />} />
     </Routes>

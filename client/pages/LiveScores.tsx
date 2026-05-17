@@ -185,9 +185,9 @@ export default function LiveScores() {
       <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
         {/* Hero */}
         <div className="mb-10">
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-yellow-400/10 border border-yellow-400/20 mb-4">
-            <Zap className="w-4 h-4 text-yellow-400" />
-            <span className="text-sm font-medium text-yellow-400">
+          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-green-400/10 border border-green-400/20 mb-4">
+            <Zap className="w-4 h-4 text-green-400" />
+            <span className="text-sm font-medium text-green-400">
               Live Matches
             </span>
           </div>
@@ -203,7 +203,7 @@ export default function LiveScores() {
         {/* Loading */}
         {loading && (
           <div className="flex items-center justify-center py-20">
-            <Loader className="w-8 h-8 text-yellow-400 animate-spin mr-3" />
+            <Loader className="w-8 h-8 text-green-400 animate-spin mr-3" />
             <p className="text-slate-400">Fetching live matches…</p>
           </div>
         )}
@@ -231,9 +231,9 @@ export default function LiveScores() {
           <>
             {/* Stats Cards */}
             <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-8">
-              <div className="bg-slate-800/50 border border-slate-700 rounded-xl p-5 hover:border-yellow-400/30 transition-colors">
+              <div className="bg-slate-800/50 border border-slate-700 rounded-xl p-5 hover:border-green-400/30 transition-colors">
                 <div className="flex items-center gap-2 mb-2">
-                  <Target className="w-4 h-4 text-yellow-400" />
+                  <Target className="w-4 h-4 text-green-400" />
                   <span className="text-xs font-medium text-slate-400 uppercase tracking-wide">
                     Total
                   </span>
@@ -257,7 +257,7 @@ export default function LiveScores() {
                 <p className="text-xs text-green-400/70 mt-1">In progress</p>
               </div>
 
-              <div className="bg-slate-800/50 border border-slate-700 rounded-xl p-5 hover:border-yellow-400/30 transition-colors">
+              <div className="bg-slate-800/50 border border-slate-700 rounded-xl p-5 hover:border-green-400/30 transition-colors">
                 <div className="flex items-center gap-2 mb-2">
                   <Clock className="w-4 h-4 text-slate-400" />
                   <span className="text-xs font-medium text-slate-400 uppercase tracking-wide">
@@ -268,9 +268,9 @@ export default function LiveScores() {
                 <p className="text-xs text-slate-400 mt-1">Completed</p>
               </div>
 
-              <div className="bg-slate-800/50 border border-slate-700 rounded-xl p-5 hover:border-yellow-400/30 transition-colors">
+              <div className="bg-slate-800/50 border border-slate-700 rounded-xl p-5 hover:border-green-400/30 transition-colors">
                 <div className="flex items-center gap-2 mb-2">
-                  <TrendingUp className="w-4 h-4 text-yellow-400" />
+                  <TrendingUp className="w-4 h-4 text-green-400" />
                   <span className="text-xs font-medium text-slate-400 uppercase tracking-wide">
                     Status
                   </span>
@@ -290,8 +290,8 @@ export default function LiveScores() {
                   onClick={() => setFilter(f)}
                   className={`px-4 py-2 rounded-lg text-sm font-medium transition-colors capitalize ${
                     filter === f
-                      ? "bg-yellow-400 text-slate-900 shadow-sm"
-                      : "bg-slate-800 border border-slate-700 text-slate-300 hover:border-yellow-400/50"
+                      ? "bg-green-400 text-slate-900 shadow-sm"
+                      : "bg-slate-800 border border-slate-700 text-slate-300 hover:border-green-400/50"
                   }`}
                 >
                   {f === "all"
@@ -308,7 +308,7 @@ export default function LiveScores() {
               {filtered.map((match) => (
                 <div
                   key={match.id}
-                  className="bg-slate-800/50 border border-slate-700 rounded-xl p-5 hover:border-yellow-400/30 transition-colors"
+                  className="bg-slate-800/50 border border-slate-700 rounded-xl p-5 hover:border-green-400/30 transition-colors"
                 >
                   {/* Top row: League info and status */}
                   <div className="flex items-start justify-between mb-4">
@@ -401,7 +401,7 @@ export default function LiveScores() {
                 </h3>
                 <button
                   onClick={() => setFilter("all")}
-                  className="px-4 py-2 bg-yellow-400 text-slate-900 rounded-lg text-sm mt-2 font-semibold hover:bg-yellow-300 transition-colors"
+                  className="px-4 py-2 bg-green-400 text-slate-900 rounded-lg text-sm mt-2 font-semibold hover:bg-green-300 transition-colors"
                 >
                   View All
                 </button>
@@ -431,14 +431,14 @@ export default function LiveScores() {
               <h4 className="font-semibold text-white mb-4">Product</h4>
               <ul className="space-y-2 text-sm text-slate-400">
                 <li>
-                  <Link to="/" className="hover:text-yellow-400 transition-colors">
+                  <Link to="/" className="hover:text-green-400 transition-colors">
                     Results
                   </Link>
                 </li>
                 <li>
                   <Link
                     to="/"
-                    className="hover:text-yellow-400 transition-colors"
+                    className="hover:text-green-400 transition-colors"
                   >
                     Today's Picks
                   </Link>
@@ -446,7 +446,7 @@ export default function LiveScores() {
                 <li>
                   <Link
                     to="/stats"
-                    className="hover:text-yellow-400 transition-colors"
+                    className="hover:text-green-400 transition-colors"
                   >
                     Stats
                   </Link>
@@ -457,12 +457,12 @@ export default function LiveScores() {
               <h4 className="font-semibold text-white mb-4">Company</h4>
               <ul className="space-y-2 text-sm text-slate-400">
                 <li>
-                  <a href="#" className="hover:text-yellow-400 transition-colors">
+                  <a href="#" className="hover:text-green-400 transition-colors">
                     About
                   </a>
                 </li>
                 <li>
-                  <a href="#" className="hover:text-yellow-400 transition-colors">
+                  <a href="#" className="hover:text-green-400 transition-colors">
                     Contact
                   </a>
                 </li>
@@ -472,12 +472,12 @@ export default function LiveScores() {
               <h4 className="font-semibold text-white mb-4">Legal</h4>
               <ul className="space-y-2 text-sm text-slate-400">
                 <li>
-                  <a href="#" className="hover:text-yellow-400 transition-colors">
+                  <a href="#" className="hover:text-green-400 transition-colors">
                     Privacy
                   </a>
                 </li>
                 <li>
-                  <a href="#" className="hover:text-yellow-400 transition-colors">
+                  <a href="#" className="hover:text-green-400 transition-colors">
                     Terms
                   </a>
                 </li>
@@ -487,12 +487,12 @@ export default function LiveScores() {
               <h4 className="font-semibold text-white mb-4">Follow</h4>
               <ul className="space-y-2 text-sm text-slate-400">
                 <li>
-                  <a href="#" className="hover:text-yellow-400 transition-colors">
+                  <a href="#" className="hover:text-green-400 transition-colors">
                     Twitter
                   </a>
                 </li>
                 <li>
-                  <a href="#" className="hover:text-yellow-400 transition-colors">
+                  <a href="#" className="hover:text-green-400 transition-colors">
                     Discord
                   </a>
                 </li>

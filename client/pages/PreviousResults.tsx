@@ -205,9 +205,9 @@ export default function PreviousResults() {
       <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
         {/* Hero */}
         <div className="mb-10">
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-yellow-400/10 border border-yellow-400/20 mb-4">
-            <Trophy className="w-4 h-4 text-yellow-400" />
-            <span className="text-sm font-medium text-yellow-400">
+          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-green-400/10 border border-green-400/20 mb-4">
+            <Trophy className="w-4 h-4 text-green-400" />
+            <span className="text-sm font-medium text-green-400">
               Previous Results
             </span>
           </div>
@@ -251,9 +251,9 @@ export default function PreviousResults() {
           <>
             {/* Stats Cards - Top Row */}
             <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-8">
-              <div className="bg-slate-800/50 border border-slate-700 rounded-xl p-5 hover:border-yellow-400/30 transition-colors">
+              <div className="bg-slate-800/50 border border-slate-700 rounded-xl p-5 hover:border-green-400/30 transition-colors">
                 <div className="flex items-center gap-2 mb-2">
-                  <Target className="w-4 h-4 text-yellow-400" />
+                  <Target className="w-4 h-4 text-green-400" />
                   <span className="text-xs font-medium text-slate-400 uppercase tracking-wide">
                     Total
                   </span>
@@ -372,13 +372,13 @@ export default function PreviousResults() {
                 <span className="text-sm font-medium text-slate-300">
                   Overall Win Rate
                 </span>
-                <span className="text-sm font-bold text-yellow-400">
+                <span className="text-sm font-bold text-green-400">
                   {winRate}%
                 </span>
               </div>
               <div className="h-3 bg-slate-700 rounded-full overflow-hidden">
                 <div
-                  className="h-full bg-gradient-to-r from-yellow-400 to-lime-500 rounded-full transition-all duration-700"
+                  className="h-full bg-gradient-to-r from-green-400 to-emerald-500 rounded-full transition-all duration-700"
                   style={{ width: `${winRate}%` }}
                 />
               </div>
@@ -396,8 +396,8 @@ export default function PreviousResults() {
                   onClick={() => setFilter(f)}
                   className={`px-4 py-2 rounded-lg text-sm font-medium transition-colors capitalize ${
                     filter === f
-                      ? "bg-yellow-400 text-slate-900 shadow-sm"
-                      : "bg-slate-800 border border-slate-700 text-slate-300 hover:border-yellow-400/50"
+                      ? "bg-green-400 text-slate-900 shadow-sm"
+                      : "bg-slate-800 border border-slate-700 text-slate-300 hover:border-green-400/50"
                   }`}
                 >
                   {f === "all"
@@ -471,7 +471,7 @@ export default function PreviousResults() {
                     <div className="mt-4 pt-4 border-t border-slate-700/50 grid grid-cols-2 sm:grid-cols-4 gap-3">
                       <div className="bg-slate-800/50 rounded-lg p-3 border border-slate-700">
                         <p className="text-xs text-slate-400 mb-1">Tip</p>
-                        <p className="text-sm font-bold text-yellow-400 leading-tight">
+                        <p className="text-sm font-bold text-green-400 leading-tight">
                           {match.tip}
                         </p>
                       </div>
@@ -553,7 +553,7 @@ export default function PreviousResults() {
                 </h3>
                 <button
                   onClick={() => setFilter("all")}
-                  className="px-4 py-2 bg-yellow-400 text-slate-900 rounded-lg text-sm mt-2 font-semibold hover:bg-yellow-300 transition-colors"
+                  className="px-4 py-2 bg-green-400 text-slate-900 rounded-lg text-sm mt-2 font-semibold hover:bg-green-300 transition-colors"
                 >
                   View All
                 </button>
@@ -571,14 +571,14 @@ export default function PreviousResults() {
               <h4 className="font-semibold text-white mb-4">Product</h4>
               <ul className="space-y-2 text-sm text-slate-400">
                 <li>
-                  <Link to="/" className="hover:text-yellow-400 transition-colors">
+                  <Link to="/" className="hover:text-green-400 transition-colors">
                     Results
                   </Link>
                 </li>
                 <li>
                   <Link
                     to="/predictions"
-                    className="hover:text-yellow-400 transition-colors"
+                    className="hover:text-green-400 transition-colors"
                   >
                     Today's Picks
                   </Link>
@@ -586,7 +586,7 @@ export default function PreviousResults() {
                 <li>
                   <Link
                     to="/stats"
-                    className="hover:text-yellow-400 transition-colors"
+                    className="hover:text-green-400 transition-colors"
                   >
                     Stats
                   </Link>
@@ -597,12 +597,12 @@ export default function PreviousResults() {
               <h4 className="font-semibold text-white mb-4">Company</h4>
               <ul className="space-y-2 text-sm text-slate-400">
                 <li>
-                  <a href="#" className="hover:text-yellow-400 transition-colors">
+                  <a href="#" className="hover:text-green-400 transition-colors">
                     About
                   </a>
                 </li>
                 <li>
-                  <a href="#" className="hover:text-yellow-400 transition-colors">
+                  <a href="#" className="hover:text-green-400 transition-colors">
                     Contact
                   </a>
                 </li>
@@ -612,12 +612,12 @@ export default function PreviousResults() {
               <h4 className="font-semibold text-white mb-4">Legal</h4>
               <ul className="space-y-2 text-sm text-slate-400">
                 <li>
-                  <a href="#" className="hover:text-yellow-400 transition-colors">
+                  <a href="#" className="hover:text-green-400 transition-colors">
                     Privacy
                   </a>
                 </li>
                 <li>
-                  <a href="#" className="hover:text-yellow-400 transition-colors">
+                  <a href="#" className="hover:text-green-400 transition-colors">
                     Terms
                   </a>
                 </li>
@@ -627,12 +627,12 @@ export default function PreviousResults() {
               <h4 className="font-semibold text-white mb-4">Follow</h4>
               <ul className="space-y-2 text-sm text-slate-400">
                 <li>
-                  <a href="#" className="hover:text-yellow-400 transition-colors">
+                  <a href="#" className="hover:text-green-400 transition-colors">
                     Twitter
                   </a>
                 </li>
                 <li>
-                  <a href="#" className="hover:text-yellow-400 transition-colors">
+                  <a href="#" className="hover:text-green-400 transition-colors">
                     Discord
                   </a>
                 </li>

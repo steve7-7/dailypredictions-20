@@ -728,10 +728,10 @@ export default function PastPredictions() {
             </div>
           </div>
           <div className="border-t border-slate-200 pt-8">
-            <p className="text-center text-sm text-slate-600">
-              © 2026 ScorePredicted. All predictions are for entertainment
-              purposes only.
-            </p>
+            <div className="text-center text-sm text-slate-600 space-y-2">
+              <p>© 2026 Daily Free Predictions. All rights reserved.</p>
+              <p>18+ Gamble Responsibly.</p>
+            </div>
           </div>
         </div>
       </footer>

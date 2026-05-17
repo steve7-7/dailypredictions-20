@@ -508,9 +508,10 @@ export default function LiveScores() {
             </div>
           </div>
           <div className="border-t border-slate-800 pt-8">
-            <p className="text-center text-sm text-slate-400">
-              © 2026 ScorePredicted. Live scores update every 30 seconds.
-            </p>
+            <div className="text-center text-sm text-slate-400 space-y-2">
+              <p>© 2026 Daily Free Predictions. All rights reserved.</p>
+              <p>18+ Gamble Responsibly.</p>
+            </div>
           </div>
         </div>
       </footer>

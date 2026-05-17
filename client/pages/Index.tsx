@@ -165,10 +165,10 @@ export default function Index() {
               Daily Predictions
             </span>
           </div>
-          <h2 className="text-4xl md:text-5xl font-bold text-slate-900 mb-3">
+          <h2 className="text-4xl md:text-5xl font-bold text-slate-100 mb-3">
             Today's Predictions
           </h2>
-          <p className="text-lg text-slate-600 max-w-2xl">
+          <p className="text-lg text-slate-100 max-w-2xl border border-green-600 px-4 py-3 rounded">
             Expert predictions for today's matches with comprehensive odds
             across multiple markets.
           </p>

@@ -148,7 +148,7 @@ export default function LiveScores() {
                 Results
               </Link>
               <Link
-                to="/predictions"
+                to="/"
                 className="px-3 py-2 text-sm font-medium text-slate-300 hover:text-yellow-400 hover:bg-slate-800/50 rounded-lg transition-colors"
               >
                 Today
@@ -437,7 +437,7 @@ export default function LiveScores() {
                 </li>
                 <li>
                   <Link
-                    to="/predictions"
+                    to="/"
                     className="hover:text-yellow-400 transition-colors"
                   >
                     Today's Picks

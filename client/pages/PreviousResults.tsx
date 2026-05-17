@@ -63,7 +63,7 @@ export default function PreviousResults() {
       "View all previous football prediction results on ScorePredicted. Track wins, losses, and overall success rate with our transparent prediction history.",
     keywords:
       "prediction results, football tips results, sports betting results, prediction history, win rate tracker",
-    canonicalUrl: "https://dailyfreepredictions.hyper.co.ke/",
+    canonicalUrl: "https://dailyfreepredictions.hyper.co.ke/previous-results",
   });
 
   const [matches, setMatches] = useState<HistoryMatch[]>([]);
@@ -162,13 +162,13 @@ export default function PreviousResults() {
 
             <nav className="flex items-center gap-1 sm:gap-4 flex-1 justify-center">
               <Link
-                to="/"
+                to="/previous-results"
                 className="px-3 py-2 text-sm font-semibold text-yellow-400 bg-yellow-400/10 rounded-lg"
               >
                 Results
               </Link>
               <Link
-                to="/predictions"
+                to="/"
                 className="px-3 py-2 text-sm font-medium text-slate-300 hover:text-yellow-400 hover:bg-slate-800/50 rounded-lg transition-colors"
               >
                 Today

@@ -59,7 +59,7 @@ export default function Index() {
       "Get today's expert football predictions with live odds across multiple markets and competitions around the world.",
     keywords:
       "today football predictions, daily tips, football odds, expert predictions, sports betting tips today",
-    canonicalUrl: "https://dailyfreepredictions.hyper.co.ke/predictions",
+    canonicalUrl: "https://dailyfreepredictions.hyper.co.ke/",
   });
 
   const [predictions, setPredictions] = useState<Prediction[]>([]);

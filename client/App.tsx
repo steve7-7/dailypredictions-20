@@ -24,8 +24,8 @@ const App = () => (
       <Sonner />
       <BrowserRouter>
         <Routes>
-          <Route path="/" element={<PreviousResults />} />
-          <Route path="/predictions" element={<Index />} />
+          <Route path="/" element={<Index />} />
+          <Route path="/previous-results" element={<PreviousResults />} />
           <Route path="/stats" element={<Stats />} />
           <Route path="/past-predictions" element={<PastPredictions />} />
           <Route path="/live" element={<LiveScores />} />

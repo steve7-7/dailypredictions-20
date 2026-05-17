@@ -7,6 +7,7 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter, Routes, Route } from "react-router-dom";
 import { ScrollUpButton } from "@/components/ScrollUpButton";
+import { useScrollToTop } from "@/hooks/useScrollToTop";
 import PreviousResults from "./pages/PreviousResults";
 import Index from "./pages/Index";
 import Stats from "./pages/Stats";
@@ -18,22 +19,30 @@ import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
 
+const AppContent = () => {
+  useScrollToTop();
+
+  return (
+    <Routes>
+      <Route path="/" element={<Index />} />
+      <Route path="/previous-results" element={<PreviousResults />} />
+      <Route path="/stats" element={<Stats />} />
+      <Route path="/past-predictions" element={<PastPredictions />} />
+      <Route path="/live" element={<LiveScores />} />
+      <Route path="/diagnostics" element={<Diagnostics />} />
+      {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
+      <Route path="*" element={<NotFound />} />
+    </Routes>
+  );
+};
+
 const App = () => (
   <QueryClientProvider client={queryClient}>
     <TooltipProvider>
       <Toaster />
       <Sonner />
       <BrowserRouter>
-        <Routes>
-          <Route path="/" element={<Index />} />
-          <Route path="/previous-results" element={<PreviousResults />} />
-          <Route path="/stats" element={<Stats />} />
-          <Route path="/past-predictions" element={<PastPredictions />} />
-          <Route path="/live" element={<LiveScores />} />
-          <Route path="/diagnostics" element={<Diagnostics />} />
-          {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
-          <Route path="*" element={<NotFound />} />
-        </Routes>
+        <AppContent />
         <ScrollUpButton />
       </BrowserRouter>
     </TooltipProvider>

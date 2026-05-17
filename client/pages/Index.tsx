@@ -165,10 +165,10 @@ export default function Index() {
               Daily Predictions
             </span>
           </div>
-          <h2 className="text-4xl md:text-5xl font-bold text-slate-100 mb-3">
+          <h2 className="text-4xl md:text-5xl font-bold text-white mb-3">
             Today's Predictions
           </h2>
-          <p className="text-lg text-slate-100 max-w-2xl border border-green-600 px-4 py-3 rounded">
+          <p className="text-lg text-slate-400 max-w-2xl">
             Expert predictions for today's matches with comprehensive odds
             across multiple markets.
           </p>
@@ -179,24 +179,24 @@ export default function Index() {
           <div className="flex items-center justify-center py-16">
             <div className="text-center">
               <Loader className="w-8 h-8 text-primary animate-spin mx-auto mb-3" />
-              <p className="text-slate-600">Loading predictions...</p>
+              <p className="text-slate-400">Loading predictions...</p>
             </div>
           </div>
         )}
 
         {/* Error State */}
         {error && (
-          <div className="p-4 rounded-lg border border-red-200 bg-red-50 mb-8">
+          <div className="p-4 rounded-lg border border-red-900/50 bg-red-950/30 mb-8">
             <div className="flex items-start gap-3">
-              <AlertCircle className="w-5 h-5 text-red-600 flex-shrink-0 mt-0.5" />
+              <AlertCircle className="w-5 h-5 text-red-400 flex-shrink-0 mt-0.5" />
               <div>
-                <h3 className="font-semibold text-red-900">
+                <h3 className="font-semibold text-red-200">
                   Error Loading Predictions
                 </h3>
-                <p className="text-sm text-red-700 mt-1">{error}</p>
+                <p className="text-sm text-red-300 mt-1">{error}</p>
                 <button
                   onClick={fetchPredictions}
-                  className="text-sm font-medium text-red-600 hover:text-red-700 mt-2 underline"
+                  className="text-sm font-medium text-red-400 hover:text-red-300 mt-2 underline"
                 >
                   Try Again
                 </button>
@@ -216,29 +216,29 @@ export default function Index() {
                     selectedPrediction === match.id ? null : match.id,
                   )
                 }
-                className="group cursor-pointer bg-white rounded-xl border border-slate-200 hover:border-primary/50 hover:shadow-lg transition-all duration-300 overflow-hidden"
+                className="group cursor-pointer bg-slate-800 rounded-xl border border-slate-700 hover:border-primary/50 hover:shadow-lg transition-all duration-300 overflow-hidden"
               >
                 {/* Match Header */}
-                <div className="p-6 pb-4 border-b border-slate-100">
+                <div className="p-6 pb-4 border-b border-slate-700">
                   <div className="flex items-center justify-between mb-3">
                     <div>
-                      <span className="text-xs font-semibold text-slate-500 uppercase tracking-wide">
+                      <span className="text-xs font-semibold text-slate-400 uppercase tracking-wide">
                         {match.competition_name}
                       </span>
-                      <p className="text-xs text-slate-400 mt-1">
+                      <p className="text-xs text-slate-500 mt-1">
                         {match.competition_cluster} • {match.season}
                       </p>
                     </div>
-                    <span className="inline-flex items-center gap-1 px-2 py-1 rounded bg-blue-50 text-blue-700 text-xs font-medium">
-                      <span className="w-2 h-2 rounded-full bg-blue-500 animate-pulse" />
+                    <span className="inline-flex items-center gap-1 px-2 py-1 rounded bg-blue-950/50 text-blue-300 text-xs font-medium">
+                      <span className="w-2 h-2 rounded-full bg-blue-400 animate-pulse" />
                       {match.status}
                     </span>
                   </div>
-                  <div className="flex items-center justify-between text-slate-700 mt-4">
+                  <div className="flex items-center justify-between text-slate-200 mt-4">
                     <div className="text-sm font-medium flex-1">
                       {match.home_team}
                     </div>
-                    <span className="text-xs text-slate-500 px-2 whitespace-nowrap">
+                    <span className="text-xs text-slate-400 px-2 whitespace-nowrap">
                       {formatTime(match.start_date)}
                     </span>
                     <div className="text-sm font-medium flex-1 text-right">
@@ -248,9 +248,9 @@ export default function Index() {
                 </div>
 
                 {/* Prediction Highlight */}
-                <div className="px-6 py-4 bg-gradient-to-r from-primary/5 to-secondary/5">
+                <div className="px-6 py-4 bg-gradient-to-r from-primary/10 to-secondary/10">
                   <div className="flex items-center justify-between">
-                    <span className="text-sm text-slate-600">
+                    <span className="text-sm text-slate-300">
                       Our Prediction:
                     </span>
                     <span className="inline-flex items-center gap-2 px-3 py-1 rounded-lg bg-primary text-white font-semibold text-sm">
@@ -262,17 +262,17 @@ export default function Index() {
 
                 {/* Odds Preview / Expanded */}
                 {selectedPrediction === match.id && (
-                  <div className="px-6 py-4 bg-slate-50 border-t border-slate-100 animate-in fade-in duration-200">
-                    <h4 className="text-sm font-semibold text-slate-900 mb-3">
+                  <div className="px-6 py-4 bg-slate-700/50 border-t border-slate-700 animate-in fade-in duration-200">
+                    <h4 className="text-sm font-semibold text-slate-200 mb-3">
                       Available Odds
                     </h4>
                     <div className="grid grid-cols-3 gap-2">
                       {Object.entries(match.odds).map(([market, odd]) => (
                         <div
                           key={market}
-                          className="bg-white p-2 rounded border border-slate-200 text-center hover:border-primary/50 transition-colors"
+                          className="bg-slate-800 p-2 rounded border border-slate-600 text-center hover:border-primary/50 transition-colors"
                         >
-                          <div className="text-xs font-semibold text-slate-600">
+                          <div className="text-xs font-semibold text-slate-400">
                             {market}
                           </div>
                           <div className="text-sm font-bold text-primary mt-1">
@@ -285,7 +285,7 @@ export default function Index() {
                 )}
 
                 {/* Footer */}
-                <div className="px-6 py-3 bg-white border-t border-slate-100">
+                <div className="px-6 py-3 bg-slate-800 border-t border-slate-700">
                   <button className="w-full text-sm font-medium text-primary hover:text-secondary transition-colors">
                     {selectedPrediction === match.id
                       ? "Hide Odds"
@@ -300,11 +300,11 @@ export default function Index() {
         {/* Empty State */}
         {!loading && predictions.length === 0 && !error && (
           <div className="text-center py-16">
-            <Calendar className="w-12 h-12 text-slate-300 mx-auto mb-4" />
-            <h3 className="text-lg font-semibold text-slate-900 mb-2">
+            <Calendar className="w-12 h-12 text-slate-600 mx-auto mb-4" />
+            <h3 className="text-lg font-semibold text-white mb-2">
               No Predictions Available
             </h3>
-            <p className="text-slate-600 mb-6">
+            <p className="text-slate-400 mb-6">
               Check back later for today's matches
             </p>
             <button
@@ -318,12 +318,12 @@ export default function Index() {
       </main>
 
       {/* Footer */}
-      <footer className="border-t border-slate-200 bg-slate-50 mt-16">
+      <footer className="border-t border-slate-800 bg-slate-900 mt-16">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
           <div className="grid grid-cols-2 md:grid-cols-4 gap-8 mb-8">
             <div>
-              <h4 className="font-semibold text-slate-900 mb-4">Product</h4>
-              <ul className="space-y-2 text-sm text-slate-600">
+              <h4 className="font-semibold text-white mb-4">Product</h4>
+              <ul className="space-y-2 text-sm text-slate-400">
                 <li>
                   <a href="#" className="hover:text-primary transition-colors">
                     Predictions
@@ -337,8 +337,8 @@ export default function Index() {
               </ul>
             </div>
             <div>
-              <h4 className="font-semibold text-slate-900 mb-4">Company</h4>
-              <ul className="space-y-2 text-sm text-slate-600">
+              <h4 className="font-semibold text-white mb-4">Company</h4>
+              <ul className="space-y-2 text-sm text-slate-400">
                 <li>
                   <a href="#" className="hover:text-primary transition-colors">
                     About
@@ -352,8 +352,8 @@ export default function Index() {
               </ul>
             </div>
             <div>
-              <h4 className="font-semibold text-slate-900 mb-4">Legal</h4>
-              <ul className="space-y-2 text-sm text-slate-600">
+              <h4 className="font-semibold text-white mb-4">Legal</h4>
+              <ul className="space-y-2 text-sm text-slate-400">
                 <li>
                   <a href="#" className="hover:text-primary transition-colors">
                     Privacy
@@ -367,8 +367,8 @@ export default function Index() {
               </ul>
             </div>
             <div>
-              <h4 className="font-semibold text-slate-900 mb-4">Follow</h4>
-              <ul className="space-y-2 text-sm text-slate-600">
+              <h4 className="font-semibold text-white mb-4">Follow</h4>
+              <ul className="space-y-2 text-sm text-slate-400">
                 <li>
                   <a href="#" className="hover:text-primary transition-colors">
                     Twitter
@@ -382,8 +382,8 @@ export default function Index() {
               </ul>
             </div>
           </div>
-          <div className="border-t border-slate-200 pt-8">
-            <p className="text-center text-sm text-slate-600">
+          <div className="border-t border-slate-800 pt-8">
+            <p className="text-center text-sm text-slate-400">
               © 2026 ScorePredicted. All predictions are for entertainment
               purposes only.
             </p>

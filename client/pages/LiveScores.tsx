@@ -129,7 +129,7 @@ export default function LiveScores() {
               to="/"
               className="flex items-center gap-3 hover:opacity-80 transition-opacity"
             >
-              <div className="w-10 h-10 rounded-lg bg-gradient-to-br from-yellow-400 to-lime-500 flex items-center justify-center flex-shrink-0">
+              <div className="w-10 h-10 rounded-lg bg-gradient-to-br from-green-400 to-emerald-500 flex items-center justify-center flex-shrink-0">
                 <TrendingUp className="w-6 h-6 text-slate-900" />
               </div>
               <div className="hidden sm:block">
@@ -143,31 +143,31 @@ export default function LiveScores() {
             <nav className="flex items-center gap-1 sm:gap-4 flex-1 justify-center">
               <Link
                 to="/"
-                className="px-3 py-2 text-sm font-medium text-slate-300 hover:text-yellow-400 hover:bg-slate-800/50 rounded-lg transition-colors"
+                className="px-3 py-2 text-sm font-medium text-slate-300 hover:text-green-400 hover:bg-slate-800/50 rounded-lg transition-colors"
               >
                 Results
               </Link>
               <Link
                 to="/"
-                className="px-3 py-2 text-sm font-medium text-slate-300 hover:text-yellow-400 hover:bg-slate-800/50 rounded-lg transition-colors"
+                className="px-3 py-2 text-sm font-medium text-slate-300 hover:text-green-400 hover:bg-slate-800/50 rounded-lg transition-colors"
               >
                 Today
               </Link>
               <Link
                 to="/stats"
-                className="px-3 py-2 text-sm font-medium text-slate-300 hover:text-yellow-400 hover:bg-slate-800/50 rounded-lg transition-colors"
+                className="px-3 py-2 text-sm font-medium text-slate-300 hover:text-green-400 hover:bg-slate-800/50 rounded-lg transition-colors"
               >
                 Stats
               </Link>
               <Link
                 to="/live"
-                className="px-3 py-2 text-sm font-semibold text-yellow-400 bg-yellow-400/10 rounded-lg"
+                className="px-3 py-2 text-sm font-semibold text-green-400 bg-green-400/10 rounded-lg"
               >
                 Live
               </Link>
               <Link
                 to="/past-predictions"
-                className="px-3 py-2 text-sm font-medium text-slate-300 hover:text-yellow-400 hover:bg-slate-800/50 rounded-lg transition-colors"
+                className="px-3 py-2 text-sm font-medium text-slate-300 hover:text-green-400 hover:bg-slate-800/50 rounded-lg transition-colors"
               >
                 History
               </Link>

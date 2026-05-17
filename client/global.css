@@ -105,6 +105,14 @@
 @layer base {
   html {
     scroll-behavior: smooth;
+    /* Minimum 16px font size for mobile */
+    font-size: 16px;
+  }
+
+  @media (min-width: 768px) {
+    html {
+      font-size: 16px;
+    }
   }
 
   * {
@@ -113,6 +121,8 @@
 
   body {
     @apply bg-background text-foreground;
+    /* Ensure minimum font size on all text */
+    font-size: clamp(16px, 2.5vw, 18px);
   }
 
   :where(p, span, li, h1, h2, h3, h4, h5, h6, a, button, label, td, th) {
@@ -120,9 +130,42 @@
     word-break: break-word;
   }
 
+  /* Mobile-first minimum font sizes */
+  @media (max-width: 768px) {
+    :where(p, span, a, label) {
+      font-size: clamp(16px, 3vw, 18px);
+    }
+
+    :where(button) {
+      font-size: clamp(16px, 3.5vw, 18px);
+      padding: 0.75rem 1rem;
+    }
+
+    :where(h1) {
+      font-size: clamp(24px, 7vw, 32px);
+    }
+
+    :where(h2) {
+      font-size: clamp(20px, 5.5vw, 28px);
+    }
+
+    :where(h3) {
+      font-size: clamp(18px, 5vw, 24px);
+    }
+
+    :where(h4, h5, h6) {
+      font-size: clamp(16px, 4vw, 20px);
+    }
+
+    :where(input, textarea, select) {
+      font-size: 16px;
+    }
+  }
+
   pre,
   code {
     overflow-x: auto;
     white-space: pre;
+    font-size: clamp(14px, 2vw, 16px);
   }
 }

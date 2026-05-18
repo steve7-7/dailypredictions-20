@@ -22,7 +22,27 @@ const ads: Ad[] = [
   {
     text: "🚀 Grow your brand with us",
     link: "https://example.com/ad3",
-    image: "https://images.unsplash.com/photo-1552664730-d307ca884978?w=300&h=80&fit=crop",
+    image: "//ae01.alicdn.com/kf/S2ac02034c0b440b69182d0693e438ff3M.jpg_350x350.jpg",
+  },
+   {
+    text: "🚀 Grow your brand with us",
+    link: "https://example.com/ad3",
+    image: "//ae01.alicdn.com/kf/S2ac02034c0b440b69182d0693e438ff3M.jpg_350x350.jpg",
+  },
+   {
+    text: "🚀 Grow your brand with us",
+    link: "https://example.com/ad3",
+    image: "//ae01.alicdn.com/kf/S2ac02034c0b440b69182d0693e438ff3M.jpg_350x350.jpg",
+  },
+   {
+    text: "🚀Top On Sale Product Recommendations! ",
+    link: " https://s.click.aliexpress.com/e/_c2woyBQ1",
+    image: "//ae01.alicdn.com/kf/Sf132d1d8d1c74aaeac4855543ed8f1d4Y.jpg_350x350.jpg",
+  },
+   {
+    text: "🚀 Grow your brand with us",
+    link: "https://s.click.aliexpress.com/e/_c4PniHP7",
+    image: "//ae01.alicdn.com/kf/S2ac02034c0b440b69182d0693e438ff3M.jpg_350x350.jpg",
   },
 ];
 

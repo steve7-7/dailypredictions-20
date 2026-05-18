@@ -8,6 +8,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter, Routes, Route } from "react-router-dom";
 import { ScrollUpButton } from "@/components/ScrollUpButton";
 import { useScrollToTop } from "@/hooks/useScrollToTop";
+import { useGoogleTagManager } from "@/hooks/useGoogleTagManager";
 import PreviousResults from "./pages/PreviousResults";
 import Index from "./pages/Index";
 import Stats from "./pages/Stats";
@@ -26,6 +27,7 @@ const queryClient = new QueryClient();
 
 const AppContent = () => {
   useScrollToTop();
+  useGoogleTagManager("GTM-NH77PDSF");
 
   return (
     <Routes>

@@ -10,14 +10,14 @@ interface Ad {
 
 const ads: Ad[] = [
   {
-    text: "🔥 Promote your business here",
-    link: "https://example.com/ad1",
-    image: "https://images.unsplash.com/photo-1552664730-d307ca884978?w=300&h=80&fit=crop",
+    text: "🔥 hot deals ",
+    link: "https://s.click.aliexpress.com/e/_c4OM9Bmt",
+    image: "//ae01.alicdn.com/kf/Sa90d5456d1ad40ea81ba2f8327c98dd7G.jpg_80x80.jp",
   },
   {
     text: "💼 Hire top freelancers today",
-    link: "https://example.com/ad2",
-    image: "https://images.unsplash.com/photo-1552664730-d307ca884978?w=300&h=80&fit=crop",
+    link: "https://s.click.aliexpress.com/e/_c3a5TKdx",
+    image: "https://ae01.alicdn.com/kf/S78ca92465bfa40e8b93d86842181f71eD.jpg_80x80.jp",
   },
   {
     text: "🚀 Grow your brand with us",

@@ -158,7 +158,7 @@ export default function Index() {
       {/* Main Content */}
       <main className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
         {/* Hero Section */}
-        <div className="mb-12">
+        <div className="mb-12" style={{ fontSize: "16px", lineHeight: "25px" }}>
           <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-primary/10 border border-primary/20 mb-4">
             <Calendar className="w-4 h-4 text-primary" />
             <span className="text-sm font-medium text-primary">

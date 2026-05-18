@@ -10,6 +10,7 @@ import {
 } from "lucide-react";
 import { Link } from "react-router-dom";
 import { useSEO } from "@/hooks/useSEO";
+import { LiveScoreWidget } from "@/components/LiveScoreWidget";
 
 interface Team {
   id?: number;
@@ -199,6 +200,9 @@ export default function LiveScores() {
             every 30 seconds.
           </p>
         </div>
+
+        {/* Live Score Widget */}
+        <LiveScoreWidget />
 
         {/* Loading */}
         {loading && (

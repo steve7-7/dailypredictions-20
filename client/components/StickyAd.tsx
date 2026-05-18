@@ -1,5 +1,6 @@
 import { useState, useEffect } from "react";
 import { X } from "lucide-react";
+import { Link } from "react-router-dom";
 
 interface Ad {
   text: string;
@@ -42,32 +43,82 @@ export const StickyAd = () => {
   const ad = ads[currentAd];
 
   return (
-    <div className="fixed bottom-0 left-0 w-full bg-gradient-to-r from-slate-900 via-slate-800 to-slate-900 text-white flex items-center justify-center gap-4 px-4 sm:px-6 py-3 z-50 shadow-2xl">
-      <span className="text-xs opacity-70 font-medium hidden sm:inline">Sponsored</span>
-      <a
-        href={ad.link}
-        target="_blank"
-        rel="noopener noreferrer"
-        className="flex-1 flex items-center gap-3 hover:opacity-90 transition-opacity"
-      >
-        {ad.image && (
-          <img
-            src={ad.image}
-            alt={ad.text}
-            className="h-12 sm:h-16 w-auto object-cover rounded flex-shrink-0"
-          />
-        )}
-        <span className="font-semibold text-cyan-400 hover:text-cyan-300 transition-colors text-sm sm:text-base">
-          {ad.text}
-        </span>
-      </a>
-      <button
-        onClick={() => setIsVisible(false)}
-        className="flex-shrink-0 text-white hover:text-slate-300 transition-colors p-1"
-        aria-label="Close ad"
-      >
-        <X size={20} />
-      </button>
+    <div className="fixed bottom-0 left-0 w-full bg-gradient-to-r from-slate-900 via-slate-800 to-slate-900 text-white z-50 shadow-2xl">
+      {/* Main Ad Section */}
+      <div className="flex items-center justify-center gap-4 px-4 sm:px-6 py-3">
+        <span className="text-xs opacity-70 font-medium hidden sm:inline">Sponsored</span>
+        <a
+          href={ad.link}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="flex-1 flex items-center gap-3 hover:opacity-90 transition-opacity"
+        >
+          {ad.image && (
+            <img
+              src={ad.image}
+              alt={ad.text}
+              className="h-12 sm:h-16 w-auto object-cover rounded flex-shrink-0"
+            />
+          )}
+          <span className="font-semibold text-cyan-400 hover:text-cyan-300 transition-colors text-sm sm:text-base">
+            {ad.text}
+          </span>
+        </a>
+        <button
+          onClick={() => setIsVisible(false)}
+          className="flex-shrink-0 text-white hover:text-slate-300 transition-colors p-1"
+          aria-label="Close ad"
+        >
+          <X size={20} />
+        </button>
+      </div>
+
+      {/* Embedded Links Section */}
+      <div className="border-t border-slate-700 px-4 sm:px-6 py-2">
+        <div className="flex flex-wrap items-center justify-center gap-2 sm:gap-4 text-xs">
+          <Link
+            to="/live"
+            className="text-slate-300 hover:text-blue-400 transition-colors font-medium"
+          >
+            Live Matches
+          </Link>
+          <span className="text-slate-600 hidden sm:inline">•</span>
+          <Link
+            to="/betting-guides"
+            className="text-slate-300 hover:text-blue-400 transition-colors font-medium"
+          >
+            Betting Guides
+          </Link>
+          <span className="text-slate-600 hidden sm:inline">•</span>
+          <Link
+            to="/stats"
+            className="text-slate-300 hover:text-blue-400 transition-colors font-medium"
+          >
+            Statistics
+          </Link>
+          <span className="text-slate-600 hidden sm:inline">•</span>
+          <Link
+            to="/about"
+            className="text-slate-300 hover:text-blue-400 transition-colors font-medium"
+          >
+            About
+          </Link>
+          <span className="text-slate-600 hidden sm:inline">•</span>
+          <Link
+            to="/contact"
+            className="text-slate-300 hover:text-blue-400 transition-colors font-medium"
+          >
+            Contact
+          </Link>
+          <span className="text-slate-600 hidden sm:inline">•</span>
+          <Link
+            to="/privacy"
+            className="text-slate-300 hover:text-blue-400 transition-colors font-medium"
+          >
+            Privacy
+          </Link>
+        </div>
+      </div>
     </div>
   );
 };

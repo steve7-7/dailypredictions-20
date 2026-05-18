@@ -180,7 +180,7 @@ export default function PastPredictions() {
     <div className="min-h-screen bg-gradient-to-b from-slate-950 via-slate-900 to-slate-950">
       {/* Header */}
       <header className="sticky top-0 z-40 border-b border-slate-800 bg-slate-900/80 backdrop-blur-sm">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3" style={{ boxShadow: "1px 1px 3px 0 rgba(9, 255, 9, 1)" }}>
           <div className="flex items-center justify-between h-14">
             <Link
               to="/"
@@ -197,7 +197,7 @@ export default function PastPredictions() {
               </div>
             </Link>
 
-            <nav className="flex items-center gap-1 sm:gap-4 flex-1 justify-center">
+            <nav className="flex items-center gap-1 sm:gap-4 flex-1 justify-center" style={{ boxShadow: "1px 1px 3px 0 rgba(245, 11, 11, 1)" }}>
               <Link
                 to="/"
                 className="px-3 py-2 text-sm font-medium text-slate-300 hover:text-yellow-400 hover:bg-slate-800/50 rounded-lg transition-colors"
@@ -207,6 +207,7 @@ export default function PastPredictions() {
               <Link
                 to="/"
                 className="px-3 py-2 text-sm font-medium text-slate-300 hover:text-yellow-400 hover:bg-slate-800/50 rounded-lg transition-colors"
+                style={{ boxShadow: "1px 1px 3px 0 rgba(241, 13, 13, 1)" }}
               >
                 Today
               </Link>
@@ -219,6 +220,7 @@ export default function PastPredictions() {
               <Link
                 to="/live"
                 className="px-3 py-2 text-sm font-medium text-slate-300 hover:text-yellow-400 hover:bg-slate-800/50 rounded-lg transition-colors"
+                style={{ boxShadow: "1px 1px 3px 0 rgba(248, 13, 13, 1)" }}
               >
                 Live
               </Link>
@@ -241,17 +243,17 @@ export default function PastPredictions() {
 
       <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
         {/* Hero */}
-        <div className="mb-10">
+        <div className="mb-10" style={{ boxShadow: "1px 1px 3px 0 rgba(10, 252, 4, 1)" }}>
           <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-primary/10 border border-primary/20 mb-4">
             <History className="w-4 h-4 text-primary" />
             <span className="text-sm font-medium text-primary">
               Full History
             </span>
           </div>
-          <h2 className="text-4xl md:text-5xl font-bold text-slate-900 mb-3">
+          <h2 className="text-4xl md:text-5xl font-bold text-white mb-3">
             Prediction History
           </h2>
-          <p className="text-lg text-slate-600 max-w-2xl">
+          <p className="text-lg text-green-400 max-w-2xl">
             {matches.length.toLocaleString()} predictions published. Search,
             filter by result or league, and see every detail.
           </p>
@@ -288,20 +290,20 @@ export default function PastPredictions() {
           <>
             {/* Stats row - Top */}
             <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-8">
-              <div className="bg-white border border-slate-200 rounded-xl p-5">
+              <div className="bg-blue-600 border border-blue-500 rounded-xl p-5" style={{ boxShadow: "1px 1px 3px 0 rgba(250, 8, 151, 1)", textShadow: "1px 1px 3px rgba(78, 8, 148, 1)", color: "rgba(241, 241, 233, 0.97)" }}>
                 <div className="flex items-center gap-2 mb-2">
-                  <Target className="w-4 h-4 text-slate-400" />
-                  <span className="text-xs font-medium text-slate-500 uppercase tracking-wide">
+                  <Target className="w-4 h-4 text-white" />
+                  <span className="text-xs font-medium text-white uppercase tracking-wide">
                     Total
                   </span>
                 </div>
-                <div className="text-3xl font-bold text-slate-900">
+                <div className="text-3xl font-bold text-white">
                   {matches.length.toLocaleString()}
                 </div>
-                <p className="text-xs text-slate-400 mt-1">All predictions</p>
+                <p className="text-xs text-white mt-1">All predictions</p>
               </div>
 
-              <div className="bg-green-50 border border-green-200 rounded-xl p-5">
+              <div className="bg-green-50 border border-green-200 rounded-xl p-5" style={{ boxShadow: "1px 1px 3px 0 rgba(12, 242, 89, 1)" }}>
                 <div className="flex items-center gap-2 mb-2">
                   <CheckCircle2 className="w-4 h-4 text-green-600" />
                   <span className="text-xs font-medium text-green-600 uppercase tracking-wide">
@@ -314,7 +316,7 @@ export default function PastPredictions() {
                 </p>
               </div>
 
-              <div className="bg-red-50 border border-red-200 rounded-xl p-5">
+              <div className="bg-red-50 border border-red-200 rounded-xl p-5" style={{ boxShadow: "1px 1px 3px 0 rgba(240, 9, 69, 1)", opacity: 1 }}>
                 <div className="flex items-center gap-2 mb-2">
                   <XCircle className="w-4 h-4 text-red-500" />
                   <span className="text-xs font-medium text-red-500 uppercase tracking-wide">
@@ -327,6 +329,7 @@ export default function PastPredictions() {
 
               <div
                 className={`${totalProfit >= 0 ? "bg-emerald-50 border-emerald-200" : "bg-red-50 border-red-200"} border rounded-xl p-5`}
+                style={{ boxShadow: "1px 1px 3px 0 rgba(16, 232, 34, 1)" }}
               >
                 <div className="flex items-center gap-2 mb-2">
                   <DollarSign
@@ -354,7 +357,7 @@ export default function PastPredictions() {
 
             {/* Stats row - Bottom */}
             <div className="grid grid-cols-2 md:grid-cols-3 gap-4 mb-8">
-              <div className={`${parseFloat(roi) >= 0 ? "bg-blue-50 border-blue-200" : "bg-red-50 border-red-200"} border rounded-xl p-5`}>
+              <div className={`${parseFloat(roi) >= 0 ? "bg-blue-50 border-blue-200" : "bg-red-50 border-red-200"} border rounded-xl p-5`} style={{ boxShadow: "1px 1px 3px 0 rgba(255, 255, 255, 0.98)" }}>
                 <div className="flex items-center gap-2 mb-2">
                   <TrendingUp className={`w-4 h-4 ${parseFloat(roi) >= 0 ? "text-blue-600" : "text-red-500"}`} />
                   <span className={`text-xs font-medium uppercase tracking-wide ${parseFloat(roi) >= 0 ? "text-blue-600" : "text-red-500"}`}>
@@ -370,7 +373,7 @@ export default function PastPredictions() {
                 </p>
               </div>
 
-              <div className={`${currentStreak.type === "won" ? "bg-green-50 border-green-200" : "bg-red-50 border-red-200"} border rounded-xl p-5`}>
+              <div className={`${currentStreak.type === "won" ? "bg-green-50 border-green-200" : "bg-red-50 border-red-200"} border rounded-xl p-5`} style={{ boxShadow: "1px 1px 3px 0 rgba(20, 244, 6, 1)" }}>
                 <div className="flex items-center gap-2 mb-2">
                   <TrendingUp className={`w-4 h-4 ${currentStreak.type === "won" ? "text-green-600" : "text-red-500"}`} />
                   <span className={`text-xs font-medium uppercase tracking-wide ${currentStreak.type === "won" ? "text-green-600" : "text-red-500"}`}>
@@ -385,7 +388,7 @@ export default function PastPredictions() {
                 </p>
               </div>
 
-              <div className="bg-purple-50 border border-purple-200 rounded-xl p-5">
+              <div className="bg-purple-50 border border-purple-200 rounded-xl p-5" style={{ boxShadow: "1px 1px 3px 0 rgba(131, 7, 242, 1)" }}>
                 <div className="flex items-center gap-2 mb-2">
                   <Trophy className="w-4 h-4 text-purple-600" />
                   <span className="text-xs font-medium text-purple-600 uppercase tracking-wide">
@@ -402,7 +405,7 @@ export default function PastPredictions() {
             </div>
 
             {/* Filters bar */}
-            <div className="bg-white border border-slate-200 rounded-xl p-4 mb-6 space-y-3">
+            <div className="bg-white border border-slate-200 rounded-xl p-4 mb-6 space-y-3" style={{ boxShadow: "1px 1px 3px 0 rgba(255, 13, 13, 1)" }}>
               {/* Search */}
               <div className="relative">
                 <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />

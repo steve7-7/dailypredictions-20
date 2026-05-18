@@ -54,11 +54,11 @@ function getPredictionLabel(prediction: string): string {
 
 export default function Index() {
   useSEO({
-    title: "Today's Football Predictions - ScorePredicted | Daily Expert Tips",
+    title: "Free Daily Predictions & Today's Sure Bets - ScorePredicted | Live Matches",
     description:
-      "Get today's expert football predictions with live odds across multiple markets and competitions around the world.",
+      "Get free daily sports predictions and today's sure bets with live odds. View today's fixtures and live matches across multiple markets and competitions worldwide.",
     keywords:
-      "today football predictions, daily tips, football odds, expert predictions, sports betting tips today",
+      "free bets, today's predictions, free predictions, todays sure bets, todays fixtures, live matches, today football predictions, daily tips, football odds, expert predictions, sports betting tips today",
     canonicalUrl: "https://dailyfreepredictions.hyper.co.ke/",
   });
 

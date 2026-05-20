@@ -109,7 +109,7 @@ export default function Index() {
               <img
                 src="/sports hub.png"
                 alt="ScorePredicted Logo"
-                className="w-10 h-10 object-contain flex-shrink-0"
+                className="w-12 h-12 object-contain flex-shrink-0"
               />
               <div className="hidden sm:block">
                 <h1 className="text-lg font-bold text-white leading-tight">

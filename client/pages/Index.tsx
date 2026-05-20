@@ -8,6 +8,7 @@ import {
 } from "lucide-react";
 import { Link } from "react-router-dom";
 import { useSEO } from "@/hooks/useSEO";
+import { Hero3DSlider } from "@/components/Hero3DSlider";
 
 interface Prediction {
   id: number;
@@ -158,6 +159,33 @@ export default function Index() {
 
       {/* Main Content */}
       <main className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        {/* 3D Hero Slider */}
+        <Hero3DSlider
+          slides={[
+            {
+              id: 1,
+              image:
+                "https://images.unsplash.com/photo-1461896836934-ffe607ba8211?w=1200&h=500&fit=crop",
+              title: "Today's Predictions",
+              description: "Expert analysis for today's matches with comprehensive odds",
+            },
+            {
+              id: 2,
+              image:
+                "https://images.unsplash.com/photo-1552664730-d307ca884978?w=1200&h=500&fit=crop",
+              title: "Live Match Data",
+              description: "Real-time updates and instant prediction changes",
+            },
+            {
+              id: 3,
+              image:
+                "https://images.unsplash.com/photo-1504384308090-c894fdcc538d?w=1200&h=500&fit=crop",
+              title: "Multiple Markets",
+              description: "Odds and predictions across different betting markets",
+            },
+          ]}
+        />
+
         {/* Hero Section */}
         <div className="mb-12" style={{ fontSize: "16px", lineHeight: "25px" }}>
           <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-primary/10 border border-primary/20 mb-4">

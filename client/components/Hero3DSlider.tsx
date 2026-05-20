@@ -1,14 +1,18 @@
 import { useState, useEffect } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 
-interface Slide {
+export interface Slide {
   id: number;
   image: string;
   title: string;
   description: string;
 }
 
-const slides: Slide[] = [
+interface Hero3DSliderProps {
+  slides?: Slide[];
+}
+
+const defaultSlides: Slide[] = [
   {
     id: 1,
     image:
@@ -39,7 +43,7 @@ const slides: Slide[] = [
   },
 ];
 
-export const Hero3DSlider = () => {
+export const Hero3DSlider = ({ slides = defaultSlides }: Hero3DSliderProps) => {
   const [currentSlide, setCurrentSlide] = useState(0);
   const [autoPlay, setAutoPlay] = useState(true);
 

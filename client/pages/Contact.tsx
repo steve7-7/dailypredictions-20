@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Hero3DSlider } from "@/components/Hero3DSlider";
 
 export default function Contact() {
   const [formData, setFormData] = useState({
@@ -25,6 +26,35 @@ export default function Contact() {
 
   return (
     <div className="min-h-screen bg-background text-foreground">
+      {/* 3D Hero Slider */}
+      <div className="max-w-2xl mx-auto px-4 py-8">
+        <Hero3DSlider
+          slides={[
+            {
+              id: 1,
+              image:
+                "https://images.unsplash.com/photo-1552664730-d307ca884978?w=1200&h=500&fit=crop",
+              title: "Contact Us",
+              description: "Get in touch with our support team",
+            },
+            {
+              id: 2,
+              image:
+                "https://images.unsplash.com/photo-1517457373614-b7152f800fd1?w=1200&h=500&fit=crop",
+              title: "We're Here to Help",
+              description: "Quick response to your questions and feedback",
+            },
+            {
+              id: 3,
+              image:
+                "https://images.unsplash.com/photo-1516321318423-f06c6aff5ca3?w=1200&h=500&fit=crop",
+              title: "Feedback Welcome",
+              description: "Help us improve your experience",
+            },
+          ]}
+        />
+      </div>
+
       <div className="max-w-2xl mx-auto px-4 py-16">
         <h1 className="text-4xl font-bold mb-8">Contact Us</h1>
 

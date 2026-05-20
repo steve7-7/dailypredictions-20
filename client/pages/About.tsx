@@ -1,6 +1,37 @@
+import { Hero3DSlider } from "@/components/Hero3DSlider";
+
 export default function About() {
   return (
     <div className="min-h-screen bg-background text-foreground">
+      {/* 3D Hero Slider */}
+      <div className="max-w-4xl mx-auto px-4 py-8">
+        <Hero3DSlider
+          slides={[
+            {
+              id: 1,
+              image:
+                "https://images.unsplash.com/photo-1552664730-d307ca884978?w=1200&h=500&fit=crop",
+              title: "About ScorePredicted",
+              description: "Learn about our mission and team",
+            },
+            {
+              id: 2,
+              image:
+                "https://images.unsplash.com/photo-1461896836934-ffe607ba8211?w=1200&h=500&fit=crop",
+              title: "Data-Driven Insights",
+              description: "Powered by advanced analysis and machine learning",
+            },
+            {
+              id: 3,
+              image:
+                "https://images.unsplash.com/photo-1504384308090-c894fdcc538d?w=1200&h=500&fit=crop",
+              title: "Trusted Platform",
+              description: "Join thousands of users worldwide",
+            },
+          ]}
+        />
+      </div>
+
       <div className="max-w-4xl mx-auto px-4 py-16">
         <h1 className="text-4xl font-bold mb-8">About Daily Predictions</h1>
         

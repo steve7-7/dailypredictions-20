@@ -16,6 +16,7 @@ import {
 } from "lucide-react";
 import { Link } from "react-router-dom";
 import { useSEO } from "@/hooks/useSEO";
+import { Hero3DSlider } from "@/components/Hero3DSlider";
 
 interface HistoryMatch {
   match_dat: string;
@@ -203,6 +204,33 @@ export default function PreviousResults() {
       </header>
 
       <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        {/* 3D Hero Slider */}
+        <Hero3DSlider
+          slides={[
+            {
+              id: 1,
+              image:
+                "https://images.unsplash.com/photo-1552664730-d307ca884978?w=1200&h=500&fit=crop",
+              title: "Previous Results",
+              description: "100% transparent prediction history and outcomes",
+            },
+            {
+              id: 2,
+              image:
+                "https://images.unsplash.com/photo-1461896836934-ffe607ba8211?w=1200&h=500&fit=crop",
+              title: "Detailed Records",
+              description: "Match details, odds, results and profit/loss data",
+            },
+            {
+              id: 3,
+              image:
+                "https://images.unsplash.com/photo-1505521585163-ce8079a90121?w=1200&h=500&fit=crop",
+              title: "Full Transparency",
+              description: "Every prediction we've ever published",
+            },
+          ]}
+        />
+
         {/* Hero */}
         <div className="mb-10">
           <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-green-400/10 border border-green-400/20 mb-4">

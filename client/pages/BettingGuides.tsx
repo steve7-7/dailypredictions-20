@@ -1,6 +1,37 @@
+import { Hero3DSlider } from "@/components/Hero3DSlider";
+
 export default function BettingGuides() {
   return (
     <div className="min-h-screen bg-background text-foreground">
+      {/* 3D Hero Slider */}
+      <div className="max-w-4xl mx-auto px-4 py-8">
+        <Hero3DSlider
+          slides={[
+            {
+              id: 1,
+              image:
+                "https://images.unsplash.com/photo-1573865526894-10342240b00f?w=1200&h=500&fit=crop",
+              title: "Betting Guides",
+              description: "Master the fundamentals of sports betting",
+            },
+            {
+              id: 2,
+              image:
+                "https://images.unsplash.com/photo-1517457373614-b7152f800fd1?w=1200&h=500&fit=crop",
+              title: "Risk Management",
+              description: "Learn how to manage your betting bankroll wisely",
+            },
+            {
+              id: 3,
+              image:
+                "https://images.unsplash.com/photo-1516321318423-f06c6aff5ca3?w=1200&h=500&fit=crop",
+              title: "Winning Strategies",
+              description: "Discover proven strategies for consistent returns",
+            },
+          ]}
+        />
+      </div>
+
       <div className="max-w-4xl mx-auto px-4 py-16">
         <h1 className="text-4xl font-bold mb-4">Betting Guides</h1>
         <p className="text-muted-foreground mb-12">Learn the fundamentals of sports betting and improve your prediction skills.</p>

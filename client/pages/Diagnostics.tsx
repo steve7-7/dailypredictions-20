@@ -2,6 +2,7 @@ import { useState, useEffect } from "react";
 import { Link } from "react-router-dom";
 import { useSEO } from "@/hooks/useSEO";
 import { AlertCircle, CheckCircle, TrendingUp } from "lucide-react";
+import { Hero3DSlider } from "@/components/Hero3DSlider";
 
 interface DiagnosticResult {
   name: string;
@@ -145,6 +146,33 @@ export default function Diagnostics() {
       </header>
 
       <main className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        {/* 3D Hero Slider */}
+        <Hero3DSlider
+          slides={[
+            {
+              id: 1,
+              image:
+                "https://images.unsplash.com/photo-1552664730-d307ca884978?w=1200&h=500&fit=crop",
+              title: "System Diagnostics",
+              description: "Check backend connectivity and API configuration",
+            },
+            {
+              id: 2,
+              image:
+                "https://images.unsplash.com/photo-1517457373614-b7152f800fd1?w=1200&h=500&fit=crop",
+              title: "Health Checks",
+              description: "Monitor system status and performance",
+            },
+            {
+              id: 3,
+              image:
+                "https://images.unsplash.com/photo-1461896836934-ffe607ba8211?w=1200&h=500&fit=crop",
+              title: "API Status",
+              description: "Real-time endpoint and service checks",
+            },
+          ]}
+        />
+
         <div className="mb-8">
           <h2 className="text-3xl font-bold text-white mb-2">System Diagnostics</h2>
           <p className="text-slate-300">Check backend connectivity and API configuration</p>

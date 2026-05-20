@@ -1,6 +1,37 @@
+import { Hero3DSlider } from "@/components/Hero3DSlider";
+
 export default function Privacy() {
   return (
     <div className="min-h-screen bg-background text-foreground">
+      {/* 3D Hero Slider */}
+      <div className="max-w-4xl mx-auto px-4 py-8">
+        <Hero3DSlider
+          slides={[
+            {
+              id: 1,
+              image:
+                "https://images.unsplash.com/photo-1552664730-d307ca884978?w=1200&h=500&fit=crop",
+              title: "Privacy Policy",
+              description: "Your data protection is our priority",
+            },
+            {
+              id: 2,
+              image:
+                "https://images.unsplash.com/photo-1504384308090-c894fdcc538d?w=1200&h=500&fit=crop",
+              title: "Secure Platform",
+              description: "Industry-standard encryption and protection",
+            },
+            {
+              id: 3,
+              image:
+                "https://images.unsplash.com/photo-1569163139394-de4798aa62b3?w=1200&h=500&fit=crop",
+              title: "Transparent Practices",
+              description: "Clear and honest data policies",
+            },
+          ]}
+        />
+      </div>
+
       <div className="max-w-4xl mx-auto px-4 py-16">
         <h1 className="text-4xl font-bold mb-8">Privacy Policy</h1>
         <p className="text-muted-foreground mb-8">Last updated: {new Date().toLocaleDateString()}</p>

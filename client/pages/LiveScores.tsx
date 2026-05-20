@@ -11,6 +11,7 @@ import {
 import { Link } from "react-router-dom";
 import { useSEO } from "@/hooks/useSEO";
 import { LiveScoreWidget } from "@/components/LiveScoreWidget";
+import { Hero3DSlider } from "@/components/Hero3DSlider";
 
 interface Team {
   id?: number;
@@ -184,6 +185,33 @@ export default function LiveScores() {
       </header>
 
       <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        {/* 3D Hero Slider */}
+        <Hero3DSlider
+          slides={[
+            {
+              id: 1,
+              image:
+                "https://images.unsplash.com/photo-1461896836934-ffe607ba8211?w=1200&h=500&fit=crop",
+              title: "Live Scores",
+              description: "Real-time football scores from around the world",
+            },
+            {
+              id: 2,
+              image:
+                "https://images.unsplash.com/photo-1552664730-d307ca884978?w=1200&h=500&fit=crop",
+              title: "Instant Updates",
+              description: "Scores update every 30 seconds during matches",
+            },
+            {
+              id: 3,
+              image:
+                "https://images.unsplash.com/photo-1505521585163-ce8079a90121?w=1200&h=500&fit=crop",
+              title: "Global Coverage",
+              description: "All major leagues and international competitions",
+            },
+          ]}
+        />
+
         {/* Hero */}
         <div className="mb-10">
           <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-green-400/10 border border-green-400/20 mb-4">

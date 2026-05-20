@@ -2,6 +2,7 @@ import { useState, useEffect } from "react";
 import { TrendingUp, AlertCircle, Loader, Zap, RefreshCw, Clock } from "lucide-react";
 import { Link } from "react-router-dom";
 import { useSEO } from "@/hooks/useSEO";
+import { Hero3DSlider } from "@/components/Hero3DSlider";
 
 interface Accumulator {
   id?: string | number;
@@ -164,6 +165,33 @@ export default function Accumulators() {
 
       {/* Main Content */}
       <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        {/* 3D Hero Slider */}
+        <Hero3DSlider
+          slides={[
+            {
+              id: 1,
+              image:
+                "https://images.unsplash.com/photo-1552664730-d307ca884978?w=1200&h=500&fit=crop",
+              title: "Accumulator Bets",
+              description: "High-potential multi-leg combinations for maximum returns",
+            },
+            {
+              id: 2,
+              image:
+                "https://images.unsplash.com/photo-1517457373614-b7152f800fd1?w=1200&h=500&fit=crop",
+              title: "Multiple Selections",
+              description: "Combine multiple predictions into one acca",
+            },
+            {
+              id: 3,
+              image:
+                "https://images.unsplash.com/photo-1461896836934-ffe607ba8211?w=1200&h=500&fit=crop",
+              title: "Big Wins",
+              description: "Boost your winnings with accumulator bets",
+            },
+          ]}
+        />
+
         {/* Hero Section */}
         <div className="mb-12">
           <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-purple-400/10 border border-purple-400/20 mb-4">

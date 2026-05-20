@@ -2,6 +2,7 @@ import { useState, useEffect } from "react";
 import { TrendingUp, AlertCircle, Loader, BarChart3, ArrowUp, ArrowDown, ArrowUpDown } from "lucide-react";
 import { Link } from "react-router-dom";
 import { useSEO } from "@/hooks/useSEO";
+import { Hero3DSlider } from "@/components/Hero3DSlider";
 
 interface PerformanceStat {
   tipster_id: string;
@@ -177,6 +178,9 @@ export default function Stats() {
 
       {/* Main Content */}
       <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        {/* 3D Hero Slider */}
+        <Hero3DSlider />
+
         {/* Hero Section */}
         <div className="mb-12">
           <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-blue-400/10 border border-blue-400/20 mb-4">

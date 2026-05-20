@@ -1,6 +1,5 @@
 import { useState, useEffect } from "react";
 import {
-  TrendingUp,
   Calendar,
   AlertCircle,
   Loader,
@@ -107,9 +106,11 @@ export default function Index() {
               to="/"
               className="flex items-center gap-3 hover:opacity-80 transition-opacity"
             >
-              <div className="w-10 h-10 rounded-lg bg-gradient-to-br from-blue-400 to-blue-600 flex items-center justify-center flex-shrink-0">
-                <TrendingUp className="w-6 h-6 text-slate-900" />
-              </div>
+              <img
+                src="/sports hub.png"
+                alt="ScorePredicted Logo"
+                className="w-10 h-10 object-contain flex-shrink-0"
+              />
               <div className="hidden sm:block">
                 <h1 className="text-lg font-bold text-white leading-tight">
                   ScorePredicted

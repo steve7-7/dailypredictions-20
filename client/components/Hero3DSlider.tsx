@@ -64,7 +64,7 @@ export const Hero3DSlider = () => {
   };
 
   return (
-    <div className="relative w-full h-96 md:h-[500px] mb-16 rounded-xl overflow-hidden group">
+    <div className="relative w-full h-64 md:h-80 mb-12 rounded-xl overflow-hidden group">
       {/* Slides Container */}
       <div className="relative w-full h-full">
         {slides.map((slide, index) => {

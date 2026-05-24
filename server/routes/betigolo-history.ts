@@ -2,9 +2,15 @@ import { RequestHandler } from "express";
 
 export const handleBetigoloHistory: RequestHandler = async (req, res) => {
   const url = "https://betigolo-tips.p.rapidapi.com/premium/history";
-  const apiKey =
-    process.env.RAPIDAPI_KEY ||
-    "51b6753525msh4825bb309875645p1a0c72jsnea34d242fa68";
+  const apiKey = process.env.RAPIDAPI_KEY;
+
+  if (!apiKey) {
+    console.error("RAPIDAPI_KEY environment variable is not set");
+    return res.status(500).json({
+      error: "API key not configured",
+      details: "RAPIDAPI_KEY environment variable is missing"
+    });
+  }
 
   const options = {
     method: "GET" as const,

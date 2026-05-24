@@ -1,7 +1,16 @@
 import { RequestHandler } from "express";
 
 export const handleLiveMatches: RequestHandler = async (req, res) => {
-  const apiKey = process.env.ALLSPORTS_API_KEY || "b9c6883414msh11dde2eba098703p1a13fdjsne11249e78db1";
+  const apiKey = process.env.ALLSPORTS_API_KEY;
+
+  if (!apiKey) {
+    console.error("ALLSPORTS_API_KEY environment variable is not set");
+    return res.status(500).json({
+      error: "API key not configured",
+      details: "ALLSPORTS_API_KEY environment variable is missing"
+    });
+  }
+
   const apiHost = "allsportsapi2.p.rapidapi.com";
 
   const url = "https://allsportsapi2.p.rapidapi.com/api/matches/live";

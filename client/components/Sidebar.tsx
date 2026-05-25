@@ -12,6 +12,7 @@ export function Sidebar() {
     { href: "/past-predictions", label: "📊 History", icon: "📊" },
     { href: "/live", label: "⚡ Live Matches", icon: "⚡" },
     { href: "/accumulators", label: "🏆 Accumulators", icon: "🏆" },
+    { href: "/news", label: "📰 News", icon: "📰" },
     { href: "/betting-guides", label: "📚 Guides", icon: "📚" },
   ];
 

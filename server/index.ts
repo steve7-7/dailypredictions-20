@@ -14,6 +14,7 @@ import { handleLiveMatches } from "./routes/live-matches";
 import { handleTeamMedia } from "./routes/team-media";
 import { handlePages } from "./routes/pages";
 import { handleGetFlag } from "./routes/flags";
+import { handleGetNews } from "./routes/news";
 
 export function createServer() {
   const app = express();
@@ -48,6 +49,7 @@ export function createServer() {
   app.get("/api/live-matches", handleLiveMatches);
   app.get("/api/team/:teamId/media", handleTeamMedia);
   app.get("/api/flag", handleGetFlag);
+  app.get("/api/news", handleGetNews);
 
   return app;
 }

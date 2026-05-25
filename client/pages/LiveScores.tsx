@@ -142,13 +142,7 @@ export default function LiveScores() {
               </div>
             </Link>
 
-            <nav className="flex items-center gap-1 sm:gap-4 flex-1 justify-center">
-              <Link
-                to="/"
-                className="px-3 py-2 text-sm font-medium text-slate-300 hover:text-green-400 hover:bg-slate-800/50 rounded-lg transition-colors"
-              >
-                Results
-              </Link>
+            <nav className="flex items-center gap-1 sm:gap-6 flex-1 justify-center">
               <Link
                 to="/"
                 className="px-3 py-2 text-sm font-medium text-slate-300 hover:text-green-400 hover:bg-slate-800/50 rounded-lg transition-colors"

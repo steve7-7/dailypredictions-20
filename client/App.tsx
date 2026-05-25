@@ -8,6 +8,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter, Routes, Route } from "react-router-dom";
 import { ScrollUpButton } from "@/components/ScrollUpButton";
 import { StickyAd } from "@/components/StickyAd";
+import { BonusModal } from "@/components/BonusModal";
 import { useScrollToTop } from "@/hooks/useScrollToTop";
 import { useGoogleTagManager } from "@/hooks/useGoogleTagManager";
 import { Layout } from "@/components/Layout";
@@ -61,6 +62,7 @@ const App = () => (
         <AppContent />
         <ScrollUpButton />
         <StickyAd />
+        <BonusModal />
       </BrowserRouter>
     </TooltipProvider>
   </QueryClientProvider>

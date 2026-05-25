@@ -25,6 +25,10 @@ export function BonusModal() {
     setIsOpen(false);
   };
 
+  const handleClaimBonus = () => {
+    window.location.href = "/register";
+  };
+
   if (!isOpen) return null;
 
   return (
@@ -86,7 +90,10 @@ export function BonusModal() {
 
             {/* CTA Buttons */}
             <div className="space-y-3">
-              <button className="w-full bg-[#39ff14] hover:bg-[#39ff14]/90 text-black font-bold py-3 rounded-xl transition-all duration-300 transform hover:scale-105">
+              <button
+                onClick={handleClaimBonus}
+                className="w-full bg-[#39ff14] hover:bg-[#39ff14]/90 text-black font-bold py-3 rounded-xl transition-all duration-300 transform hover:scale-105"
+              >
                 Claim Your Bonus
               </button>
               <button

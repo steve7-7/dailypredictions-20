@@ -98,65 +98,7 @@ export default function Index() {
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-b from-slate-950 via-slate-900 to-slate-950">
-      {/* Header */}
-      <header className="sticky top-0 z-40 border-b border-slate-800 bg-slate-900/80 backdrop-blur-sm shadow-none">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3">
-          <div className="flex items-center justify-between h-14">
-            <Link
-              to="/"
-              className="flex items-center gap-3 hover:opacity-80 transition-opacity"
-            >
-              <img
-                src="/sports hub.png"
-                alt="ScorePredicted Logo"
-                className="w-12 h-12 object-contain flex-shrink-0"
-              />
-              <div className="hidden sm:block">
-                <h1 className="text-lg font-bold text-white leading-tight">
-                  ScorePredicted
-                </h1>
-                <p className="text-xs text-slate-400">Predictions</p>
-              </div>
-            </Link>
-
-            <nav className="flex items-center gap-2 sm:gap-6 flex-1 justify-center">
-              <Link
-                to="/"
-                className="px-3 py-2 sm:px-4 sm:py-2 text-xs sm:text-sm font-semibold text-blue-400 bg-blue-400/10 hover:bg-blue-400/20 rounded-lg transition-colors whitespace-nowrap"
-              >
-                <span className="hidden sm:inline">Today's Predictions</span>
-                <span className="sm:hidden">Today</span>
-              </Link>
-              <Link
-                to="/stats"
-                className="px-3 py-2 text-sm font-medium text-slate-300 hover:text-blue-400 hover:bg-slate-800/50 rounded-lg transition-colors"
-              >
-                Stats
-              </Link>
-              <Link
-                to="/past-predictions"
-                className="px-3 py-2 text-sm font-medium text-slate-300 hover:text-blue-400 hover:bg-slate-800/50 rounded-lg transition-colors"
-              >
-                History
-              </Link>
-            </nav>
-
-            <div className="text-right flex-shrink-0">
-              <p className="text-sm font-semibold text-slate-300 hidden sm:block">
-                {new Date().toLocaleDateString([], {
-                  month: "short",
-                  day: "numeric",
-                })}
-              </p>
-              <p className="text-xs text-slate-500">
-                {predictions.length} match{predictions.length !== 1 ? "es" : ""}
-              </p>
-            </div>
-          </div>
-        </div>
-      </header>
-
+    <div>
       {/* Main Content */}
       <main className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
         {/* 3D Hero Slider */}

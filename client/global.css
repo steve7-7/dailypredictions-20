@@ -107,6 +107,7 @@
     scroll-behavior: smooth;
     /* Minimum 16px font size for mobile */
     font-size: 16px;
+    background-color: #070b14;
   }
 
   @media (min-width: 768px) {
@@ -167,5 +168,50 @@
     overflow-x: auto;
     white-space: pre;
     font-size: clamp(14px, 2vw, 16px);
+  }
+}
+
+@layer components {
+  .glass {
+    background: rgba(10, 15, 25, 0.85);
+    backdrop-filter: blur(14px);
+  }
+
+  .neon-border {
+    border: 1px solid rgba(0, 255, 100, 0.2);
+    box-shadow: 0 0 10px rgba(0, 255, 100, 0.1), inset 0 0 10px rgba(0, 255, 100, 0.05);
+  }
+
+  .neon-green {
+    color: #39ff14;
+  }
+
+  .card-glow {
+    box-shadow: 0 0 20px rgba(0, 255, 120, 0.06), inset 0 0 20px rgba(255, 255, 255, 0.02);
+  }
+
+  .match-card {
+    @apply transition-all duration-300;
+  }
+
+  .match-card:hover {
+    transform: translateY(-5px);
+    box-shadow: 0 0 25px rgba(0, 255, 100, 0.15);
+  }
+
+  .active-tab {
+    background: rgba(0, 255, 100, 0.12);
+    border: 1px solid rgba(0, 255, 100, 0.5);
+    color: #39ff14;
+    box-shadow: 0 0 12px rgba(0, 255, 100, 0.2);
+  }
+
+  .sidebar-link {
+    @apply transition-all duration-300;
+  }
+
+  .sidebar-link:hover {
+    background: rgba(0, 255, 100, 0.08);
+    color: #39ff14;
   }
 }

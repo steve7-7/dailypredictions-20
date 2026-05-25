@@ -29,6 +29,7 @@ export default {
         },
         indigo: "hsl(var(--indigo))",
         "hot-pink": "hsl(var(--hot-pink))",
+        "neon-green": "#39ff14",
         destructive: {
           DEFAULT: "hsl(var(--destructive))",
           foreground: "hsl(var(--destructive-foreground))",

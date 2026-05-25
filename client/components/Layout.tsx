@@ -1,0 +1,17 @@
+import { ReactNode } from "react";
+import { Sidebar } from "./Sidebar";
+
+interface LayoutProps {
+  children: ReactNode;
+}
+
+export function Layout({ children }: LayoutProps) {
+  return (
+    <div className="min-h-screen bg-gradient-to-br from-[#0a0f19] via-[#0f1520] to-[#070b14]">
+      <Sidebar />
+      <main className="ml-[270px] p-6">
+        {children}
+      </main>
+    </div>
+  );
+}

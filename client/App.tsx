@@ -10,6 +10,7 @@ import { ScrollUpButton } from "@/components/ScrollUpButton";
 import { StickyAd } from "@/components/StickyAd";
 import { useScrollToTop } from "@/hooks/useScrollToTop";
 import { useGoogleTagManager } from "@/hooks/useGoogleTagManager";
+import { Layout } from "@/components/Layout";
 import PreviousResults from "./pages/PreviousResults";
 import Index from "./pages/Index";
 import Stats from "./pages/Stats";
@@ -31,21 +32,23 @@ const AppContent = () => {
   useGoogleTagManager("GTM-NH77PDSF");
 
   return (
-    <Routes>
-      <Route path="/" element={<Index />} />
-      <Route path="/previous-results" element={<PreviousResults />} />
-      <Route path="/stats" element={<Stats />} />
-      <Route path="/past-predictions" element={<PastPredictions />} />
-      <Route path="/live" element={<LiveScores />} />
-      <Route path="/diagnostics" element={<Diagnostics />} />
-      <Route path="/about" element={<About />} />
-      <Route path="/contact" element={<Contact />} />
-      <Route path="/privacy" element={<Privacy />} />
-      <Route path="/terms" element={<Terms />} />
-      <Route path="/betting-guides" element={<BettingGuides />} />
-      {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
-      <Route path="*" element={<NotFound />} />
-    </Routes>
+    <Layout>
+      <Routes>
+        <Route path="/" element={<Index />} />
+        <Route path="/previous-results" element={<PreviousResults />} />
+        <Route path="/stats" element={<Stats />} />
+        <Route path="/past-predictions" element={<PastPredictions />} />
+        <Route path="/live" element={<LiveScores />} />
+        <Route path="/diagnostics" element={<Diagnostics />} />
+        <Route path="/about" element={<About />} />
+        <Route path="/contact" element={<Contact />} />
+        <Route path="/privacy" element={<Privacy />} />
+        <Route path="/terms" element={<Terms />} />
+        <Route path="/betting-guides" element={<BettingGuides />} />
+        {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
+        <Route path="*" element={<NotFound />} />
+      </Routes>
+    </Layout>
   );
 };
 

@@ -13,6 +13,7 @@ import {
 import { handleLiveMatches } from "./routes/live-matches";
 import { handleTeamMedia } from "./routes/team-media";
 import { handlePages } from "./routes/pages";
+import { handleGetFlag } from "./routes/flags";
 
 export function createServer() {
   const app = express();
@@ -46,6 +47,7 @@ export function createServer() {
   app.post("/api/cache/clear", handleClearBetminerCache);
   app.get("/api/live-matches", handleLiveMatches);
   app.get("/api/team/:teamId/media", handleTeamMedia);
+  app.get("/api/flag", handleGetFlag);
 
   return app;
 }

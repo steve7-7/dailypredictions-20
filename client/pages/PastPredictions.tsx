@@ -78,6 +78,7 @@ export default function PastPredictions() {
   const [filter, setFilter] = useState<FilterStatus>("all");
   const [search, setSearch] = useState("");
   const [leagueFilter, setLeagueFilter] = useState("all");
+  const [countryFilter, setCountryFilter] = useState("all");
   const [expanded, setExpanded] = useState<number | null>(null);
   const [page, setPage] = useState(1);
 
@@ -108,10 +109,15 @@ export default function PastPredictions() {
   useEffect(() => {
     setPage(1);
     setExpanded(null);
-  }, [filter, search, leagueFilter]);
+  }, [filter, search, leagueFilter, countryFilter]);
 
   const leagues = useMemo(() => {
     const set = new Set(matches.map((m) => m.league));
+    return ["all", ...Array.from(set).sort()];
+  }, [matches]);
+
+  const countries = useMemo(() => {
+    const set = new Set(matches.map((m) => m.country));
     return ["all", ...Array.from(set).sort()];
   }, [matches]);
 
@@ -122,6 +128,7 @@ export default function PastPredictions() {
       if (filter === "won" && !isWon) return false;
       if (filter === "lost" && isWon) return false;
       if (leagueFilter !== "all" && m.league !== leagueFilter) return false;
+      if (countryFilter !== "all" && m.country !== countryFilter) return false;
       if (search.trim()) {
         const q = search.toLowerCase();
         return (
@@ -134,7 +141,7 @@ export default function PastPredictions() {
       }
       return true;
     });
-  }, [matches, filter, leagueFilter, search]);
+  }, [matches, filter, leagueFilter, countryFilter, search]);
 
   const paginated = filtered.slice(0, page * PAGE_SIZE);
   const hasMore = paginated.length < filtered.length;
@@ -403,11 +410,25 @@ export default function PastPredictions() {
                   </button>
                 ))}
 
+                {/* Country dropdown */}
+                <select
+                  value={countryFilter}
+                  onChange={(e) => setCountryFilter(e.target.value)}
+                  className="px-3 py-1.5 border border-slate-200 rounded-lg text-sm text-slate-700 focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary max-w-[220px]"
+                >
+                  <option value="all">All Countries</option>
+                  {countries.slice(1).map((c) => (
+                    <option key={c} value={c}>
+                      {c}
+                    </option>
+                  ))}
+                </select>
+
                 {/* League dropdown */}
                 <select
                   value={leagueFilter}
                   onChange={(e) => setLeagueFilter(e.target.value)}
-                  className="ml-auto px-3 py-1.5 border border-slate-200 rounded-lg text-sm text-slate-700 focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary max-w-[220px]"
+                  className="px-3 py-1.5 border border-slate-200 rounded-lg text-sm text-slate-700 focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary max-w-[220px]"
                 >
                   <option value="all">All Leagues</option>
                   {leagues.slice(1).map((l) => (
@@ -418,7 +439,7 @@ export default function PastPredictions() {
                 </select>
               </div>
 
-              {(search || leagueFilter !== "all" || filter !== "all") && (
+              {(search || leagueFilter !== "all" || countryFilter !== "all" || filter !== "all") && (
                 <p className="text-xs text-slate-500">
                   Showing {filtered.length.toLocaleString()} of{" "}
                   {matches.length.toLocaleString()} predictions
@@ -426,6 +447,7 @@ export default function PastPredictions() {
                     onClick={() => {
                       setSearch("");
                       setLeagueFilter("all");
+                      setCountryFilter("all");
                       setFilter("all");
                     }}
                     className="ml-2 text-primary underline"

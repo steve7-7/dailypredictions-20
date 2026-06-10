@@ -98,9 +98,9 @@ export default function Index() {
   };
 
   return (
-    <div>
+    <div className="w-full">
       {/* Main Content */}
-      <main className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+      <main className="w-full">
         {/* 3D Hero Slider */}
         <Hero3DSlider
           slides={[
@@ -129,17 +129,17 @@ export default function Index() {
         />
 
         {/* Hero Section */}
-        <div className="mb-12" style={{ fontSize: "16px", lineHeight: "25px" }}>
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-primary/10 border border-primary/20 mb-4">
-            <Calendar className="w-4 h-4 text-primary" />
-            <span className="text-sm font-medium text-primary">
+        <div className="mb-12 mt-8">
+          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-blue-500/10 border border-blue-500/30 mb-4">
+            <Calendar className="w-4 h-4 text-blue-400" />
+            <span className="text-sm font-medium text-blue-400">
               Daily Predictions
             </span>
           </div>
-          <h2 className="text-4xl md:text-5xl font-bold text-white mb-3">
+          <h2 className="text-4xl md:text-5xl font-bold text-white mb-4">
             Today's Predictions
           </h2>
-          <p className="text-lg text-slate-400 max-w-2xl">
+          <p className="text-lg text-slate-300 max-w-3xl leading-relaxed">
             Expert predictions for today's matches with comprehensive odds
             across multiple markets.
           </p>
@@ -178,7 +178,7 @@ export default function Index() {
 
         {/* Predictions Grid */}
         {!loading && predictions.length > 0 && (
-          <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3 mb-8">
+          <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3 mb-12">
             {predictions.map((match) => (
               <div
                 key={match.id}

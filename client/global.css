@@ -172,6 +172,14 @@
 }
 
 @layer components {
+  .container-base {
+    @apply max-w-7xl mx-auto px-4 sm:px-6 lg:px-8;
+  }
+
+  .section-spacing {
+    @apply py-12 md:py-16;
+  }
+
   .glass {
     background: rgba(10, 15, 25, 0.85);
     backdrop-filter: blur(14px);

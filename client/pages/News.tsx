@@ -309,7 +309,7 @@ export default function News() {
               <ul className="space-y-2 text-sm text-slate-400">
                 <li>
                   <a
-                    href="#"
+                    href="/news"
                     className="hover:text-orange-400 transition-colors"
                   >
                     Twitter
@@ -317,7 +317,7 @@ export default function News() {
                 </li>
                 <li>
                   <a
-                    href="#"
+                    href="/contact"
                     className="hover:text-orange-400 transition-colors"
                   >
                     Discord

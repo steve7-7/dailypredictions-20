@@ -427,7 +427,7 @@ export default function Accumulators() {
               <ul className="space-y-2 text-sm text-slate-400">
                 <li>
                   <a
-                    href="#"
+                    href="/news"
                     className="hover:text-purple-400 transition-colors"
                   >
                     Twitter
@@ -435,7 +435,7 @@ export default function Accumulators() {
                 </li>
                 <li>
                   <a
-                    href="#"
+                    href="/contact"
                     className="hover:text-purple-400 transition-colors"
                   >
                     Discord

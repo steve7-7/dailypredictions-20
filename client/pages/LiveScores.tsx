@@ -474,7 +474,7 @@ export default function LiveScores() {
               <ul className="space-y-2 text-sm text-slate-400">
                 <li>
                   <a
-                    href="#"
+                    href="/news"
                     className="hover:text-green-400 transition-colors"
                   >
                     Twitter
@@ -482,7 +482,7 @@ export default function LiveScores() {
                 </li>
                 <li>
                   <a
-                    href="#"
+                    href="/contact"
                     className="hover:text-green-400 transition-colors"
                   >
                     Discord

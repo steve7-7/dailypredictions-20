@@ -767,12 +767,18 @@ export default function PastPredictions() {
               <h4 className="font-semibold text-slate-900 mb-4">Follow</h4>
               <ul className="space-y-2 text-sm text-slate-600">
                 <li>
-                  <a href="#" className="hover:text-primary transition-colors">
+                  <a
+                    href="/news"
+                    className="hover:text-primary transition-colors"
+                  >
                     Twitter
                   </a>
                 </li>
                 <li>
-                  <a href="#" className="hover:text-primary transition-colors">
+                  <a
+                    href="/contact"
+                    className="hover:text-primary transition-colors"
+                  >
                     Discord
                   </a>
                 </li>

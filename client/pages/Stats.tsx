@@ -834,12 +834,18 @@ export default function Stats() {
               <h4 className="font-semibold text-white mb-4">Follow</h4>
               <ul className="space-y-2 text-sm text-slate-400">
                 <li>
-                  <a href="#" className="hover:text-blue-400 transition-colors">
+                  <a
+                    href="/news"
+                    className="hover:text-blue-400 transition-colors"
+                  >
                     Twitter
                   </a>
                 </li>
                 <li>
-                  <a href="#" className="hover:text-blue-400 transition-colors">
+                  <a
+                    href="/contact"
+                    className="hover:text-blue-400 transition-colors"
+                  >
                     Discord
                   </a>
                 </li>

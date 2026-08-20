@@ -18,7 +18,6 @@ import {
 } from "lucide-react";
 import { Link } from "react-router-dom";
 import { useSEO } from "@/hooks/useSEO";
-import { Hero3DSlider } from "@/components/Hero3DSlider";
 
 interface HistoryMatch {
   match_dat: string;
@@ -203,53 +202,24 @@ export default function PastPredictions() {
   return (
     <div>
       <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-        {/* 3D Hero Slider */}
-        <Hero3DSlider
-          slides={[
-            {
-              id: 1,
-              image:
-                "https://images.unsplash.com/photo-1505521585163-ce8079a90121?w=1200&h=500&fit=crop",
-              title: "Past Performance",
-              description: "Review historical predictions and their outcomes",
-            },
-            {
-              id: 2,
-              image:
-                "https://images.unsplash.com/photo-1551651883-89b17ee5d3e6?w=1200&h=500&fit=crop",
-              title: "Win/Loss History",
-              description: "Track your betting wins and losses over time",
-            },
-            {
-              id: 3,
-              image:
-                "https://images.unsplash.com/photo-1553729784-e91953dec042?w=1200&h=500&fit=crop",
-              title: "Detailed Analysis",
-              description:
-                "Deep dive into prediction accuracy and league statistics",
-            },
-          ]}
-        />
-
-        {/* Hero */}
-        <div
-          className="mb-10"
-          style={{ boxShadow: "1px 1px 3px 0 rgba(10, 252, 4, 1)" }}
+        <section
+          className="mb-10 rounded-3xl border border-slate-800 bg-gradient-to-br from-[#12243a] to-[#0b1220] p-7 sm:p-10"
+          aria-labelledby="page-title"
         >
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-primary/10 border border-primary/20 mb-4">
-            <History className="w-4 h-4 text-primary" />
-            <span className="text-sm font-medium text-primary">
-              Full History
-            </span>
-          </div>
-          <h2 className="text-4xl md:text-5xl font-bold text-white mb-3">
-            Prediction History
-          </h2>
-          <p className="text-lg text-green-400 max-w-2xl">
-            {matches.length.toLocaleString()} predictions published. Search,
-            filter by result or league, and see every detail.
+          <p className="mb-3 text-xs font-bold uppercase tracking-[0.16em] text-emerald-300">
+            Historical performance
           </p>
-        </div>
+          <h1
+            id="page-title"
+            className="font-display text-3xl font-bold tracking-tight text-white sm:text-5xl"
+          >
+            Prediction history
+          </h1>
+          <p className="mt-4 max-w-2xl text-base leading-7 text-slate-300">
+            Search settled picks, filter results and review the full record of
+            published predictions.
+          </p>
+        </section>
 
         {/* Loading */}
         {loading && (

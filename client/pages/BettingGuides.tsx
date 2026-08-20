@@ -1,4 +1,3 @@
-import { Hero3DSlider } from "@/components/Hero3DSlider";
 import { useSEO } from "@/hooks/useSEO";
 
 export default function BettingGuides() {
@@ -13,51 +12,25 @@ export default function BettingGuides() {
 
   return (
     <div className="min-h-screen bg-gradient-to-b from-slate-950 via-slate-900 to-slate-950">
-      {/* 3D Hero Slider */}
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-        <Hero3DSlider
-          slides={[
-            {
-              id: 1,
-              image:
-                "https://images.unsplash.com/photo-1573865526894-10342240b00f?w=1200&h=500&fit=crop",
-              title: "Betting Guides",
-              description: "Master the fundamentals of sports betting",
-            },
-            {
-              id: 2,
-              image:
-                "https://images.unsplash.com/photo-1517457373614-b7152f800fd1?w=1200&h=500&fit=crop",
-              title: "Risk Management",
-              description: "Learn how to manage your betting bankroll wisely",
-            },
-            {
-              id: 3,
-              image:
-                "https://images.unsplash.com/photo-1516321318423-f06c6aff5ca3?w=1200&h=500&fit=crop",
-              title: "Winning Strategies",
-              description: "Discover proven strategies for consistent returns",
-            },
-          ]}
-        />
-      </div>
-
-      <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-        <div className="mb-10">
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-blue-400/10 border border-blue-400/20 mb-4">
-            <span className="text-sm font-medium text-blue-400">
-              Betting Education
-            </span>
-          </div>
-          <h1 className="text-4xl md:text-5xl font-bold text-white mb-3">
-            Betting Guides
-          </h1>
-          <p className="text-lg text-slate-300 max-w-2xl">
-            Learn the fundamentals of sports betting and improve your prediction
-            skills with our comprehensive guides.
+      <main className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
+        <section
+          className="mb-10 rounded-3xl border border-slate-800 bg-gradient-to-br from-[#12243a] to-[#0b1220] p-7 sm:p-10"
+          aria-labelledby="guides-title"
+        >
+          <p className="mb-3 text-xs font-bold uppercase tracking-[0.16em] text-blue-300">
+            Betting education
           </p>
-        </div>
-
+          <h1
+            id="guides-title"
+            className="font-display text-3xl font-bold tracking-tight text-white sm:text-5xl"
+          >
+            Betting guides
+          </h1>
+          <p className="mt-4 max-w-2xl text-base leading-7 text-slate-300">
+            Learn the fundamentals of sports betting, understand odds and build
+            a responsible research process.
+          </p>
+        </section>
         <div className="space-y-12">
           <section>
             <h2 className="text-2xl font-semibold mb-4 text-white">

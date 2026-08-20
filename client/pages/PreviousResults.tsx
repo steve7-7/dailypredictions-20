@@ -16,7 +16,6 @@ import {
 } from "lucide-react";
 import { Link } from "react-router-dom";
 import { useSEO } from "@/hooks/useSEO";
-import { Hero3DSlider } from "@/components/Hero3DSlider";
 
 interface HistoryMatch {
   match_dat: string;
@@ -211,49 +210,24 @@ export default function PreviousResults() {
       </header>
 
       <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-        {/* 3D Hero Slider */}
-        <Hero3DSlider
-          slides={[
-            {
-              id: 1,
-              image:
-                "https://images.unsplash.com/photo-1552664730-d307ca884978?w=1200&h=500&fit=crop",
-              title: "Previous Results",
-              description: "100% transparent prediction history and outcomes",
-            },
-            {
-              id: 2,
-              image:
-                "https://images.unsplash.com/photo-1461896836934-ffe607ba8211?w=1200&h=500&fit=crop",
-              title: "Detailed Records",
-              description: "Match details, odds, results and profit/loss data",
-            },
-            {
-              id: 3,
-              image:
-                "https://images.unsplash.com/photo-1505521585163-ce8079a90121?w=1200&h=500&fit=crop",
-              title: "Full Transparency",
-              description: "Every prediction we've ever published",
-            },
-          ]}
-        />
-
-        {/* Hero */}
-        <div className="mb-10">
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-green-400/10 border border-green-400/20 mb-4">
-            <Trophy className="w-4 h-4 text-green-400" />
-            <span className="text-sm font-medium text-green-400">
-              Previous Results
-            </span>
-          </div>
-          <h2 className="text-4xl md:text-5xl font-bold text-white mb-3">
-            Prediction Results
-          </h2>
-          <p className="text-lg text-slate-300 max-w-2xl">
-            Every tip we've ever published — full match details, odds, results
-            and profit/loss. 100% transparent.
+        <section
+          className="mb-10 rounded-3xl border border-slate-800 bg-gradient-to-br from-[#12243a] to-[#0b1220] p-7 sm:p-10"
+          aria-labelledby="page-title"
+        >
+          <p className="mb-3 text-xs font-bold uppercase tracking-[0.16em] text-emerald-300">
+            Results archive
           </p>
-        </div>
+          <h1
+            id="page-title"
+            className="font-display text-3xl font-bold tracking-tight text-white sm:text-5xl"
+          >
+            Previous results
+          </h1>
+          <p className="mt-4 max-w-2xl text-base leading-7 text-slate-300">
+            Review completed matches and compare outcomes across competitions
+            and markets.
+          </p>
+        </section>
 
         {/* Loading */}
         {loading && (

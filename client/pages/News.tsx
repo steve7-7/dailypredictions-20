@@ -7,7 +7,6 @@ import {
   Clock,
 } from "lucide-react";
 import { useSEO } from "@/hooks/useSEO";
-import { Hero3DSlider } from "@/components/Hero3DSlider";
 
 interface NewsItem {
   id: string;
@@ -98,24 +97,24 @@ export default function News() {
 
       {/* Main Content */}
       <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-        {/* Hero Section */}
-        <Hero3DSlider />
-
-        <div className="mb-12">
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-orange-400/10 border border-orange-400/20 mb-4">
-            <Newspaper className="w-4 h-4 text-orange-400" />
-            <span className="text-sm font-medium text-orange-400">
-              Breaking News
-            </span>
-          </div>
-          <h2 className="text-4xl md:text-5xl font-bold text-white mb-3">
-            Latest Sports News
-          </h2>
-          <p className="text-lg text-slate-300 max-w-2xl">
-            Stay updated with the latest news, match analysis, and breaking
+        <section
+          className="mb-10 rounded-3xl border border-slate-800 bg-gradient-to-br from-[#12243a] to-[#0b1220] p-7 sm:p-10"
+          aria-labelledby="news-title"
+        >
+          <p className="mb-3 text-xs font-bold uppercase tracking-[0.16em] text-orange-300">
+            Latest updates
+          </p>
+          <h1
+            id="news-title"
+            className="font-display text-3xl font-bold tracking-tight text-white sm:text-5xl"
+          >
+            Sports news
+          </h1>
+          <p className="mt-4 max-w-2xl text-base leading-7 text-slate-300">
+            Stay informed with match context, team updates and the latest
             stories from the world of sports.
           </p>
-        </div>
+        </section>
 
         {/* Loading State */}
         {loading && (

@@ -109,7 +109,8 @@ export default function PreviousResults() {
     won + lost > 0 ? ((won / (won + lost)) * 100).toFixed(1) : "0";
   const totalProfit = matches.reduce((s, m) => s + (m.tip_profit ?? 0), 0);
   const totalStaked = matches.length;
-  const roi = totalStaked > 0 ? ((totalProfit / totalStaked) * 100).toFixed(1) : "0";
+  const roi =
+    totalStaked > 0 ? ((totalProfit / totalStaked) * 100).toFixed(1) : "0";
 
   // Calculate current streak
   const getCurrentStreak = () => {
@@ -120,7 +121,10 @@ export default function PreviousResults() {
       if (streak === 0) {
         streakType = matchWon ? "won" : "lost";
         streak = 1;
-      } else if ((matchWon && streakType === "won") || (!matchWon && streakType === "lost")) {
+      } else if (
+        (matchWon && streakType === "won") ||
+        (!matchWon && streakType === "lost")
+      ) {
         streak++;
       } else {
         break;
@@ -131,14 +135,17 @@ export default function PreviousResults() {
   const currentStreak = getCurrentStreak();
 
   // Per-league stats
-  const leagueStats = matches.reduce((acc, m) => {
-    if (!acc[m.league]) {
-      acc[m.league] = { won: 0, total: 0 };
-    }
-    acc[m.league].total++;
-    if (m.tip_successful === true) acc[m.league].won++;
-    return acc;
-  }, {} as Record<string, { won: number; total: number }>);
+  const leagueStats = matches.reduce(
+    (acc, m) => {
+      if (!acc[m.league]) {
+        acc[m.league] = { won: 0, total: 0 };
+      }
+      acc[m.league].total++;
+      if (m.tip_successful === true) acc[m.league].won++;
+      return acc;
+    },
+    {} as Record<string, { won: number; total: number }>,
+  );
 
   return (
     <div className="min-h-screen bg-gradient-to-b from-slate-950 via-slate-900 to-slate-950">
@@ -354,7 +361,9 @@ export default function PreviousResults() {
                     ROI
                   </span>
                 </div>
-                <div className={`text-3xl font-bold ${parseFloat(roi) >= 0 ? "text-blue-300" : "text-red-300"}`}>
+                <div
+                  className={`text-3xl font-bold ${parseFloat(roi) >= 0 ? "text-blue-300" : "text-red-300"}`}
+                >
                   {parseFloat(roi) >= 0 ? "+" : ""}
                   {roi}%
                 </div>
@@ -363,17 +372,28 @@ export default function PreviousResults() {
                 </p>
               </div>
 
-              <div className={`${currentStreak.type === "won" ? "bg-green-900/20 border-green-700/50" : "bg-red-900/20 border-red-700/50"} border rounded-xl p-5 transition-colors`}>
+              <div
+                className={`${currentStreak.type === "won" ? "bg-green-900/20 border-green-700/50" : "bg-red-900/20 border-red-700/50"} border rounded-xl p-5 transition-colors`}
+              >
                 <div className="flex items-center gap-2 mb-2">
-                  <TrendingUp className={`w-4 h-4 ${currentStreak.type === "won" ? "text-green-400" : "text-red-400"}`} />
-                  <span className={`text-xs font-medium uppercase tracking-wide ${currentStreak.type === "won" ? "text-green-400" : "text-red-400"}`}>
+                  <TrendingUp
+                    className={`w-4 h-4 ${currentStreak.type === "won" ? "text-green-400" : "text-red-400"}`}
+                  />
+                  <span
+                    className={`text-xs font-medium uppercase tracking-wide ${currentStreak.type === "won" ? "text-green-400" : "text-red-400"}`}
+                  >
                     Current Streak
                   </span>
                 </div>
-                <div className={`text-3xl font-bold ${currentStreak.type === "won" ? "text-green-300" : "text-red-300"}`}>
-                  {currentStreak.streak} {currentStreak.type === "won" ? "W" : "L"}
+                <div
+                  className={`text-3xl font-bold ${currentStreak.type === "won" ? "text-green-300" : "text-red-300"}`}
+                >
+                  {currentStreak.streak}{" "}
+                  {currentStreak.type === "won" ? "W" : "L"}
                 </div>
-                <p className={`text-xs mt-1 ${currentStreak.type === "won" ? "text-green-400/70" : "text-red-400/70"}`}>
+                <p
+                  className={`text-xs mt-1 ${currentStreak.type === "won" ? "text-green-400/70" : "text-red-400/70"}`}
+                >
                   {currentStreak.type} streak
                 </p>
               </div>
@@ -386,7 +406,10 @@ export default function PreviousResults() {
                   </span>
                 </div>
                 <div className="text-3xl font-bold text-purple-300">
-                  {(matches.reduce((s, m) => s + (m.tip_odd ?? 0), 0) / matches.length).toFixed(2)}
+                  {(
+                    matches.reduce((s, m) => s + (m.tip_odd ?? 0), 0) /
+                    matches.length
+                  ).toFixed(2)}
                 </div>
                 <p className="text-xs text-slate-400 mt-1">
                   Average odds offered
@@ -459,7 +482,8 @@ export default function PreviousResults() {
                           </div>
                           <div className="flex items-center gap-1 text-xs text-slate-500">
                             <Calendar className="w-3 h-3" />
-                            {formatDate(match.match_dat)} {formatTime(match.match_dat)}
+                            {formatDate(match.match_dat)}{" "}
+                            {formatTime(match.match_dat)}
                           </div>
                         </div>
 
@@ -599,7 +623,10 @@ export default function PreviousResults() {
               <h4 className="font-semibold text-white mb-4">Product</h4>
               <ul className="space-y-2 text-sm text-slate-400">
                 <li>
-                  <Link to="/" className="hover:text-green-400 transition-colors">
+                  <Link
+                    to="/"
+                    className="hover:text-green-400 transition-colors"
+                  >
                     Results
                   </Link>
                 </li>
@@ -633,12 +660,18 @@ export default function PreviousResults() {
               <h4 className="font-semibold text-white mb-4">Company</h4>
               <ul className="space-y-2 text-sm text-slate-400">
                 <li>
-                  <Link to="/about" className="hover:text-green-400 transition-colors">
+                  <Link
+                    to="/about"
+                    className="hover:text-green-400 transition-colors"
+                  >
                     About
                   </Link>
                 </li>
                 <li>
-                  <Link to="/contact" className="hover:text-green-400 transition-colors">
+                  <Link
+                    to="/contact"
+                    className="hover:text-green-400 transition-colors"
+                  >
                     Contact
                   </Link>
                 </li>
@@ -648,12 +681,18 @@ export default function PreviousResults() {
               <h4 className="font-semibold text-white mb-4">Legal</h4>
               <ul className="space-y-2 text-sm text-slate-400">
                 <li>
-                  <Link to="/privacy" className="hover:text-green-400 transition-colors">
+                  <Link
+                    to="/privacy"
+                    className="hover:text-green-400 transition-colors"
+                  >
                     Privacy
                   </Link>
                 </li>
                 <li>
-                  <Link to="/terms" className="hover:text-green-400 transition-colors">
+                  <Link
+                    to="/terms"
+                    className="hover:text-green-400 transition-colors"
+                  >
                     Terms
                   </Link>
                 </li>
@@ -663,12 +702,18 @@ export default function PreviousResults() {
               <h4 className="font-semibold text-white mb-4">Follow</h4>
               <ul className="space-y-2 text-sm text-slate-400">
                 <li>
-                  <a href="#" className="hover:text-green-400 transition-colors">
+                  <a
+                    href="#"
+                    className="hover:text-green-400 transition-colors"
+                  >
                     Twitter
                   </a>
                 </li>
                 <li>
-                  <a href="#" className="hover:text-green-400 transition-colors">
+                  <a
+                    href="#"
+                    className="hover:text-green-400 transition-colors"
+                  >
                     Discord
                   </a>
                 </li>

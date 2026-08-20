@@ -124,7 +124,10 @@ export default function PastPredictions() {
   const filtered = useMemo(() => {
     return matches.filter((m) => {
       // Ensure tip_successful is properly evaluated as boolean
-      const isWon = m.tip_successful === true || m.tip_successful === "true" || m.tip_successful === 1;
+      const isWon =
+        m.tip_successful === true ||
+        m.tip_successful === "true" ||
+        m.tip_successful === 1;
       if (filter === "won" && !isWon) return false;
       if (filter === "lost" && isWon) return false;
       if (leagueFilter !== "all" && m.league !== leagueFilter) return false;
@@ -152,18 +155,25 @@ export default function PastPredictions() {
     won + lost > 0 ? ((won / (won + lost)) * 100).toFixed(1) : "0";
   const totalProfit = matches.reduce((s, m) => s + (m.tip_profit ?? 0), 0);
   const totalStaked = matches.length;
-  const roi = totalStaked > 0 ? ((totalProfit / totalStaked) * 100).toFixed(1) : "0";
+  const roi =
+    totalStaked > 0 ? ((totalProfit / totalStaked) * 100).toFixed(1) : "0";
 
   // Calculate current streak
   const getCurrentStreak = () => {
     let streak = 0;
     let streakType = "none";
     for (const match of matches) {
-      const matchWon = match.tip_successful === true || match.tip_successful === "true" || match.tip_successful === 1;
+      const matchWon =
+        match.tip_successful === true ||
+        match.tip_successful === "true" ||
+        match.tip_successful === 1;
       if (streak === 0) {
         streakType = matchWon ? "won" : "lost";
         streak = 1;
-      } else if ((matchWon && streakType === "won") || (!matchWon && streakType === "lost")) {
+      } else if (
+        (matchWon && streakType === "won") ||
+        (!matchWon && streakType === "lost")
+      ) {
         streak++;
       } else {
         break;
@@ -174,15 +184,21 @@ export default function PastPredictions() {
   const currentStreak = getCurrentStreak();
 
   // Per-league stats
-  const leagueStats = matches.reduce((acc, m) => {
-    if (!acc[m.league]) {
-      acc[m.league] = { won: 0, total: 0 };
-    }
-    acc[m.league].total++;
-    const isWon = m.tip_successful === true || m.tip_successful === "true" || m.tip_successful === 1;
-    if (isWon) acc[m.league].won++;
-    return acc;
-  }, {} as Record<string, { won: number; total: number }>);
+  const leagueStats = matches.reduce(
+    (acc, m) => {
+      if (!acc[m.league]) {
+        acc[m.league] = { won: 0, total: 0 };
+      }
+      acc[m.league].total++;
+      const isWon =
+        m.tip_successful === true ||
+        m.tip_successful === "true" ||
+        m.tip_successful === 1;
+      if (isWon) acc[m.league].won++;
+      return acc;
+    },
+    {} as Record<string, { won: number; total: number }>,
+  );
 
   return (
     <div>
@@ -209,13 +225,17 @@ export default function PastPredictions() {
               image:
                 "https://images.unsplash.com/photo-1553729784-e91953dec042?w=1200&h=500&fit=crop",
               title: "Detailed Analysis",
-              description: "Deep dive into prediction accuracy and league statistics",
+              description:
+                "Deep dive into prediction accuracy and league statistics",
             },
           ]}
         />
 
         {/* Hero */}
-        <div className="mb-10" style={{ boxShadow: "1px 1px 3px 0 rgba(10, 252, 4, 1)" }}>
+        <div
+          className="mb-10"
+          style={{ boxShadow: "1px 1px 3px 0 rgba(10, 252, 4, 1)" }}
+        >
           <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-primary/10 border border-primary/20 mb-4">
             <History className="w-4 h-4 text-primary" />
             <span className="text-sm font-medium text-primary">
@@ -262,7 +282,14 @@ export default function PastPredictions() {
           <>
             {/* Stats row - Top */}
             <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-8">
-              <div className="bg-blue-600 border border-blue-500 rounded-xl p-5" style={{ boxShadow: "1px 1px 3px 0 rgba(250, 8, 151, 1)", textShadow: "1px 1px 3px rgba(78, 8, 148, 1)", color: "rgba(241, 241, 233, 0.97)" }}>
+              <div
+                className="bg-blue-600 border border-blue-500 rounded-xl p-5"
+                style={{
+                  boxShadow: "1px 1px 3px 0 rgba(250, 8, 151, 1)",
+                  textShadow: "1px 1px 3px rgba(78, 8, 148, 1)",
+                  color: "rgba(241, 241, 233, 0.97)",
+                }}
+              >
                 <div className="flex items-center gap-2 mb-2">
                   <Target className="w-4 h-4 text-white" />
                   <span className="text-xs font-medium text-white uppercase tracking-wide">
@@ -275,7 +302,10 @@ export default function PastPredictions() {
                 <p className="text-xs text-white mt-1">All predictions</p>
               </div>
 
-              <div className="bg-green-50 border border-green-200 rounded-xl p-5" style={{ boxShadow: "1px 1px 3px 0 rgba(12, 242, 89, 1)" }}>
+              <div
+                className="bg-green-50 border border-green-200 rounded-xl p-5"
+                style={{ boxShadow: "1px 1px 3px 0 rgba(12, 242, 89, 1)" }}
+              >
                 <div className="flex items-center gap-2 mb-2">
                   <CheckCircle2 className="w-4 h-4 text-green-600" />
                   <span className="text-xs font-medium text-green-600 uppercase tracking-wide">
@@ -288,7 +318,13 @@ export default function PastPredictions() {
                 </p>
               </div>
 
-              <div className="bg-red-50 border border-red-200 rounded-xl p-5" style={{ boxShadow: "1px 1px 3px 0 rgba(240, 9, 69, 1)", opacity: 1 }}>
+              <div
+                className="bg-red-50 border border-red-200 rounded-xl p-5"
+                style={{
+                  boxShadow: "1px 1px 3px 0 rgba(240, 9, 69, 1)",
+                  opacity: 1,
+                }}
+              >
                 <div className="flex items-center gap-2 mb-2">
                   <XCircle className="w-4 h-4 text-red-500" />
                   <span className="text-xs font-medium text-red-500 uppercase tracking-wide">
@@ -329,38 +365,64 @@ export default function PastPredictions() {
 
             {/* Stats row - Bottom */}
             <div className="grid grid-cols-2 md:grid-cols-3 gap-4 mb-8">
-              <div className={`${parseFloat(roi) >= 0 ? "bg-blue-50 border-blue-200" : "bg-red-50 border-red-200"} border rounded-xl p-5`} style={{ boxShadow: "1px 1px 3px 0 rgba(255, 255, 255, 0.98)" }}>
+              <div
+                className={`${parseFloat(roi) >= 0 ? "bg-blue-50 border-blue-200" : "bg-red-50 border-red-200"} border rounded-xl p-5`}
+                style={{ boxShadow: "1px 1px 3px 0 rgba(255, 255, 255, 0.98)" }}
+              >
                 <div className="flex items-center gap-2 mb-2">
-                  <TrendingUp className={`w-4 h-4 ${parseFloat(roi) >= 0 ? "text-blue-600" : "text-red-500"}`} />
-                  <span className={`text-xs font-medium uppercase tracking-wide ${parseFloat(roi) >= 0 ? "text-blue-600" : "text-red-500"}`}>
+                  <TrendingUp
+                    className={`w-4 h-4 ${parseFloat(roi) >= 0 ? "text-blue-600" : "text-red-500"}`}
+                  />
+                  <span
+                    className={`text-xs font-medium uppercase tracking-wide ${parseFloat(roi) >= 0 ? "text-blue-600" : "text-red-500"}`}
+                  >
                     ROI
                   </span>
                 </div>
-                <div className={`text-3xl font-bold ${parseFloat(roi) >= 0 ? "text-blue-900" : "text-red-900"}`}>
+                <div
+                  className={`text-3xl font-bold ${parseFloat(roi) >= 0 ? "text-blue-900" : "text-red-900"}`}
+                >
                   {parseFloat(roi) >= 0 ? "+" : ""}
                   {roi}%
                 </div>
-                <p className={`text-xs mt-1 ${parseFloat(roi) >= 0 ? "text-blue-600" : "text-red-500"}`}>
+                <p
+                  className={`text-xs mt-1 ${parseFloat(roi) >= 0 ? "text-blue-600" : "text-red-500"}`}
+                >
                   Return on investment
                 </p>
               </div>
 
-              <div className={`${currentStreak.type === "won" ? "bg-green-50 border-green-200" : "bg-red-50 border-red-200"} border rounded-xl p-5`} style={{ boxShadow: "1px 1px 3px 0 rgba(20, 244, 6, 1)" }}>
+              <div
+                className={`${currentStreak.type === "won" ? "bg-green-50 border-green-200" : "bg-red-50 border-red-200"} border rounded-xl p-5`}
+                style={{ boxShadow: "1px 1px 3px 0 rgba(20, 244, 6, 1)" }}
+              >
                 <div className="flex items-center gap-2 mb-2">
-                  <TrendingUp className={`w-4 h-4 ${currentStreak.type === "won" ? "text-green-600" : "text-red-500"}`} />
-                  <span className={`text-xs font-medium uppercase tracking-wide ${currentStreak.type === "won" ? "text-green-600" : "text-red-500"}`}>
+                  <TrendingUp
+                    className={`w-4 h-4 ${currentStreak.type === "won" ? "text-green-600" : "text-red-500"}`}
+                  />
+                  <span
+                    className={`text-xs font-medium uppercase tracking-wide ${currentStreak.type === "won" ? "text-green-600" : "text-red-500"}`}
+                  >
                     Streak
                   </span>
                 </div>
-                <div className={`text-3xl font-bold ${currentStreak.type === "won" ? "text-green-900" : "text-red-900"}`}>
-                  {currentStreak.streak} {currentStreak.type === "won" ? "W" : "L"}
+                <div
+                  className={`text-3xl font-bold ${currentStreak.type === "won" ? "text-green-900" : "text-red-900"}`}
+                >
+                  {currentStreak.streak}{" "}
+                  {currentStreak.type === "won" ? "W" : "L"}
                 </div>
-                <p className={`text-xs mt-1 ${currentStreak.type === "won" ? "text-green-600" : "text-red-500"}`}>
+                <p
+                  className={`text-xs mt-1 ${currentStreak.type === "won" ? "text-green-600" : "text-red-500"}`}
+                >
                   Current streak
                 </p>
               </div>
 
-              <div className="bg-purple-50 border border-purple-200 rounded-xl p-5" style={{ boxShadow: "1px 1px 3px 0 rgba(131, 7, 242, 1)" }}>
+              <div
+                className="bg-purple-50 border border-purple-200 rounded-xl p-5"
+                style={{ boxShadow: "1px 1px 3px 0 rgba(131, 7, 242, 1)" }}
+              >
                 <div className="flex items-center gap-2 mb-2">
                   <Trophy className="w-4 h-4 text-purple-600" />
                   <span className="text-xs font-medium text-purple-600 uppercase tracking-wide">
@@ -368,7 +430,10 @@ export default function PastPredictions() {
                   </span>
                 </div>
                 <div className="text-3xl font-bold text-purple-900">
-                  {(matches.reduce((s, m) => s + (m.tip_odd ?? 0), 0) / matches.length).toFixed(2)}
+                  {(
+                    matches.reduce((s, m) => s + (m.tip_odd ?? 0), 0) /
+                    matches.length
+                  ).toFixed(2)}
                 </div>
                 <p className="text-xs text-purple-600 mt-1">
                   Average odds offered
@@ -377,7 +442,10 @@ export default function PastPredictions() {
             </div>
 
             {/* Filters bar */}
-            <div className="bg-white border border-slate-200 rounded-xl p-4 mb-6 space-y-3" style={{ boxShadow: "1px 1px 3px 0 rgba(255, 13, 13, 1)" }}>
+            <div
+              className="bg-white border border-slate-200 rounded-xl p-4 mb-6 space-y-3"
+              style={{ boxShadow: "1px 1px 3px 0 rgba(255, 13, 13, 1)" }}
+            >
               {/* Search */}
               <div className="relative">
                 <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
@@ -439,7 +507,10 @@ export default function PastPredictions() {
                 </select>
               </div>
 
-              {(search || leagueFilter !== "all" || countryFilter !== "all" || filter !== "all") && (
+              {(search ||
+                leagueFilter !== "all" ||
+                countryFilter !== "all" ||
+                filter !== "all") && (
                 <p className="text-xs text-slate-500">
                   Showing {filtered.length.toLocaleString()} of{" "}
                   {matches.length.toLocaleString()} predictions
@@ -486,7 +557,8 @@ export default function PastPredictions() {
                             </div>
                             <div className="flex items-center gap-1 text-xs text-slate-400">
                               <Calendar className="w-3 h-3" />
-                              {formatDate(match.match_dat)} {formatTime(match.match_dat)}
+                              {formatDate(match.match_dat)}{" "}
+                              {formatTime(match.match_dat)}
                             </div>
                           </div>
                           <div className="flex items-center gap-3">
@@ -530,7 +602,9 @@ export default function PastPredictions() {
                           </p>
                         </div>
                         <div className="bg-white/70 rounded-lg p-3 border border-slate-200">
-                          <p className="text-xs text-slate-500 mb-1">Tip Odds</p>
+                          <p className="text-xs text-slate-500 mb-1">
+                            Tip Odds
+                          </p>
                           <p className="text-sm font-bold text-slate-900">
                             {match.tip_odd?.toFixed(2)}
                           </p>
@@ -565,19 +639,25 @@ export default function PastPredictions() {
                         <div className="mt-4 pt-4 border-t border-slate-200 animate-in fade-in duration-200">
                           <div className="grid sm:grid-cols-3 gap-3 text-sm">
                             <div className="bg-white/60 rounded-lg p-3 border border-slate-200">
-                              <p className="text-xs text-slate-500 mb-1">Sport</p>
+                              <p className="text-xs text-slate-500 mb-1">
+                                Sport
+                              </p>
                               <p className="font-semibold text-slate-900">
                                 {match.sport}
                               </p>
                             </div>
                             <div className="bg-white/60 rounded-lg p-3 border border-slate-200">
-                              <p className="text-xs text-slate-500 mb-1">Fair Odd</p>
+                              <p className="text-xs text-slate-500 mb-1">
+                                Fair Odd
+                              </p>
                               <p className="font-semibold text-slate-900">
                                 {match.fair_odd?.toFixed(2)}
                               </p>
                             </div>
                             <div className="bg-white/60 rounded-lg p-3 border border-slate-200">
-                              <p className="text-xs text-slate-500 mb-1">Value Edge</p>
+                              <p className="text-xs text-slate-500 mb-1">
+                                Value Edge
+                              </p>
                               <p
                                 className={`font-semibold ${match.tip_odd > match.fair_odd ? "text-green-700" : "text-slate-700"}`}
                               >
@@ -675,12 +755,18 @@ export default function PastPredictions() {
               <h4 className="font-semibold text-slate-900 mb-4">Company</h4>
               <ul className="space-y-2 text-sm text-slate-600">
                 <li>
-                  <Link to="/about" className="hover:text-primary transition-colors">
+                  <Link
+                    to="/about"
+                    className="hover:text-primary transition-colors"
+                  >
                     About
                   </Link>
                 </li>
                 <li>
-                  <Link to="/contact" className="hover:text-primary transition-colors">
+                  <Link
+                    to="/contact"
+                    className="hover:text-primary transition-colors"
+                  >
                     Contact
                   </Link>
                 </li>
@@ -690,12 +776,18 @@ export default function PastPredictions() {
               <h4 className="font-semibold text-slate-900 mb-4">Legal</h4>
               <ul className="space-y-2 text-sm text-slate-600">
                 <li>
-                  <Link to="/privacy" className="hover:text-primary transition-colors">
+                  <Link
+                    to="/privacy"
+                    className="hover:text-primary transition-colors"
+                  >
                     Privacy
                   </Link>
                 </li>
                 <li>
-                  <Link to="/terms" className="hover:text-primary transition-colors">
+                  <Link
+                    to="/terms"
+                    className="hover:text-primary transition-colors"
+                  >
                     Terms
                   </Link>
                 </li>

@@ -7,6 +7,7 @@ interface SEOProps {
   canonicalUrl?: string;
   noIndex?: boolean;
   ogImage?: string;
+  faqItems?: Array<{ question: string; answer: string }>;
 }
 
 const BASE_URL = "https://dailyfreepredictions.hyper.co.ke";
@@ -40,6 +41,7 @@ export function useSEO({
   canonicalUrl,
   noIndex = false,
   ogImage = DEFAULT_OG_IMAGE,
+  faqItems,
 }: SEOProps) {
   useEffect(() => {
     // Document title
@@ -57,13 +59,48 @@ export function useSEO({
     setMetaTag("og:image", ogImage, true);
     if (canonicalUrl) setMetaTag("og:url", canonicalUrl, true);
 
-    // Twitter
-    setMetaTag("twitter:title", title, true);
-    setMetaTag("twitter:description", description, true);
-    setMetaTag("twitter:image", ogImage, true);
-    if (canonicalUrl) setMetaTag("twitter:url", canonicalUrl, true);
+    // Twitter uses name= rather than property=.
+    setMetaTag("twitter:card", "summary_large_image");
+    setMetaTag("twitter:title", title);
+    setMetaTag("twitter:description", description);
+    setMetaTag("twitter:image", ogImage);
+    if (canonicalUrl) setMetaTag("twitter:url", canonicalUrl);
 
     // Canonical
     if (canonicalUrl) setLinkTag("canonical", canonicalUrl);
-  }, [title, description, keywords, canonicalUrl, noIndex, ogImage]);
+
+    // Keep page-level structured data aligned with the visible content.
+    let structuredData = document.getElementById(
+      "page-structured-data",
+    ) as HTMLScriptElement | null;
+    if (!structuredData) {
+      structuredData = document.createElement("script");
+      structuredData.id = "page-structured-data";
+      structuredData.type = "application/ld+json";
+      document.head.appendChild(structuredData);
+    }
+    const graph: Record<string, unknown>[] = [
+      {
+        "@type": "WebPage",
+        name: title,
+        description,
+        ...(canonicalUrl ? { url: canonicalUrl } : {}),
+        isPartOf: { "@type": "WebSite", name: "ScorePredicted", url: BASE_URL },
+      },
+    ];
+    if (faqItems?.length) {
+      graph.push({
+        "@type": "FAQPage",
+        mainEntity: faqItems.map(({ question, answer }) => ({
+          "@type": "Question",
+          name: question,
+          acceptedAnswer: { "@type": "Answer", text: answer },
+        })),
+      });
+    }
+    structuredData.textContent = JSON.stringify({
+      "@context": "https://schema.org",
+      "@graph": graph,
+    });
+  }, [title, description, keywords, canonicalUrl, noIndex, ogImage, faqItems]);
 }

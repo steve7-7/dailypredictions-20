@@ -1,5 +1,16 @@
 import { Link, useLocation } from "react-router-dom";
 import {
+  BarChart3,
+  BookOpen,
+  CalendarDays,
+  ChevronRight,
+  History,
+  LayoutDashboard,
+  Radio,
+  Trophy,
+} from "lucide-react";
+import type { LucideIcon } from "lucide-react";
+import {
   Sidebar as UISidebar,
   SidebarContent,
   SidebarFooter,
@@ -8,70 +19,102 @@ import {
   useSidebar,
 } from "./ui/sidebar";
 
+interface NavItem {
+  href: string;
+  label: string;
+  icon: LucideIcon;
+}
+
+const navItems: NavItem[] = [
+  { href: "/", label: "Today's predictions", icon: LayoutDashboard },
+  { href: "/stats", label: "Performance stats", icon: BarChart3 },
+  { href: "/past-predictions", label: "Prediction history", icon: History },
+  { href: "/live", label: "Live matches", icon: Radio },
+  { href: "/accumulators", label: "Accumulators", icon: Trophy },
+  { href: "/news", label: "Sports news", icon: CalendarDays },
+  { href: "/betting-guides", label: "Betting guides", icon: BookOpen },
+];
+
 export function Sidebar() {
   const location = useLocation();
   const { isMobile } = useSidebar();
 
-  const navItems = [
-    { href: "/", label: "Today's Predictions", icon: "🏠" },
-    { href: "/stats", label: "Stats", icon: "📈" },
-    { href: "/past-predictions", label: "History", icon: "📊" },
-    { href: "/live", label: "Live Matches", icon: "⚡" },
-    { href: "/accumulators", label: "Accumulators", icon: "🏆" },
-    { href: "/news", label: "News", icon: "📰" },
-    { href: "/betting-guides", label: "Guides", icon: "📚" },
-  ];
-
-  const isActive = (href: string) => location.pathname === href;
-
   return (
     <>
-      {isMobile && <SidebarTrigger className="fixed top-4 left-4" />}
+      {isMobile && (
+        <SidebarTrigger className="fixed left-4 top-4 z-50 border border-slate-700 bg-slate-900 text-slate-100 shadow-lg" />
+      )}
       <UISidebar
-        className="bg-[#070b14] border-gray-800"
-        style={{
-          "--sidebar-background": "#070b14",
-          "--sidebar-foreground": "#ffffff",
-        } as React.CSSProperties}
+        className="border-r border-slate-800/80 bg-[#0b1220]"
+        style={
+          {
+            "--sidebar-background": "#0b1220",
+            "--sidebar-foreground": "#f8fafc",
+          } as React.CSSProperties
+        }
       >
-        <SidebarHeader className="border-0 p-6 pb-4">
-          <Link
-            to="/"
-            className="flex items-center gap-3 hover:opacity-80 transition-opacity"
-          >
-            <div className="text-4xl font-black text-[#39ff14]">⚽</div>
+        <SidebarHeader className="border-0 px-5 pb-5 pt-6">
+          <Link to="/" className="group flex items-center gap-3">
+            <div
+              className="flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-400 text-xl text-slate-950 shadow-[0_8px_24px_rgba(52,211,153,0.2)] transition-transform group-hover:scale-105"
+              aria-hidden="true"
+            >
+              ⚽
+            </div>
             <div>
-              <h1 className="text-xl font-bold text-white">ScorePredicted</h1>
-              <p className="text-xs text-gray-400">Predictions</p>
+              <p className="font-display text-lg font-bold tracking-tight text-white">
+                ScorePredicted
+              </p>
+              <p className="text-xs font-medium text-slate-500">
+                Data-led match insight
+              </p>
             </div>
           </Link>
         </SidebarHeader>
 
-        <SidebarContent className="p-6 pt-0 space-y-3">
-          {navItems.map((item) => (
-            <Link
-              key={item.href}
-              to={item.href}
-              className={`flex items-center gap-3 p-4 rounded-2xl transition-all duration-300 ${
-                isActive(item.href)
-                  ? "bg-[#39ff14]/15 border-l-4 border-[#39ff14] text-[#39ff14] font-semibold"
-                  : "text-gray-400 hover:bg-[#39ff14]/8 hover:text-gray-200"
-              }`}
-            >
-              <span className="text-lg">{item.icon}</span>
-              <span className="text-sm">{item.label}</span>
-            </Link>
-          ))}
+        <SidebarContent className="px-3 py-2">
+          <p className="px-3 pb-3 text-[10px] font-bold uppercase tracking-[0.18em] text-slate-500">
+            Explore
+          </p>
+          <nav className="space-y-1" aria-label="Primary navigation">
+            {navItems.map(({ href, label, icon: Icon }) => {
+              const active = location.pathname === href;
+              return (
+                <Link
+                  key={href}
+                  to={href}
+                  className={`group flex items-center gap-3 rounded-xl px-3 py-3 text-sm font-medium transition-colors ${active ? "bg-emerald-400/10 text-emerald-300 ring-1 ring-inset ring-emerald-400/20" : "text-slate-400 hover:bg-slate-800/70 hover:text-white"}`}
+                  aria-current={active ? "page" : undefined}
+                >
+                  <Icon
+                    className={`h-[18px] w-[18px] ${active ? "text-emerald-300" : "text-slate-500 group-hover:text-slate-300"}`}
+                  />
+                  <span>{label}</span>
+                  {active && <ChevronRight className="ml-auto h-4 w-4" />}
+                </Link>
+              );
+            })}
+          </nav>
         </SidebarContent>
 
-        <SidebarFooter className="p-6 pt-4 border-0">
-          <div className="bg-gradient-to-br from-[#39ff14]/20 to-black p-5 rounded-3xl border border-[#39ff14]/20">
-            <p className="text-white font-semibold text-lg">Bonus</p>
-            <p className="text-gray-400 text-sm mt-1">100% up to 1,000</p>
-            <button className="mt-4 w-full bg-[#39ff14] hover:bg-[#39ff14]/90 text-black font-bold px-5 py-2 rounded-full transition-colors">
-              Get Started
-            </button>
+        <SidebarFooter className="border-0 p-4">
+          <div className="rounded-2xl border border-slate-700/80 bg-slate-900/70 p-4">
+            <p className="text-sm font-semibold text-white">
+              Make smarter picks
+            </p>
+            <p className="mt-1 text-xs leading-relaxed text-slate-400">
+              Review our methodology and historical results before you bet.
+            </p>
+            <Link
+              to="/stats"
+              className="mt-3 inline-flex items-center gap-1 text-xs font-semibold text-emerald-300 hover:text-emerald-200"
+            >
+              View our record <ChevronRight className="h-3.5 w-3.5" />
+            </Link>
           </div>
+          <p className="px-1 pt-4 text-[11px] leading-relaxed text-slate-600">
+            18+ · Gamble responsibly. Predictions are not guarantees.
+          </p>
         </SidebarFooter>
       </UISidebar>
     </>

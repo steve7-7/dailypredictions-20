@@ -1,6 +1,14 @@
 import { Hero3DSlider } from "@/components/Hero3DSlider";
+import { useSEO } from "@/hooks/useSEO";
 
 export default function Privacy() {
+  useSEO({
+    title: "Privacy Policy | ScorePredicted",
+    description:
+      "Read the ScorePredicted privacy policy and learn how site data and preferences are handled.",
+    canonicalUrl: "https://dailyfreepredictions.hyper.co.ke/privacy",
+  });
+
   return (
     <div className="min-h-screen bg-background text-foreground">
       {/* 3D Hero Slider */}
@@ -34,20 +42,28 @@ export default function Privacy() {
 
       <div className="max-w-4xl mx-auto px-4 py-16">
         <h1 className="text-4xl font-bold mb-8">Privacy Policy</h1>
-        <p className="text-muted-foreground mb-8">Last updated: {new Date().toLocaleDateString()}</p>
+        <p className="text-muted-foreground mb-8">
+          Last updated: {new Date().toLocaleDateString()}
+        </p>
 
         <div className="space-y-8">
           <section>
             <h2 className="text-2xl font-semibold mb-4">1. Introduction</h2>
             <p className="text-muted-foreground">
-              Daily Predictions ("we," "us," "our," or "Company") operates the Daily Predictions website and service. This page informs you of our policies regarding the collection, use, and disclosure of personal data when you use our service.
+              Daily Predictions ("we," "us," "our," or "Company") operates the
+              Daily Predictions website and service. This page informs you of
+              our policies regarding the collection, use, and disclosure of
+              personal data when you use our service.
             </p>
           </section>
 
           <section>
-            <h2 className="text-2xl font-semibold mb-4">2. Information Collection</h2>
+            <h2 className="text-2xl font-semibold mb-4">
+              2. Information Collection
+            </h2>
             <p className="text-muted-foreground mb-4">
-              We collect information you provide directly to us, such as when you:
+              We collect information you provide directly to us, such as when
+              you:
             </p>
             <ul className="list-disc list-inside space-y-2 text-muted-foreground">
               <li>Create an account or use our service</li>
@@ -58,37 +74,50 @@ export default function Privacy() {
           </section>
 
           <section>
-            <h2 className="text-2xl font-semibold mb-4">3. Use of Information</h2>
+            <h2 className="text-2xl font-semibold mb-4">
+              3. Use of Information
+            </h2>
             <p className="text-muted-foreground">
-              We use the collected information to provide, maintain, and improve our service, send you service-related announcements, and respond to your inquiries. We do not sell, trade, or rent your personal information to third parties.
+              We use the collected information to provide, maintain, and improve
+              our service, send you service-related announcements, and respond
+              to your inquiries. We do not sell, trade, or rent your personal
+              information to third parties.
             </p>
           </section>
 
           <section>
             <h2 className="text-2xl font-semibold mb-4">4. Security</h2>
             <p className="text-muted-foreground">
-              We implement appropriate technical and organizational measures to protect your personal information against unauthorized access, alteration, disclosure, or destruction.
+              We implement appropriate technical and organizational measures to
+              protect your personal information against unauthorized access,
+              alteration, disclosure, or destruction.
             </p>
           </section>
 
           <section>
             <h2 className="text-2xl font-semibold mb-4">5. Cookies</h2>
             <p className="text-muted-foreground">
-              Our service uses cookies to enhance user experience. You can control cookie settings through your browser preferences.
+              Our service uses cookies to enhance user experience. You can
+              control cookie settings through your browser preferences.
             </p>
           </section>
 
           <section>
-            <h2 className="text-2xl font-semibold mb-4">6. Changes to This Privacy Policy</h2>
+            <h2 className="text-2xl font-semibold mb-4">
+              6. Changes to This Privacy Policy
+            </h2>
             <p className="text-muted-foreground">
-              We may update our Privacy Policy from time to time. We will notify you of any changes by posting the new Privacy Policy on this page and updating the "Last updated" date at the top.
+              We may update our Privacy Policy from time to time. We will notify
+              you of any changes by posting the new Privacy Policy on this page
+              and updating the "Last updated" date at the top.
             </p>
           </section>
 
           <section>
             <h2 className="text-2xl font-semibold mb-4">7. Contact Us</h2>
             <p className="text-muted-foreground">
-              If you have questions about this Privacy Policy, please contact us at support@dailypredictions.com
+              If you have questions about this Privacy Policy, please contact us
+              at support@dailypredictions.com
             </p>
           </section>
         </div>

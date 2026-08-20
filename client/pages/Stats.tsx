@@ -1,8 +1,15 @@
 import { useState, useEffect, useRef } from "react";
-import { TrendingUp, AlertCircle, Loader, BarChart3, ArrowUp, ArrowDown, ArrowUpDown } from "lucide-react";
+import {
+  TrendingUp,
+  AlertCircle,
+  Loader,
+  BarChart3,
+  ArrowUp,
+  ArrowDown,
+  ArrowUpDown,
+} from "lucide-react";
 import { Link } from "react-router-dom";
 import { useSEO } from "@/hooks/useSEO";
-import { Hero3DSlider } from "@/components/Hero3DSlider";
 import Chart from "chart.js/auto";
 
 interface PerformanceStat {
@@ -16,7 +23,12 @@ interface PerformanceStat {
   win_rate: number;
 }
 
-type SortKey = "accuracy" | "roi" | "win_rate" | "total_profit_loss" | "total_predictions";
+type SortKey =
+  | "accuracy"
+  | "roi"
+  | "win_rate"
+  | "total_profit_loss"
+  | "total_predictions";
 type SortOrder = "asc" | "desc";
 
 const ChartSection = () => {
@@ -31,19 +43,21 @@ const ChartSection = () => {
         winChartInstance.current.destroy();
       }
       winChartInstance.current = new Chart(winChartRef.current, {
-        type: 'line',
+        type: "line",
         data: {
-          labels: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'],
-          datasets: [{
-            label: 'Prediction Accuracy',
-            data: [62, 70, 68, 79, 85, 81, 91],
-            borderColor: '#39ff14',
-            backgroundColor: 'rgba(57,255,20,0.15)',
-            tension: 0.4,
-            fill: true,
-            pointBackgroundColor: '#39ff14',
-            pointRadius: 5
-          }]
+          labels: ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"],
+          datasets: [
+            {
+              label: "Prediction Accuracy",
+              data: [62, 70, 68, 79, 85, 81, 91],
+              borderColor: "#39ff14",
+              backgroundColor: "rgba(57,255,20,0.15)",
+              tension: 0.4,
+              fill: true,
+              pointBackgroundColor: "#39ff14",
+              pointRadius: 5,
+            },
+          ],
         },
         options: {
           responsive: true,
@@ -51,29 +65,29 @@ const ChartSection = () => {
           plugins: {
             legend: {
               labels: {
-                color: '#ffffff'
-              }
-            }
+                color: "#ffffff",
+              },
+            },
           },
           scales: {
             x: {
               ticks: {
-                color: '#9ca3af'
+                color: "#9ca3af",
               },
               grid: {
-                color: 'rgba(255,255,255,0.05)'
-              }
+                color: "rgba(255,255,255,0.05)",
+              },
             },
             y: {
               ticks: {
-                color: '#9ca3af'
+                color: "#9ca3af",
               },
               grid: {
-                color: 'rgba(255,255,255,0.05)'
-              }
-            }
-          }
-        }
+                color: "rgba(255,255,255,0.05)",
+              },
+            },
+          },
+        },
       });
     }
 
@@ -82,61 +96,57 @@ const ChartSection = () => {
         oddsChartInstance.current.destroy();
       }
       oddsChartInstance.current = new Chart(oddsChartRef.current, {
-        type: 'bar',
+        type: "bar",
         data: {
-          labels: [
-            'Arsenal',
-            'Chelsea',
-            'Liverpool',
-            'Barcelona',
-            'Madrid'
+          labels: ["Arsenal", "Chelsea", "Liverpool", "Barcelona", "Madrid"],
+          datasets: [
+            {
+              label: "Odds Trend",
+              data: [1.9, 2.4, 1.6, 2.8, 1.7],
+              backgroundColor: [
+                "#39ff14",
+                "#00bfff",
+                "#ffcc00",
+                "#ff4d4d",
+                "#9b5cff",
+              ],
+              borderRadius: 12,
+            },
           ],
-          datasets: [{
-            label: 'Odds Trend',
-            data: [1.9, 2.4, 1.6, 2.8, 1.7],
-            backgroundColor: [
-              '#39ff14',
-              '#00bfff',
-              '#ffcc00',
-              '#ff4d4d',
-              '#9b5cff'
-            ],
-            borderRadius: 12
-          }]
         },
         options: {
           responsive: true,
           maintainAspectRatio: true,
           animation: {
             duration: 2000,
-            easing: 'easeOutBounce'
+            easing: "easeOutBounce",
           },
           plugins: {
             legend: {
               labels: {
-                color: '#ffffff'
-              }
-            }
+                color: "#ffffff",
+              },
+            },
           },
           scales: {
             x: {
               ticks: {
-                color: '#9ca3af'
+                color: "#9ca3af",
               },
               grid: {
-                color: 'rgba(255,255,255,0.05)'
-              }
+                color: "rgba(255,255,255,0.05)",
+              },
             },
             y: {
               ticks: {
-                color: '#9ca3af'
+                color: "#9ca3af",
               },
               grid: {
-                color: 'rgba(255,255,255,0.05)'
-              }
-            }
-          }
-        }
+                color: "rgba(255,255,255,0.05)",
+              },
+            },
+          },
+        },
       });
     }
 
@@ -174,12 +184,8 @@ const ChartSection = () => {
       <div className="bg-[#0c1320] rounded-[30px] p-6 border border-slate-700/50">
         <div className="flex items-center justify-between mb-6">
           <div>
-            <h3 className="text-2xl font-bold text-white">
-              ⚡ Odds Movement
-            </h3>
-            <p className="text-gray-400 mt-1">
-              Live betting market trends
-            </p>
+            <h3 className="text-2xl font-bold text-white">⚡ Odds Movement</h3>
+            <p className="text-gray-400 mt-1">Live betting market trends</p>
           </div>
           <div className="bg-blue-500/20 text-blue-400 px-4 py-2 rounded-full text-sm font-semibold">
             Live
@@ -201,7 +207,7 @@ export default function Stats() {
     canonicalUrl: "https://dailyfreepredictions.hyper.co.ke/stats",
   });
 
-    const [stats, setStats] = useState<PerformanceStat[]>([]);
+  const [stats, setStats] = useState<PerformanceStat[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [sortKey, setSortKey] = useState<SortKey>("accuracy");
@@ -254,7 +260,10 @@ export default function Stats() {
       console.log("Processed stats data:", statsData);
       setStats(statsData || []);
     } catch (err) {
-      const errorMessage = err instanceof Error ? err.message : "An error occurred while fetching stats";
+      const errorMessage =
+        err instanceof Error
+          ? err.message
+          : "An error occurred while fetching stats";
       setError(errorMessage);
       console.error("Error fetching stats:", err);
       setStats([]);
@@ -283,18 +292,28 @@ export default function Stats() {
         })
     : [];
 
-  const avgAccuracy = Array.isArray(stats) && stats.length > 0
-    ? (stats.reduce((sum, s) => sum + s.accuracy, 0) / stats.length).toFixed(1)
-    : 0;
+  const avgAccuracy =
+    Array.isArray(stats) && stats.length > 0
+      ? (stats.reduce((sum, s) => sum + s.accuracy, 0) / stats.length).toFixed(
+          1,
+        )
+      : 0;
 
   const totalProfit = Array.isArray(stats)
     ? stats.reduce((sum, s) => sum + s.total_profit_loss, 0)
     : 0;
-  const avgROI = Array.isArray(stats) && stats.length > 0
-    ? (stats.reduce((sum, s) => sum + s.roi, 0) / stats.length).toFixed(1)
-    : 0;
+  const avgROI =
+    Array.isArray(stats) && stats.length > 0
+      ? (stats.reduce((sum, s) => sum + s.roi, 0) / stats.length).toFixed(1)
+      : 0;
 
-  const SortHeader = ({ label, sortKeyVal }: { label: string; sortKeyVal: SortKey }) => (
+  const SortHeader = ({
+    label,
+    sortKeyVal,
+  }: {
+    label: string;
+    sortKeyVal: SortKey;
+  }) => (
     <th
       onClick={() => handleSort(sortKeyVal)}
       className="px-6 py-4 text-left text-sm font-semibold text-slate-300 cursor-pointer hover:bg-slate-700/50 transition-colors"
@@ -318,7 +337,10 @@ export default function Stats() {
       <header className="sticky top-0 z-40 border-b border-slate-800 bg-slate-900/80 backdrop-blur-sm">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3">
           <div className="flex items-center justify-between h-14">
-            <Link to="/" className="flex items-center gap-3 hover:opacity-80 transition-opacity">
+            <Link
+              to="/"
+              className="flex items-center gap-3 hover:opacity-80 transition-opacity"
+            >
               <div className="w-10 h-10 rounded-lg bg-gradient-to-br from-blue-400 to-blue-600 flex items-center justify-center flex-shrink-0">
                 <TrendingUp className="w-6 h-6 text-slate-900" />
               </div>
@@ -331,13 +353,22 @@ export default function Stats() {
             </Link>
 
             <nav className="flex items-center gap-1 sm:gap-6 flex-1 justify-center">
-              <Link to="/" className="px-3 py-2 text-sm font-medium text-slate-300 hover:text-blue-400 hover:bg-slate-800/50 rounded-lg transition-colors">
+              <Link
+                to="/"
+                className="px-3 py-2 text-sm font-medium text-slate-300 hover:text-blue-400 hover:bg-slate-800/50 rounded-lg transition-colors"
+              >
                 Today
               </Link>
-              <Link to="/stats" className="px-3 py-2 text-sm font-medium text-blue-400 bg-blue-400/10 rounded-lg font-semibold">
+              <Link
+                to="/stats"
+                className="px-3 py-2 text-sm font-medium text-blue-400 bg-blue-400/10 rounded-lg font-semibold"
+              >
                 Stats
               </Link>
-              <Link to="/past-predictions" className="px-3 py-2 text-sm font-medium text-slate-300 hover:text-blue-400 hover:bg-slate-800/50 rounded-lg transition-colors">
+              <Link
+                to="/past-predictions"
+                className="px-3 py-2 text-sm font-medium text-slate-300 hover:text-blue-400 hover:bg-slate-800/50 rounded-lg transition-colors"
+              >
                 History
               </Link>
             </nav>
@@ -351,25 +382,25 @@ export default function Stats() {
 
       {/* Main Content */}
       <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-        {/* 3D Hero Slider */}
-        <Hero3DSlider />
-
-        {/* Hero Section */}
-        <div className="mb-12">
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-blue-400/10 border border-blue-400/20 mb-4">
-            <BarChart3 className="w-4 h-4 text-blue-400" />
-            <span className="text-sm font-medium text-blue-400">
-              Performance Analytics
-            </span>
-          </div>
-          <h2 className="text-4xl md:text-5xl font-bold text-white mb-3">
-            Prediction Performance
-          </h2>
-          <p className="text-lg text-slate-300 max-w-2xl">
-            Track accuracy, ROI, and win rates of top tipsters. Use these metrics to
-            make informed decisions about prediction sources.
+        <section
+          className="mb-10 rounded-3xl border border-slate-800 bg-gradient-to-br from-[#12243a] to-[#0b1220] p-7 sm:p-10"
+          aria-labelledby="stats-title"
+        >
+          <p className="mb-3 text-xs font-bold uppercase tracking-[0.16em] text-blue-300">
+            Performance analytics
           </p>
-        </div>
+          <h1
+            id="stats-title"
+            className="font-display text-3xl font-bold tracking-tight text-white sm:text-5xl"
+          >
+            Prediction performance
+          </h1>
+          <p className="mt-4 max-w-2xl text-base leading-7 text-slate-300">
+            Track accuracy, ROI and win rates across available prediction
+            sources. Use the date range and table below to review performance in
+            context.
+          </p>
+        </section>
 
         {/* Loading State */}
         {loading && (
@@ -387,7 +418,9 @@ export default function Stats() {
             <div className="flex items-start gap-3">
               <AlertCircle className="w-5 h-5 text-red-400 flex-shrink-0 mt-0.5" />
               <div>
-                <h3 className="font-semibold text-red-200">Error Loading Stats</h3>
+                <h3 className="font-semibold text-red-200">
+                  Error Loading Stats
+                </h3>
                 <p className="text-sm text-red-300 mt-1">{error}</p>
                 <button
                   onClick={fetchStats}
@@ -404,26 +437,43 @@ export default function Stats() {
         {!loading && Array.isArray(stats) && stats.length > 0 && (
           <div className="grid md:grid-cols-4 gap-4 mb-8">
             <div className="bg-slate-800/50 border border-slate-700 rounded-xl p-6">
-              <div className="text-sm font-medium text-slate-400 mb-2">Total Tipsters</div>
-              <div className="text-3xl font-bold text-white">{stats.length}</div>
+              <div className="text-sm font-medium text-slate-400 mb-2">
+                Total Tipsters
+              </div>
+              <div className="text-3xl font-bold text-white">
+                {stats.length}
+              </div>
               <p className="text-xs text-slate-500 mt-2">Active predictors</p>
             </div>
             <div className="bg-slate-800/50 border border-slate-700 rounded-xl p-6">
-              <div className="text-sm font-medium text-slate-400 mb-2">Avg Accuracy</div>
-              <div className="text-3xl font-bold text-white">{avgAccuracy}%</div>
+              <div className="text-sm font-medium text-slate-400 mb-2">
+                Avg Accuracy
+              </div>
+              <div className="text-3xl font-bold text-white">
+                {avgAccuracy}%
+              </div>
               <p className="text-xs text-slate-500 mt-2">Across all tipsters</p>
             </div>
-            <div className={`bg-slate-800/50 border border-slate-700 rounded-xl p-6`}>
-              <div className={`text-sm font-medium text-slate-400 mb-2`}>Total Profit/Loss</div>
+            <div
+              className={`bg-slate-800/50 border border-slate-700 rounded-xl p-6`}
+            >
+              <div className={`text-sm font-medium text-slate-400 mb-2`}>
+                Total Profit/Loss
+              </div>
               <div className={`text-3xl font-bold text-white`}>
-                {totalProfit >= 0 ? '+' : ''}{totalProfit.toFixed(2)}
+                {totalProfit >= 0 ? "+" : ""}
+                {totalProfit.toFixed(2)}
               </div>
               <p className={`text-xs text-slate-500 mt-2`}>Combined returns</p>
             </div>
             <div className="bg-slate-800/50 border border-slate-700 rounded-xl p-6">
-              <div className="text-sm font-medium text-slate-400 mb-2">Avg ROI</div>
+              <div className="text-sm font-medium text-slate-400 mb-2">
+                Avg ROI
+              </div>
               <div className="text-3xl font-bold text-white">{avgROI}%</div>
-              <p className="text-xs text-slate-500 mt-2">Return on investment</p>
+              <p className="text-xs text-slate-500 mt-2">
+                Return on investment
+              </p>
             </div>
           </div>
         )}
@@ -460,10 +510,16 @@ export default function Stats() {
                     <th className="px-6 py-4 text-left text-sm font-semibold text-slate-300">
                       Rank & Tipster
                     </th>
-                    <SortHeader label="Predictions" sortKeyVal="total_predictions" />
+                    <SortHeader
+                      label="Predictions"
+                      sortKeyVal="total_predictions"
+                    />
                     <SortHeader label="Accuracy" sortKeyVal="accuracy" />
                     <SortHeader label="Win Rate" sortKeyVal="win_rate" />
-                    <SortHeader label="Profit/Loss" sortKeyVal="total_profit_loss" />
+                    <SortHeader
+                      label="Profit/Loss"
+                      sortKeyVal="total_profit_loss"
+                    />
                     <SortHeader label="ROI" sortKeyVal="roi" />
                   </tr>
                 </thead>
@@ -483,7 +539,9 @@ export default function Stats() {
                               <p className="font-medium text-white">
                                 {stat.tipster_name}
                               </p>
-                              <p className="text-xs text-slate-400">{stat.tipster_id}</p>
+                              <p className="text-xs text-slate-400">
+                                {stat.tipster_id}
+                              </p>
                             </div>
                           </div>
                         </div>
@@ -540,7 +598,8 @@ export default function Stats() {
                               : "bg-red-950/50 text-red-400"
                           }`}
                         >
-                          {stat.roi >= 0 ? '+' : ''}{stat.roi.toFixed(1)}%
+                          {stat.roi >= 0 ? "+" : ""}
+                          {stat.roi.toFixed(1)}%
                         </span>
                       </td>
                     </tr>
@@ -552,19 +611,26 @@ export default function Stats() {
         )}
 
         {/* Empty State */}
-        {!loading && filteredAndSortedStats.length === 0 && Array.isArray(stats) && stats.length > 0 && (
-          <div className="text-center py-16">
-            <BarChart3 className="w-12 h-12 text-slate-600 mx-auto mb-4" />
-            <h3 className="text-lg font-semibold text-white mb-2">No Tipsters Match Criteria</h3>
-            <p className="text-slate-400 mb-6">Try adjusting the accuracy filter</p>
-            <button
-              onClick={() => setMinAccuracy(0)}
-              className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors"
-            >
-              Reset Filter
-            </button>
-          </div>
-        )}
+        {!loading &&
+          filteredAndSortedStats.length === 0 &&
+          Array.isArray(stats) &&
+          stats.length > 0 && (
+            <div className="text-center py-16">
+              <BarChart3 className="w-12 h-12 text-slate-600 mx-auto mb-4" />
+              <h3 className="text-lg font-semibold text-white mb-2">
+                No Tipsters Match Criteria
+              </h3>
+              <p className="text-slate-400 mb-6">
+                Try adjusting the accuracy filter
+              </p>
+              <button
+                onClick={() => setMinAccuracy(0)}
+                className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors"
+              >
+                Reset Filter
+              </button>
+            </div>
+          )}
 
         {/* Charts Section */}
         {!loading && Array.isArray(stats) && stats.length > 0 && (
@@ -597,14 +663,12 @@ export default function Stats() {
                     <span className="text-white font-semibold">
                       Arsenal Win Rate
                     </span>
-                    <span className="text-green-400 font-semibold">
-                      82%
-                    </span>
+                    <span className="text-green-400 font-semibold">82%</span>
                   </div>
                   <div className="w-full h-4 bg-[#101826] rounded-full overflow-hidden">
                     <div
                       className="h-full rounded-full bg-gradient-to-r from-green-400 to-green-600 animate-pulse"
-                      style={{ width: '82%' }}
+                      style={{ width: "82%" }}
                     />
                   </div>
                 </div>
@@ -615,14 +679,12 @@ export default function Stats() {
                     <span className="text-white font-semibold">
                       Manchester United
                     </span>
-                    <span className="text-blue-400 font-semibold">
-                      67%
-                    </span>
+                    <span className="text-blue-400 font-semibold">67%</span>
                   </div>
                   <div className="w-full h-4 bg-[#101826] rounded-full overflow-hidden">
                     <div
                       className="h-full rounded-full bg-gradient-to-r from-blue-400 to-blue-600 animate-pulse"
-                      style={{ width: '67%' }}
+                      style={{ width: "67%" }}
                     />
                   </div>
                 </div>
@@ -630,17 +692,13 @@ export default function Stats() {
                 {/* CHELSEA */}
                 <div>
                   <div className="flex justify-between mb-2">
-                    <span className="text-white font-semibold">
-                      Chelsea
-                    </span>
-                    <span className="text-yellow-400 font-semibold">
-                      74%
-                    </span>
+                    <span className="text-white font-semibold">Chelsea</span>
+                    <span className="text-yellow-400 font-semibold">74%</span>
                   </div>
                   <div className="w-full h-4 bg-[#101826] rounded-full overflow-hidden">
                     <div
                       className="h-full rounded-full bg-gradient-to-r from-yellow-400 to-yellow-600 animate-pulse"
-                      style={{ width: '74%' }}
+                      style={{ width: "74%" }}
                     />
                   </div>
                 </div>
@@ -649,19 +707,25 @@ export default function Stats() {
           </section>
         )}
 
-        {!loading && (!Array.isArray(stats) || stats.length === 0) && !error && (
-          <div className="text-center py-16">
-            <BarChart3 className="w-12 h-12 text-slate-600 mx-auto mb-4" />
-            <h3 className="text-lg font-semibold text-white mb-2">No Stats Available</h3>
-            <p className="text-slate-400 mb-6">Check back later for performance data</p>
-            <button
-              onClick={fetchStats}
-              className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors"
-            >
-              Refresh
-            </button>
-          </div>
-        )}
+        {!loading &&
+          (!Array.isArray(stats) || stats.length === 0) &&
+          !error && (
+            <div className="text-center py-16">
+              <BarChart3 className="w-12 h-12 text-slate-600 mx-auto mb-4" />
+              <h3 className="text-lg font-semibold text-white mb-2">
+                No Stats Available
+              </h3>
+              <p className="text-slate-400 mb-6">
+                Check back later for performance data
+              </p>
+              <button
+                onClick={fetchStats}
+                className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors"
+              >
+                Refresh
+              </button>
+            </div>
+          )}
 
         {/* Info Section */}
         {!loading && Array.isArray(stats) && stats.length > 0 && (
@@ -669,19 +733,22 @@ export default function Stats() {
             <div className="bg-slate-800 border border-slate-700 rounded-xl p-6">
               <h3 className="font-semibold text-white mb-2">Accuracy</h3>
               <p className="text-sm text-slate-300">
-                Percentage of correct predictions. Higher values indicate more reliable tipsters.
+                Percentage of correct predictions. Higher values indicate more
+                reliable tipsters.
               </p>
             </div>
             <div className="bg-slate-800 border border-slate-700 rounded-xl p-6">
               <h3 className="font-semibold text-white mb-2">ROI</h3>
               <p className="text-sm text-slate-300">
-                Return on Investment as a percentage. Positive ROI indicates profitable predictions.
+                Return on Investment as a percentage. Positive ROI indicates
+                profitable predictions.
               </p>
             </div>
             <div className="bg-slate-800 border border-slate-700 rounded-xl p-6">
               <h3 className="font-semibold text-white mb-2">Profit/Loss</h3>
               <p className="text-sm text-slate-300">
-                Total earnings or losses from all predictions. Combined returns across the platform.
+                Total earnings or losses from all predictions. Combined returns
+                across the platform.
               </p>
             </div>
           </div>
@@ -696,17 +763,26 @@ export default function Stats() {
               <h4 className="font-semibold text-white mb-4">Product</h4>
               <ul className="space-y-2 text-sm text-slate-400">
                 <li>
-                  <Link to="/" className="hover:text-blue-400 transition-colors">
+                  <Link
+                    to="/"
+                    className="hover:text-blue-400 transition-colors"
+                  >
                     Predictions
                   </Link>
                 </li>
                 <li>
-                  <Link to="/stats" className="hover:text-blue-400 transition-colors">
+                  <Link
+                    to="/stats"
+                    className="hover:text-blue-400 transition-colors"
+                  >
                     Stats
                   </Link>
                 </li>
                 <li>
-                  <Link to="/betting-guides" className="hover:text-blue-400 transition-colors">
+                  <Link
+                    to="/betting-guides"
+                    className="hover:text-blue-400 transition-colors"
+                  >
                     Betting Guides
                   </Link>
                 </li>
@@ -716,12 +792,18 @@ export default function Stats() {
               <h4 className="font-semibold text-white mb-4">Company</h4>
               <ul className="space-y-2 text-sm text-slate-400">
                 <li>
-                  <Link to="/about" className="hover:text-blue-400 transition-colors">
+                  <Link
+                    to="/about"
+                    className="hover:text-blue-400 transition-colors"
+                  >
                     About
                   </Link>
                 </li>
                 <li>
-                  <Link to="/contact" className="hover:text-blue-400 transition-colors">
+                  <Link
+                    to="/contact"
+                    className="hover:text-blue-400 transition-colors"
+                  >
                     Contact
                   </Link>
                 </li>
@@ -731,12 +813,18 @@ export default function Stats() {
               <h4 className="font-semibold text-white mb-4">Legal</h4>
               <ul className="space-y-2 text-sm text-slate-400">
                 <li>
-                  <Link to="/privacy" className="hover:text-blue-400 transition-colors">
+                  <Link
+                    to="/privacy"
+                    className="hover:text-blue-400 transition-colors"
+                  >
                     Privacy
                   </Link>
                 </li>
                 <li>
-                  <Link to="/terms" className="hover:text-blue-400 transition-colors">
+                  <Link
+                    to="/terms"
+                    className="hover:text-blue-400 transition-colors"
+                  >
                     Terms
                   </Link>
                 </li>
@@ -746,12 +834,18 @@ export default function Stats() {
               <h4 className="font-semibold text-white mb-4">Follow</h4>
               <ul className="space-y-2 text-sm text-slate-400">
                 <li>
-                  <a href="#" className="hover:text-blue-400 transition-colors">
+                  <a
+                    href="/news"
+                    className="hover:text-blue-400 transition-colors"
+                  >
                     Twitter
                   </a>
                 </li>
                 <li>
-                  <a href="#" className="hover:text-blue-400 transition-colors">
+                  <a
+                    href="/contact"
+                    className="hover:text-blue-400 transition-colors"
+                  >
                     Discord
                   </a>
                 </li>

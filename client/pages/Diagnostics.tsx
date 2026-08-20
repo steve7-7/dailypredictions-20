@@ -2,7 +2,6 @@ import { useState, useEffect } from "react";
 import { Link } from "react-router-dom";
 import { useSEO } from "@/hooks/useSEO";
 import { AlertCircle, CheckCircle, TrendingUp } from "lucide-react";
-import { Hero3DSlider } from "@/components/Hero3DSlider";
 
 interface DiagnosticResult {
   name: string;
@@ -18,7 +17,7 @@ export default function Diagnostics() {
     noIndex: true,
   });
 
-    const [results, setResults] = useState<DiagnosticResult[]>([]);
+  const [results, setResults] = useState<DiagnosticResult[]>([]);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
@@ -114,7 +113,10 @@ export default function Diagnostics() {
       <header className="sticky top-0 z-40 border-b border-slate-800 bg-slate-900/80 backdrop-blur-sm">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3">
           <div className="flex items-center justify-between h-14">
-            <Link to="/" className="flex items-center gap-3 hover:opacity-80 transition-opacity">
+            <Link
+              to="/"
+              className="flex items-center gap-3 hover:opacity-80 transition-opacity"
+            >
               <div className="w-10 h-10 rounded-lg bg-gradient-to-br from-cyan-400 to-blue-600 flex items-center justify-center flex-shrink-0">
                 <TrendingUp className="w-6 h-6 text-slate-900" />
               </div>
@@ -127,13 +129,22 @@ export default function Diagnostics() {
             </Link>
 
             <nav className="flex items-center gap-1 sm:gap-6 flex-1 justify-center">
-              <Link to="/" className="px-3 py-2 text-sm font-medium text-slate-300 hover:text-cyan-400 hover:bg-slate-800/50 rounded-lg transition-colors">
+              <Link
+                to="/"
+                className="px-3 py-2 text-sm font-medium text-slate-300 hover:text-cyan-400 hover:bg-slate-800/50 rounded-lg transition-colors"
+              >
                 Today
               </Link>
-              <Link to="/stats" className="px-3 py-2 text-sm font-medium text-slate-300 hover:text-cyan-400 hover:bg-slate-800/50 rounded-lg transition-colors">
+              <Link
+                to="/stats"
+                className="px-3 py-2 text-sm font-medium text-slate-300 hover:text-cyan-400 hover:bg-slate-800/50 rounded-lg transition-colors"
+              >
                 Stats
               </Link>
-              <Link to="/past-predictions" className="px-3 py-2 text-sm font-medium text-slate-300 hover:text-cyan-400 hover:bg-slate-800/50 rounded-lg transition-colors">
+              <Link
+                to="/past-predictions"
+                className="px-3 py-2 text-sm font-medium text-slate-300 hover:text-cyan-400 hover:bg-slate-800/50 rounded-lg transition-colors"
+              >
                 History
               </Link>
             </nav>
@@ -146,36 +157,33 @@ export default function Diagnostics() {
       </header>
 
       <main className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-        {/* 3D Hero Slider */}
-        <Hero3DSlider
-          slides={[
-            {
-              id: 1,
-              image:
-                "https://images.unsplash.com/photo-1552664730-d307ca884978?w=1200&h=500&fit=crop",
-              title: "System Diagnostics",
-              description: "Check backend connectivity and API configuration",
-            },
-            {
-              id: 2,
-              image:
-                "https://images.unsplash.com/photo-1517457373614-b7152f800fd1?w=1200&h=500&fit=crop",
-              title: "Health Checks",
-              description: "Monitor system status and performance",
-            },
-            {
-              id: 3,
-              image:
-                "https://images.unsplash.com/photo-1461896836934-ffe607ba8211?w=1200&h=500&fit=crop",
-              title: "API Status",
-              description: "Real-time endpoint and service checks",
-            },
-          ]}
-        />
+        <section
+          className="mb-8 rounded-3xl border border-slate-800 bg-gradient-to-br from-[#12243a] to-[#0b1220] p-7 sm:p-9"
+          aria-labelledby="diagnostics-title"
+        >
+          <p className="mb-3 text-xs font-bold uppercase tracking-[0.16em] text-cyan-300">
+            System tools
+          </p>
+          <h1
+            id="diagnostics-title"
+            className="font-display text-3xl font-bold tracking-tight text-white sm:text-4xl"
+          >
+            System diagnostics
+          </h1>
+          <p className="mt-3 max-w-2xl text-sm leading-6 text-slate-300">
+            Check backend connectivity and API configuration. This technical
+            page is for troubleshooting and is not part of the public prediction
+            record.
+          </p>
+        </section>
 
         <div className="mb-8">
-          <h2 className="text-3xl font-bold text-white mb-2">System Diagnostics</h2>
-          <p className="text-slate-300">Check backend connectivity and API configuration</p>
+          <h2 className="text-3xl font-bold text-white mb-2">
+            System Diagnostics
+          </h2>
+          <p className="text-slate-300">
+            Check backend connectivity and API configuration
+          </p>
         </div>
 
         {loading ? (
@@ -230,14 +238,14 @@ export default function Diagnostics() {
               <h3 className="font-semibold text-white mb-2">Next Steps</h3>
               <ul className="text-sm text-slate-300 space-y-1">
                 <li>
-                  • If "API Key" shows error, ensure RAPIDAPI_KEY is set in your Netlify/Vercel environment variables
+                  • If "API Key" shows error, ensure RAPIDAPI_KEY is set in your
+                  Netlify/Vercel environment variables
                 </li>
                 <li>
-                  • If "Performance Stats API" shows error, check browser console for detailed error messages
+                  • If "Performance Stats API" shows error, check browser
+                  console for detailed error messages
                 </li>
-                <li>
-                  • Run diagnostics again after making changes
-                </li>
+                <li>• Run diagnostics again after making changes</li>
               </ul>
             </div>
 

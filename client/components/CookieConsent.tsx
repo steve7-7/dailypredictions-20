@@ -5,56 +5,65 @@ export function CookieConsent() {
   const [isVisible, setIsVisible] = useState(false);
 
   useEffect(() => {
-    const cookieConsent = localStorage.getItem("cookieConsent");
-    if (!cookieConsent) {
-      setIsVisible(true);
-    }
+    setIsVisible(!localStorage.getItem("cookieConsent"));
   }, []);
 
-  const handleAccept = () => {
-    localStorage.setItem("cookieConsent", "accepted");
-    setIsVisible(false);
-  };
-
-  const handleReject = () => {
-    localStorage.setItem("cookieConsent", "rejected");
+  const saveChoice = (choice: "accepted" | "rejected") => {
+    localStorage.setItem("cookieConsent", choice);
     setIsVisible(false);
   };
 
   if (!isVisible) return null;
 
   return (
-    <div className="fixed bottom-0 left-0 right-0 bg-gray-900 border-t border-gray-800 shadow-lg z-40">
-      <div className="max-w-7xl mx-auto px-4 py-4 flex items-center justify-between gap-4">
-        <div className="flex-1">
-          <p className="text-sm text-gray-300">
-            We use cookies to enhance your experience, analyze site traffic, and serve targeted ads. By continuing to use this site, you consent to our use of cookies.{" "}
-            <a href="/privacy" className="text-[#39ff14] hover:underline">
-              Learn more
+    <aside
+      className="fixed inset-x-3 bottom-3 z-40 rounded-2xl border border-slate-700 bg-[#0b1220]/95 p-4 shadow-2xl backdrop-blur-xl sm:inset-x-auto sm:bottom-5 sm:left-5 sm:max-w-xl"
+      role="dialog"
+      aria-label="Cookie preferences"
+      aria-live="polite"
+    >
+      <div className="flex items-start gap-3">
+        <div className="min-w-0 flex-1">
+          <p className="text-sm font-semibold text-white">
+            Your privacy matters
+          </p>
+          <p className="mt-1 text-xs leading-5 text-slate-400">
+            We use essential storage to remember your preferences and improve
+            the site. Read our{" "}
+            <a
+              href="/privacy"
+              className="font-semibold text-emerald-300 underline-offset-2 hover:underline"
+            >
+              privacy policy
             </a>
+            .
           </p>
         </div>
-        <div className="flex gap-3 shrink-0">
-          <button
-            onClick={handleReject}
-            className="px-4 py-2 text-sm text-gray-400 hover:text-gray-200 transition-colors"
-          >
-            Reject
-          </button>
-          <button
-            onClick={handleAccept}
-            className="px-4 py-2 text-sm bg-[#39ff14] hover:bg-[#39ff14]/90 text-black font-semibold rounded-lg transition-colors"
-          >
-            Accept
-          </button>
-          <button
-            onClick={handleReject}
-            className="p-2 text-gray-400 hover:text-gray-200 transition-colors"
-          >
-            <X size={18} />
-          </button>
-        </div>
+        <button
+          type="button"
+          onClick={() => saveChoice("rejected")}
+          className="rounded-lg p-1 text-slate-500 hover:bg-slate-800 hover:text-white"
+          aria-label="Close cookie notice"
+        >
+          <X className="h-4 w-4" />
+        </button>
       </div>
-    </div>
+      <div className="mt-3 flex flex-wrap justify-end gap-2">
+        <button
+          type="button"
+          onClick={() => saveChoice("rejected")}
+          className="rounded-lg px-3 py-2 text-xs font-semibold text-slate-400 hover:bg-slate-800 hover:text-white"
+        >
+          Decline optional
+        </button>
+        <button
+          type="button"
+          onClick={() => saveChoice("accepted")}
+          className="rounded-lg bg-emerald-400 px-3 py-2 text-xs font-bold text-slate-950 hover:bg-emerald-300"
+        >
+          Accept
+        </button>
+      </div>
+    </aside>
   );
 }

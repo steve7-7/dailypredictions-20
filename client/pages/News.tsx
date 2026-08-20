@@ -1,7 +1,12 @@
 import { useEffect, useState } from "react";
-import { AlertCircle, Loader, Newspaper, ExternalLink, Clock } from "lucide-react";
+import {
+  AlertCircle,
+  Loader,
+  Newspaper,
+  ExternalLink,
+  Clock,
+} from "lucide-react";
 import { useSEO } from "@/hooks/useSEO";
-import { Hero3DSlider } from "@/components/Hero3DSlider";
 
 interface NewsItem {
   id: string;
@@ -37,7 +42,7 @@ export default function News() {
       setError(null);
 
       const response = await fetch(
-        "/api/news?sport=1&timezone=America%2FChicago&langId=1"
+        "/api/news?sport=1&timezone=America%2FChicago&langId=1",
       );
 
       if (!response.ok) {
@@ -92,24 +97,24 @@ export default function News() {
 
       {/* Main Content */}
       <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-        {/* Hero Section */}
-        <Hero3DSlider />
-
-        <div className="mb-12">
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-orange-400/10 border border-orange-400/20 mb-4">
-            <Newspaper className="w-4 h-4 text-orange-400" />
-            <span className="text-sm font-medium text-orange-400">
-              Breaking News
-            </span>
-          </div>
-          <h2 className="text-4xl md:text-5xl font-bold text-white mb-3">
-            Latest Sports News
-          </h2>
-          <p className="text-lg text-slate-300 max-w-2xl">
-            Stay updated with the latest news, match analysis, and breaking
+        <section
+          className="mb-10 rounded-3xl border border-slate-800 bg-gradient-to-br from-[#12243a] to-[#0b1220] p-7 sm:p-10"
+          aria-labelledby="news-title"
+        >
+          <p className="mb-3 text-xs font-bold uppercase tracking-[0.16em] text-orange-300">
+            Latest updates
+          </p>
+          <h1
+            id="news-title"
+            className="font-display text-3xl font-bold tracking-tight text-white sm:text-5xl"
+          >
+            Sports news
+          </h1>
+          <p className="mt-4 max-w-2xl text-base leading-7 text-slate-300">
+            Stay informed with match context, team updates and the latest
             stories from the world of sports.
           </p>
-        </div>
+        </section>
 
         {/* Loading State */}
         {loading && (
@@ -127,7 +132,9 @@ export default function News() {
             <div className="flex items-start gap-3">
               <AlertCircle className="w-5 h-5 text-red-400 flex-shrink-0 mt-0.5" />
               <div>
-                <h3 className="font-semibold text-red-200">Error Loading News</h3>
+                <h3 className="font-semibold text-red-200">
+                  Error Loading News
+                </h3>
                 <p className="text-sm text-red-300 mt-1">{error}</p>
                 <button
                   onClick={fetchNews}
@@ -208,7 +215,9 @@ export default function News() {
         {!loading && news.length === 0 && !error && (
           <div className="text-center py-20">
             <Newspaper className="w-12 h-12 text-slate-600 mx-auto mb-4" />
-            <h3 className="text-lg font-semibold text-white mb-2">No News Available</h3>
+            <h3 className="text-lg font-semibold text-white mb-2">
+              No News Available
+            </h3>
             <p className="text-slate-400 mb-6">Check back later for updates</p>
             <button
               onClick={fetchNews}
@@ -228,17 +237,26 @@ export default function News() {
               <h4 className="font-semibold text-white mb-4">Product</h4>
               <ul className="space-y-2 text-sm text-slate-400">
                 <li>
-                  <a href="/" className="hover:text-orange-400 transition-colors">
+                  <a
+                    href="/"
+                    className="hover:text-orange-400 transition-colors"
+                  >
                     Predictions
                   </a>
                 </li>
                 <li>
-                  <a href="/stats" className="hover:text-orange-400 transition-colors">
+                  <a
+                    href="/stats"
+                    className="hover:text-orange-400 transition-colors"
+                  >
                     Stats
                   </a>
                 </li>
                 <li>
-                  <a href="/news" className="hover:text-orange-400 transition-colors">
+                  <a
+                    href="/news"
+                    className="hover:text-orange-400 transition-colors"
+                  >
                     News
                   </a>
                 </li>
@@ -248,12 +266,18 @@ export default function News() {
               <h4 className="font-semibold text-white mb-4">Resources</h4>
               <ul className="space-y-2 text-sm text-slate-400">
                 <li>
-                  <a href="/betting-guides" className="hover:text-orange-400 transition-colors">
+                  <a
+                    href="/betting-guides"
+                    className="hover:text-orange-400 transition-colors"
+                  >
                     Betting Guides
                   </a>
                 </li>
                 <li>
-                  <a href="/about" className="hover:text-orange-400 transition-colors">
+                  <a
+                    href="/about"
+                    className="hover:text-orange-400 transition-colors"
+                  >
                     About
                   </a>
                 </li>
@@ -263,12 +287,18 @@ export default function News() {
               <h4 className="font-semibold text-white mb-4">Legal</h4>
               <ul className="space-y-2 text-sm text-slate-400">
                 <li>
-                  <a href="/privacy" className="hover:text-orange-400 transition-colors">
+                  <a
+                    href="/privacy"
+                    className="hover:text-orange-400 transition-colors"
+                  >
                     Privacy
                   </a>
                 </li>
                 <li>
-                  <a href="/terms" className="hover:text-orange-400 transition-colors">
+                  <a
+                    href="/terms"
+                    className="hover:text-orange-400 transition-colors"
+                  >
                     Terms
                   </a>
                 </li>
@@ -278,12 +308,18 @@ export default function News() {
               <h4 className="font-semibold text-white mb-4">Follow</h4>
               <ul className="space-y-2 text-sm text-slate-400">
                 <li>
-                  <a href="#" className="hover:text-orange-400 transition-colors">
+                  <a
+                    href="/news"
+                    className="hover:text-orange-400 transition-colors"
+                  >
                     Twitter
                   </a>
                 </li>
                 <li>
-                  <a href="#" className="hover:text-orange-400 transition-colors">
+                  <a
+                    href="/contact"
+                    className="hover:text-orange-400 transition-colors"
+                  >
                     Discord
                   </a>
                 </li>

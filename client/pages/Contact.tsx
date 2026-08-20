@@ -2,8 +2,16 @@ import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Hero3DSlider } from "@/components/Hero3DSlider";
+import { useSEO } from "@/hooks/useSEO";
 
 export default function Contact() {
+  useSEO({
+    title: "Contact ScorePredicted",
+    description:
+      "Contact the ScorePredicted team with questions, feedback or partnership enquiries.",
+    canonicalUrl: "https://dailyfreepredictions.hyper.co.ke/contact",
+  });
+
   const [formData, setFormData] = useState({
     name: "",
     email: "",
@@ -12,9 +20,11 @@ export default function Contact() {
   });
   const [submitted, setSubmitted] = useState(false);
 
-  const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
+  const handleChange = (
+    e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>,
+  ) => {
     const { name, value } = e.target;
-    setFormData(prev => ({ ...prev, [name]: value }));
+    setFormData((prev) => ({ ...prev, [name]: value }));
   };
 
   const handleSubmit = (e: React.FormEvent) => {
@@ -62,21 +72,34 @@ export default function Contact() {
           <section>
             <h2 className="text-2xl font-semibold mb-4">Get In Touch</h2>
             <p className="text-muted-foreground mb-6">
-              Have questions, feedback, or suggestions? We'd love to hear from you. Fill out the form below and we'll get back to you as soon as possible.
+              Have questions, feedback, or suggestions? We'd love to hear from
+              you. Fill out the form below and we'll get back to you as soon as
+              possible.
             </p>
 
             {submitted && (
-              <div className="mb-6 p-4 bg-primary/10 border border-primary rounded-lg text-primary">
+              <div
+                role="status"
+                aria-live="polite"
+                className="mb-6 rounded-lg border border-primary bg-primary/10 p-4 text-primary"
+              >
                 Thank you for your message! We'll be in touch soon.
               </div>
             )}
 
             <form onSubmit={handleSubmit} className="space-y-4">
               <div>
-                <label className="block text-sm font-medium mb-2">Name</label>
+                <label
+                  htmlFor="contact-name"
+                  className="mb-2 block text-sm font-medium"
+                >
+                  Name
+                </label>
                 <Input
                   type="text"
+                  id="contact-name"
                   name="name"
+                  autoComplete="name"
                   value={formData.name}
                   onChange={handleChange}
                   placeholder="Your name"
@@ -86,10 +109,17 @@ export default function Contact() {
               </div>
 
               <div>
-                <label className="block text-sm font-medium mb-2">Email</label>
+                <label
+                  htmlFor="contact-email"
+                  className="mb-2 block text-sm font-medium"
+                >
+                  Email
+                </label>
                 <Input
                   type="email"
+                  id="contact-email"
                   name="email"
+                  autoComplete="email"
                   value={formData.email}
                   onChange={handleChange}
                   placeholder="your@email.com"
@@ -99,7 +129,9 @@ export default function Contact() {
               </div>
 
               <div>
-                <label className="block text-sm font-medium mb-2">Subject</label>
+                <label className="block text-sm font-medium mb-2">
+                  Subject
+                </label>
                 <Input
                   type="text"
                   name="subject"
@@ -112,7 +144,9 @@ export default function Contact() {
               </div>
 
               <div>
-                <label className="block text-sm font-medium mb-2">Message</label>
+                <label className="block text-sm font-medium mb-2">
+                  Message
+                </label>
                 <textarea
                   name="message"
                   value={formData.message}
@@ -131,7 +165,9 @@ export default function Contact() {
           </section>
 
           <section className="pt-8 border-t border-border">
-            <h3 className="text-xl font-semibold mb-4">Other Ways to Reach Us</h3>
+            <h3 className="text-xl font-semibold mb-4">
+              Other Ways to Reach Us
+            </h3>
             <div className="space-y-2 text-muted-foreground">
               <p>Email: support@dailypredictions.com</p>
               <p>Response time: Within 24-48 hours</p>

@@ -13,6 +13,7 @@ import {
 } from "lucide-react";
 import { Link } from "react-router-dom";
 import { useSEO } from "@/hooks/useSEO";
+import { attachPredictionAssets } from "@/services/espnAssets";
 
 interface Prediction {
   id: number;
@@ -30,6 +31,11 @@ interface Prediction {
   market: string;
   result: string;
   last_update_at: string;
+  /** ESPN artwork — added client-side by attachPredictionAssets (optional). */
+  homeLogo?: string;
+  awayLogo?: string;
+  leagueLogo?: string;
+  leagueFlag?: string;
 }
 
 const PREDICTIONS_CACHE_KEY = "scorepredicted:today-predictions";
@@ -51,6 +57,11 @@ const FAQ_ITEMS = [
       "Visit the prediction history and performance pages to review settled picks, results and the date range used for each summary.",
   },
 ];
+
+function hideBrokenImage(e: React.SyntheticEvent<HTMLImageElement>) {
+  // Missing/errored artwork falls back to the plain team/competition text.
+  e.currentTarget.style.display = "none";
+}
 
 function readCachedPredictions(): Prediction[] {
   try {
@@ -157,10 +168,24 @@ export default function Index() {
 
   useEffect(() => {
     let cancelled = false;
+
+    // Same ESPN enrichment as the prediction board: crests + league flag.
+    // Fail-soft — any error leaves the plain-text card untouched.
+    const applyEnrichment = (rows: Prediction[]) => {
+      attachPredictionAssets(rows)
+        .then((enriched) => {
+          if (!cancelled) {
+            setPredictions((prev) => (prev === rows ? enriched : prev));
+          }
+        })
+        .catch(() => undefined);
+    };
+
     const cached = readCachedPredictions();
     if (cached.length) {
       setPredictions(cached);
       setLoading(false);
+      applyEnrichment(cached);
     }
 
     const fetchPredictions = async () => {
@@ -178,6 +203,7 @@ export default function Index() {
         if (!cancelled) {
           setPredictions(predictionsData);
           cachePredictions(predictionsData);
+          applyEnrichment(predictionsData);
         }
       } catch (err) {
         if (cancelled) return;
@@ -206,7 +232,7 @@ export default function Index() {
   return (
     <div className="w-full">
       {/* Main Content */}
-      <main className="w-full">
+      <div className="w-full">
         {/* Lightweight hero: useful content is visible immediately, without a heavy slider. */}
         <section
           className="relative mb-8 overflow-hidden rounded-3xl border border-slate-800 bg-gradient-to-br from-[#12243a] via-[#0e1b2d] to-[#0b1220] p-6 shadow-2xl sm:p-10 lg:p-12"
@@ -368,7 +394,15 @@ export default function Index() {
                 <div className="p-6 pb-4 border-b border-slate-700">
                   <div className="flex items-center justify-between mb-3">
                     <div>
-                      <span className="text-xs font-semibold text-slate-400 uppercase tracking-wide">
+                      <span className="flex items-center gap-1.5 text-xs font-semibold text-slate-400 uppercase tracking-wide">
+                        {match.leagueFlag && (
+                          <img
+                            src={match.leagueFlag}
+                            alt=""
+                            className="h-3 w-4 shrink-0 rounded-[2px] object-cover"
+                            onError={hideBrokenImage}
+                          />
+                        )}
                         {match.competition_name}
                       </span>
                       <p className="text-xs text-slate-500 mt-1">
@@ -381,14 +415,30 @@ export default function Index() {
                     </span>
                   </div>
                   <div className="flex items-center justify-between text-slate-200 mt-4">
-                    <div className="text-sm font-medium flex-1">
-                      {match.home_team}
+                    <div className="flex min-w-0 flex-1 items-center gap-2 text-sm font-medium">
+                      {match.homeLogo && (
+                        <img
+                          src={match.homeLogo}
+                          alt=""
+                          className="h-6 w-6 shrink-0 object-contain"
+                          onError={hideBrokenImage}
+                        />
+                      )}
+                      <span className="truncate">{match.home_team}</span>
                     </div>
-                    <span className="text-xs text-slate-400 px-2 whitespace-nowrap">
+                    <span className="shrink-0 px-2 text-xs whitespace-nowrap text-slate-400">
                       {formatTime(match.start_date)}
                     </span>
-                    <div className="text-sm font-medium flex-1 text-right">
-                      {match.away_team}
+                    <div className="flex min-w-0 flex-1 items-center justify-end gap-2 text-sm font-medium">
+                      <span className="truncate">{match.away_team}</span>
+                      {match.awayLogo && (
+                        <img
+                          src={match.awayLogo}
+                          alt=""
+                          className="h-6 w-6 shrink-0 object-contain"
+                          onError={hideBrokenImage}
+                        />
+                      )}
                     </div>
                   </div>
                 </div>
@@ -610,7 +660,7 @@ export default function Index() {
             </div>
           </div>
         </section>
-      </main>
+      </div>
 
       {/* Footer */}
       <footer className="border-t border-slate-800 bg-slate-900 mt-16">

@@ -1,6 +1,5 @@
 import { useState, useEffect } from "react";
 import {
-  TrendingUp,
   AlertCircle,
   Loader,
   Zap,
@@ -137,60 +136,8 @@ export default function Accumulators() {
   return (
     <div className="min-h-screen bg-gradient-to-b from-slate-950 via-slate-900 to-slate-950">
       {/* Header */}
-      <header className="sticky top-0 z-40 border-b border-slate-800 bg-slate-900/80 backdrop-blur-sm">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3">
-          <div className="flex items-center justify-between h-14">
-            <Link
-              to="/"
-              className="flex items-center gap-3 hover:opacity-80 transition-opacity"
-            >
-              <div className="w-10 h-10 rounded-lg bg-gradient-to-br from-purple-400 to-pink-600 flex items-center justify-center flex-shrink-0">
-                <TrendingUp className="w-6 h-6 text-slate-900" />
-              </div>
-              <div className="hidden sm:block">
-                <h1 className="text-lg font-bold text-white leading-tight">
-                  ScorePredicted
-                </h1>
-                <p className="text-xs text-slate-400">Predictions</p>
-              </div>
-            </Link>
-
-            <nav className="flex items-center gap-1 sm:gap-6 flex-1 justify-center">
-              <Link
-                to="/previous-results"
-                className="px-3 py-2 text-sm font-medium text-slate-300 hover:text-purple-400 hover:bg-slate-800/50 rounded-lg transition-colors"
-              >
-                Results
-              </Link>
-              <Link
-                to="/"
-                className="px-3 py-2 text-sm font-medium text-slate-300 hover:text-purple-400 hover:bg-slate-800/50 rounded-lg transition-colors"
-              >
-                Today
-              </Link>
-              <Link
-                to="/accumulators"
-                className="px-3 py-2 text-sm font-medium text-purple-400 bg-purple-400/10 rounded-lg font-semibold"
-              >
-                Accumulators
-              </Link>
-              <Link
-                to="/stats"
-                className="px-3 py-2 text-sm font-medium text-slate-300 hover:text-purple-400 hover:bg-slate-800/50 rounded-lg transition-colors"
-              >
-                Stats
-              </Link>
-            </nav>
-
-            <div className="flex-shrink-0">
-              <p className="text-xs text-slate-400">Builds</p>
-            </div>
-          </div>
-        </div>
-      </header>
-
       {/* Main Content */}
-      <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
         <section
           className="mb-10 rounded-3xl border border-slate-800 bg-gradient-to-br from-[#12243a] to-[#0b1220] p-7 sm:p-10"
           aria-labelledby="accumulators-title"
@@ -345,7 +292,7 @@ export default function Accumulators() {
             </button>
           </div>
         )}
-      </main>
+      </div>
 
       {/* Footer */}
       <footer className="border-t border-slate-800 bg-slate-900 mt-16">

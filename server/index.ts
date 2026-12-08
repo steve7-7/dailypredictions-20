@@ -15,6 +15,7 @@ import { handleTeamMedia } from "./routes/team-media";
 import { handlePages } from "./routes/pages";
 import { handleGetFlag } from "./routes/flags";
 import { handleGetNews } from "./routes/news";
+import { handleEspnAssets } from "./routes/espn-assets";
 
 export function createServer() {
   const app = express();
@@ -50,6 +51,7 @@ export function createServer() {
   app.get("/api/team/:teamId/media", handleTeamMedia);
   app.get("/api/flag", handleGetFlag);
   app.get("/api/news", handleGetNews);
+  app.get("/api/espn-assets", handleEspnAssets);
 
   return app;
 }

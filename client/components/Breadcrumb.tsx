@@ -11,6 +11,7 @@ export function Breadcrumb() {
 
   const pathMap: Record<string, string> = {
     "/": "Home",
+    "/sports-prediction": "Sports Prediction",
     "/stats": "Stats",
     "/past-predictions": "History",
     "/previous-results": "Results",
@@ -52,7 +53,7 @@ export function Breadcrumb() {
     <nav className="mb-6 flex items-center gap-2 text-sm">
       <Link
         to="/"
-        className="flex items-center gap-1 text-slate-400 hover:text-[#39ff14] transition-colors"
+        className="flex items-center gap-1 text-slate-400 hover:text-emerald-300 transition-colors"
       >
         <Home className="w-4 h-4" />
         <span>Home</span>
@@ -62,11 +63,11 @@ export function Breadcrumb() {
         <div key={item.path} className="flex items-center gap-2">
           <ChevronRight className="w-4 h-4 text-slate-600" />
           {index === breadcrumbs.length - 2 ? (
-            <span className="text-[#39ff14] font-semibold">{item.label}</span>
+            <span className="text-emerald-300 font-semibold">{item.label}</span>
           ) : (
             <Link
               to={item.path}
-              className="text-slate-400 hover:text-[#39ff14] transition-colors"
+              className="text-slate-400 hover:text-emerald-300 transition-colors"
             >
               {item.label}
             </Link>

@@ -7,6 +7,7 @@ import {
   History,
   LayoutDashboard,
   Radio,
+  Target,
   Trophy,
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
@@ -15,8 +16,6 @@ import {
   SidebarContent,
   SidebarFooter,
   SidebarHeader,
-  SidebarTrigger,
-  useSidebar,
 } from "./ui/sidebar";
 
 interface NavItem {
@@ -27,6 +26,7 @@ interface NavItem {
 
 const navItems: NavItem[] = [
   { href: "/", label: "Today's predictions", icon: LayoutDashboard },
+  { href: "/sports-prediction", label: "Sports prediction", icon: Target },
   { href: "/stats", label: "Performance stats", icon: BarChart3 },
   { href: "/past-predictions", label: "Prediction history", icon: History },
   { href: "/live", label: "Live matches", icon: Radio },
@@ -37,13 +37,9 @@ const navItems: NavItem[] = [
 
 export function Sidebar() {
   const location = useLocation();
-  const { isMobile } = useSidebar();
 
   return (
     <>
-      {isMobile && (
-        <SidebarTrigger className="fixed left-4 top-4 z-50 border border-slate-700 bg-slate-900 text-slate-100 shadow-lg" />
-      )}
       <UISidebar
         className="border-r border-slate-800/80 bg-[#0b1220]"
         style={

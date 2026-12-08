@@ -1,4 +1,4 @@
-import { useLocation } from "react-router-dom";
+import { Link, useLocation } from "react-router-dom";
 import { useEffect } from "react";
 import { useSEO } from "@/hooks/useSEO";
 
@@ -20,14 +20,20 @@ const NotFound = () => {
   }, [location.pathname]);
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gray-100">
-      <div className="text-center">
-        <h1 className="text-4xl font-bold mb-4">404</h1>
-        <p className="text-xl text-gray-600 mb-4">Oops! Page not found</p>
-        <a href="/" className="text-blue-500 hover:text-blue-700 underline">
-          Return to Home
-        </a>
-      </div>
+    <div className="flex min-h-[60vh] flex-col items-center justify-center py-16 text-center">
+      <p className="mb-4 text-xs font-bold uppercase tracking-[0.18em] text-emerald-300">
+        Error 404
+      </p>
+      <h1 className="font-display text-5xl font-bold tracking-tight text-white">
+        404
+      </h1>
+      <p className="mt-3 text-lg text-slate-400">Oops! Page not found</p>
+      <Link
+        to="/"
+        className="mt-6 inline-flex items-center gap-2 rounded-lg bg-emerald-400 px-5 py-2.5 text-sm font-bold text-slate-950 transition-colors hover:bg-emerald-300"
+      >
+        Return to Home
+      </Link>
     </div>
   );
 };

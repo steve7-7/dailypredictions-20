@@ -12,7 +12,7 @@ export default function BettingGuides() {
 
   return (
     <div className="min-h-screen bg-gradient-to-b from-slate-950 via-slate-900 to-slate-950">
-      <main className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
+      <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
         <section
           className="mb-10 rounded-3xl border border-slate-800 bg-gradient-to-br from-[#12243a] to-[#0b1220] p-7 sm:p-10"
           aria-labelledby="guides-title"
@@ -232,7 +232,7 @@ export default function BettingGuides() {
             </div>
           </section>
         </div>
-      </main>
+      </div>
     </div>
   );
 }

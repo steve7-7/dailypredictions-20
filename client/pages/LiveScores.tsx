@@ -132,7 +132,7 @@ export default function LiveScores() {
 
   return (
     <div className="min-h-screen bg-gradient-to-b from-slate-950 via-slate-900 to-slate-950">
-      <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
         <section
           className="mb-10 rounded-3xl border border-slate-800 bg-gradient-to-br from-[#12243a] to-[#0b1220] p-7 sm:p-10"
           aria-labelledby="live-title"
@@ -384,7 +384,7 @@ export default function LiveScores() {
             </p>
           </div>
         )}
-      </main>
+      </div>
 
       {/* Footer */}
       <footer className="border-t border-slate-800 bg-slate-900 mt-16">

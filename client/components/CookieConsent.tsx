@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { Link } from "react-router-dom";
 import { X } from "lucide-react";
 
 export function CookieConsent() {
@@ -30,12 +31,12 @@ export function CookieConsent() {
           <p className="mt-1 text-xs leading-5 text-slate-400">
             We use essential storage to remember your preferences and improve
             the site. Read our{" "}
-            <a
-              href="/privacy"
+            <Link
+              to="/privacy"
               className="font-semibold text-emerald-300 underline-offset-2 hover:underline"
             >
               privacy policy
-            </a>
+            </Link>
             .
           </p>
         </div>

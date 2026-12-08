@@ -1,0 +1,156 @@
+import { afterEach, describe, expect, it, vi } from "vitest";
+import {
+  fetchSupabaseHistory,
+  mapSupabaseRow,
+  splitFixture,
+  type SupabasePredictionRow,
+} from "./supabaseHistory";
+
+const baseRow: SupabasePredictionRow = {
+  id: "abc",
+  fixture_name: "Man City vs Arsenal",
+  prediction_type: "Over 2.5 Goals",
+  odd_value: 2.1,
+  status: "win",
+  access_level: "free",
+  created_at: "2026-06-15T00:00:00.000Z",
+};
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+});
+
+describe("splitFixture", () => {
+  it("splits a standard 'Home vs Away' fixture", () => {
+    expect(splitFixture("Man City vs Arsenal")).toEqual({
+      home: "Man City",
+      away: "Arsenal",
+    });
+  });
+
+  it("tolerates 'vs.' and extra spacing", () => {
+    expect(splitFixture("Lakers  vs.  Warriors")).toEqual({
+      home: "Lakers",
+      away: "Warriors",
+    });
+  });
+
+  it("keeps the whole name when there is no separator", () => {
+    expect(splitFixture("BTC/USDT Analysis")).toEqual({
+      home: "BTC/USDT Analysis",
+      away: "",
+    });
+  });
+});
+
+describe("mapSupabaseRow", () => {
+  it("maps a settled win onto the history page shape", () => {
+    const match = mapSupabaseRow(baseRow);
+
+    expect(match.match_dat).toBe("2026-06-15T00:00:00.000Z");
+    expect(match.home_team).toBe("Man City");
+    expect(match.away_team).toBe("Arsenal");
+    expect(match.tip).toBe("Over 2.5 Goals");
+    expect(match.tip_odd).toBe(2.1);
+    expect(match.fair_odd).toBe(2.1); // no fair price in source → neutral edge
+    expect(match.result).toBe("WIN");
+    expect(match.tip_successful).toBe(true);
+    expect(match.tip_profit).toBeCloseTo(1.1); // +(odd − 1)
+    expect(match.pending).toBe(false);
+    // Fields the table does not carry stay empty for page fallbacks.
+    expect(match.sport).toBe("");
+    expect(match.country).toBe("");
+    expect(match.league).toBe("");
+  });
+
+  it("maps a loss to an unsuccessful tip with −1 unit", () => {
+    const match = mapSupabaseRow({ ...baseRow, status: "loss" });
+
+    expect(match.result).toBe("LOSS");
+    expect(match.tip_successful).toBe(false);
+    expect(match.tip_profit).toBe(-1);
+    expect(match.pending).toBe(false);
+  });
+
+  it("marks pending rows as unsettled with zero profit", () => {
+    const match = mapSupabaseRow({ ...baseRow, status: "pending" });
+
+    expect(match.result).toBe("PENDING");
+    expect(match.tip_successful).toBe(false);
+    expect(match.tip_profit).toBe(0);
+    expect(match.pending).toBe(true);
+  });
+
+  it("coerces string odds and tolerates a missing status", () => {
+    const match = mapSupabaseRow({
+      ...baseRow,
+      odd_value: "1.65",
+      status: null,
+    });
+
+    expect(match.tip_odd).toBe(1.65);
+    expect(match.result).toBe("");
+    expect(match.tip_successful).toBe(false);
+    expect(match.pending).toBe(false);
+  });
+});
+
+describe("fetchSupabaseHistory", () => {
+  it("GETs PostgREST with the anon key and maps the rows", async () => {
+    const fetchMock = vi.fn().mockResolvedValue({
+      ok: true,
+      status: 200,
+      statusText: "OK",
+      json: async () => [baseRow],
+    });
+    vi.stubGlobal("fetch", fetchMock);
+
+    const rows = await fetchSupabaseHistory();
+
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    const [url, init] = fetchMock.mock.calls[0];
+    expect(String(url)).toContain(
+      "https://vgofxfjbcaplgrhodxmn.supabase.co/rest/v1/predictions",
+    );
+    expect(String(url)).toContain("order=created_at.desc");
+    const headers = init.headers as Record<string, string>;
+    expect(headers.apikey).toBeTruthy();
+    expect(headers.Authorization).toBe(`Bearer ${headers.apikey}`);
+
+    expect(rows).toHaveLength(1);
+    expect(rows[0].home_team).toBe("Man City");
+    expect(rows[0].tip_successful).toBe(true);
+  });
+
+  it("throws on a non-2xx response so callers can fall back", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValue({
+        ok: false,
+        status: 401,
+        statusText: "Unauthorized",
+        json: async () => [],
+      }),
+    );
+
+    await expect(fetchSupabaseHistory()).rejects.toThrow(
+      "Supabase 401 Unauthorized",
+    );
+  });
+
+  it("throws on a non-array payload", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValue({
+        ok: true,
+        status: 200,
+        statusText: "OK",
+        json: async () => ({ message: "unexpected" }),
+      }),
+    );
+
+    await expect(fetchSupabaseHistory()).rejects.toThrow(
+      "unexpected payload",
+    );
+  });
+});

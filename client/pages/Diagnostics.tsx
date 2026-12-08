@@ -1,7 +1,6 @@
 import { useState, useEffect } from "react";
-import { Link } from "react-router-dom";
 import { useSEO } from "@/hooks/useSEO";
-import { AlertCircle, CheckCircle, TrendingUp } from "lucide-react";
+import { AlertCircle, CheckCircle } from "lucide-react";
 
 interface DiagnosticResult {
   name: string;
@@ -110,53 +109,7 @@ export default function Diagnostics() {
 
   return (
     <div className="min-h-screen bg-gradient-to-b from-slate-950 via-slate-900 to-slate-950">
-      <header className="sticky top-0 z-40 border-b border-slate-800 bg-slate-900/80 backdrop-blur-sm">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3">
-          <div className="flex items-center justify-between h-14">
-            <Link
-              to="/"
-              className="flex items-center gap-3 hover:opacity-80 transition-opacity"
-            >
-              <div className="w-10 h-10 rounded-lg bg-gradient-to-br from-cyan-400 to-blue-600 flex items-center justify-center flex-shrink-0">
-                <TrendingUp className="w-6 h-6 text-slate-900" />
-              </div>
-              <div className="hidden sm:block">
-                <h1 className="text-lg font-bold text-white leading-tight">
-                  ScorePredicted
-                </h1>
-                <p className="text-xs text-slate-400">Predictions</p>
-              </div>
-            </Link>
-
-            <nav className="flex items-center gap-1 sm:gap-6 flex-1 justify-center">
-              <Link
-                to="/"
-                className="px-3 py-2 text-sm font-medium text-slate-300 hover:text-cyan-400 hover:bg-slate-800/50 rounded-lg transition-colors"
-              >
-                Today
-              </Link>
-              <Link
-                to="/stats"
-                className="px-3 py-2 text-sm font-medium text-slate-300 hover:text-cyan-400 hover:bg-slate-800/50 rounded-lg transition-colors"
-              >
-                Stats
-              </Link>
-              <Link
-                to="/past-predictions"
-                className="px-3 py-2 text-sm font-medium text-slate-300 hover:text-cyan-400 hover:bg-slate-800/50 rounded-lg transition-colors"
-              >
-                History
-              </Link>
-            </nav>
-
-            <div className="flex-shrink-0">
-              <p className="text-xs text-slate-400">Diagnostics</p>
-            </div>
-          </div>
-        </div>
-      </header>
-
-      <main className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+      <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
         <section
           className="mb-8 rounded-3xl border border-slate-800 bg-gradient-to-br from-[#12243a] to-[#0b1220] p-7 sm:p-9"
           aria-labelledby="diagnostics-title"
@@ -257,7 +210,7 @@ export default function Diagnostics() {
             </button>
           </div>
         )}
-      </main>
+      </div>
     </div>
   );
 }

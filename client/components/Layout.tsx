@@ -11,14 +11,18 @@ interface LayoutProps {
 export function Layout({ children }: LayoutProps) {
   return (
     <SidebarProvider>
-      <div className="min-h-screen bg-[#070d18] text-slate-100">
+      {/* Flex row so the sidebar's in-flow spacer sits beside <main> instead of
+          pushing all page content below a full-viewport-height block. */}
+      <div className="flex min-h-screen bg-[#070d18] text-slate-100">
         <Sidebar />
-        <main className="min-h-screen w-full overflow-x-hidden lg:pl-0">
+        <main className="min-h-screen min-w-0 flex-1 overflow-x-hidden">
           <header className="sticky top-0 z-30 border-b border-slate-800/80 bg-[#070d18]/90 backdrop-blur-xl">
             <div className="flex h-16 items-center justify-between px-4 sm:px-6 lg:px-10">
               <div className="flex items-center gap-3">
+                {/* Visible at every breakpoint: on mobile this is the only
+                    sidebar trigger (it used to float over the logo). */}
                 <SidebarTrigger
-                  className="hidden border-slate-700 text-slate-300 md:flex"
+                  className="border-slate-700 text-slate-300"
                   aria-label="Toggle navigation"
                 />
                 <Link

@@ -15,11 +15,13 @@ import {
   ChevronDown,
   ChevronUp,
   Trophy,
+  Clock,
 } from "lucide-react";
 import { Link } from "react-router-dom";
 import { useSEO } from "@/hooks/useSEO";
+import { fetchSupabaseHistory } from "@/services/supabaseHistory";
 
-interface HistoryMatch {
+export interface HistoryMatch {
   match_dat: string;
   sport: string;
   country: string;
@@ -32,6 +34,8 @@ interface HistoryMatch {
   result: string;
   tip_successful: boolean | string | number;
   tip_profit: number;
+  /** Supabase rows: status === "pending" (unsettled). Absent on legacy rows. */
+  pending?: boolean;
 }
 
 type FilterStatus = "all" | "won" | "lost";
@@ -85,9 +89,20 @@ export default function PastPredictions() {
     try {
       setLoading(true);
       setError(null);
-      const res = await fetch("/api/betigolo-history");
-      if (!res.ok) throw new Error(`${res.status} ${res.statusText}`);
-      const data: HistoryMatch[] = await res.json();
+      // Primary source: Supabase public.predictions (read-only, anon role).
+      // Fallback: legacy history feed — keeps the page working offline/RLS-down.
+      let data: HistoryMatch[];
+      try {
+        data = await fetchSupabaseHistory();
+      } catch (supabaseErr) {
+        console.warn(
+          "[history] Supabase unavailable, falling back to legacy feed:",
+          supabaseErr,
+        );
+        const res = await fetch("/api/betigolo-history");
+        if (!res.ok) throw new Error(`${res.status} ${res.statusText}`);
+        data = (await res.json()) as HistoryMatch[];
+      }
       const sorted = [...data].sort(
         (a, b) =>
           new Date(b.match_dat).getTime() - new Date(a.match_dat).getTime(),
@@ -112,12 +127,13 @@ export default function PastPredictions() {
 
   const leagues = useMemo(() => {
     const set = new Set(matches.map((m) => m.league));
-    return ["all", ...Array.from(set).sort()];
+    // Supabase rows carry no league — omit empty labels from the dropdown.
+    return ["all", ...Array.from(set).filter(Boolean).sort()];
   }, [matches]);
 
   const countries = useMemo(() => {
     const set = new Set(matches.map((m) => m.country));
-    return ["all", ...Array.from(set).sort()];
+    return ["all", ...Array.from(set).filter(Boolean).sort()];
   }, [matches]);
 
   const filtered = useMemo(() => {
@@ -127,8 +143,9 @@ export default function PastPredictions() {
         m.tip_successful === true ||
         m.tip_successful === "true" ||
         m.tip_successful === 1;
+      const isPending = m.pending === true;
       if (filter === "won" && !isWon) return false;
-      if (filter === "lost" && isWon) return false;
+      if (filter === "lost" && (isWon || isPending)) return false;
       if (leagueFilter !== "all" && m.league !== leagueFilter) return false;
       if (countryFilter !== "all" && m.country !== countryFilter) return false;
       if (search.trim()) {
@@ -149,7 +166,8 @@ export default function PastPredictions() {
   const hasMore = paginated.length < filtered.length;
 
   const won = matches.filter((m) => m.tip_successful).length;
-  const lost = matches.filter((m) => !m.tip_successful).length;
+  const lost = matches.filter((m) => !m.tip_successful && m.pending !== true)
+    .length;
   const winRate =
     won + lost > 0 ? ((won / (won + lost)) * 100).toFixed(1) : "0";
   const totalProfit = matches.reduce((s, m) => s + (m.tip_profit ?? 0), 0);
@@ -162,6 +180,7 @@ export default function PastPredictions() {
     let streak = 0;
     let streakType = "none";
     for (const match of matches) {
+      if (match.pending === true) continue;
       const matchWon =
         match.tip_successful === true ||
         match.tip_successful === "true" ||
@@ -201,7 +220,7 @@ export default function PastPredictions() {
 
   return (
     <div>
-      <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
         <section
           className="mb-10 rounded-3xl border border-slate-800 bg-gradient-to-br from-[#12243a] to-[#0b1220] p-7 sm:p-10"
           aria-labelledby="page-title"
@@ -225,7 +244,7 @@ export default function PastPredictions() {
         {loading && (
           <div className="flex items-center justify-center py-20">
             <Loader className="w-8 h-8 text-primary animate-spin mr-3" />
-            <p className="text-slate-600">Loading history…</p>
+            <p className="text-slate-400">Loading history…</p>
           </div>
         )}
 
@@ -506,14 +525,17 @@ export default function PastPredictions() {
                   match.tip_successful === true ||
                   match.tip_successful === "true" ||
                   match.tip_successful === 1;
+                const isPending = match.pending === true;
 
                 return (
                   <div
                     key={idx}
                     className={`cursor-pointer rounded-xl border overflow-hidden transition-all ${
-                      isWon
-                        ? "bg-green-50 border-green-200 hover:border-green-400"
-                        : "bg-red-50 border-red-200 hover:border-red-400"
+                      isPending
+                        ? "bg-amber-50 border-amber-200 hover:border-amber-400"
+                        : isWon
+                          ? "bg-green-50 border-green-200 hover:border-green-400"
+                          : "bg-red-50 border-red-200 hover:border-red-400"
                     }`}
                     onClick={() => setExpanded(expanded === idx ? null : idx)}
                   >
@@ -521,10 +543,14 @@ export default function PastPredictions() {
                       <div className="flex items-start justify-between gap-4">
                         <div className="flex-1 min-w-0">
                           <div className="flex flex-wrap items-center gap-x-3 gap-y-1 mb-2">
-                            <div className="flex items-center gap-1.5 text-xs font-semibold text-slate-500 uppercase tracking-wide">
-                              <Globe className="w-3.5 h-3.5" />
-                              {match.country} · {match.league}
-                            </div>
+                            {(match.country || match.league) && (
+                              <div className="flex items-center gap-1.5 text-xs font-semibold text-slate-500 uppercase tracking-wide">
+                                <Globe className="w-3.5 h-3.5" />
+                                {[match.country, match.league]
+                                  .filter(Boolean)
+                                  .join(" · ")}
+                              </div>
+                            )}
                             <div className="flex items-center gap-1 text-xs text-slate-400">
                               <Calendar className="w-3 h-3" />
                               {formatDate(match.match_dat)}{" "}
@@ -545,7 +571,14 @@ export default function PastPredictions() {
                         </div>
 
                         <div className="flex-shrink-0 flex items-center gap-2">
-                          {isWon ? (
+                          {isPending ? (
+                            <div className="flex items-center gap-1.5 px-3 py-1.5 bg-amber-200 text-amber-900 rounded-full">
+                              <Clock className="w-4 h-4" />
+                              <span className="text-xs font-bold">
+                                Pending
+                              </span>
+                            </div>
+                          ) : isWon ? (
                             <div className="flex items-center gap-1.5 px-3 py-1.5 bg-green-200 text-green-900 rounded-full">
                               <CheckCircle2 className="w-4 h-4" />
                               <span className="text-xs font-bold">Won</span>
@@ -586,20 +619,35 @@ export default function PastPredictions() {
                           </p>
                         </div>
                         <div
-                          className={`rounded-lg p-3 border ${match.tip_profit >= 0 ? "bg-green-50 border-green-200" : "bg-red-50 border-red-200"}`}
+                          className={`rounded-lg p-3 border ${
+                            isPending
+                              ? "bg-white border-slate-200"
+                              : match.tip_profit >= 0
+                                ? "bg-green-50 border-green-200"
+                                : "bg-red-50 border-red-200"
+                          }`}
                         >
                           <p className="text-xs text-slate-500 mb-1">Profit</p>
                           <div className="flex items-center gap-1">
-                            {match.tip_profit >= 0 ? (
+                            {isPending ? (
+                              <Clock className="w-3.5 h-3.5 text-slate-400" />
+                            ) : match.tip_profit >= 0 ? (
                               <TrendingUp className="w-3.5 h-3.5 text-green-600" />
                             ) : (
                               <TrendingDown className="w-3.5 h-3.5 text-red-500" />
                             )}
                             <p
-                              className={`text-sm font-bold ${match.tip_profit >= 0 ? "text-green-700" : "text-red-700"}`}
+                              className={`text-sm font-bold ${
+                                isPending
+                                  ? "text-slate-500"
+                                  : match.tip_profit >= 0
+                                    ? "text-green-700"
+                                    : "text-red-700"
+                              }`}
                             >
-                              {match.tip_profit >= 0 ? "+" : ""}
-                              {match.tip_profit?.toFixed(1)}u
+                              {isPending
+                                ? "—"
+                                : `${match.tip_profit >= 0 ? "+" : ""}${match.tip_profit?.toFixed(1)}u`}
                             </p>
                           </div>
                         </div>
@@ -613,7 +661,7 @@ export default function PastPredictions() {
                                 Sport
                               </p>
                               <p className="font-semibold text-slate-900">
-                                {match.sport}
+                                {match.sport || "—"}
                               </p>
                             </div>
                             <div className="bg-white/60 rounded-lg p-3 border border-slate-200">
@@ -660,11 +708,11 @@ export default function PastPredictions() {
             {/* Empty */}
             {filtered.length === 0 && (
               <div className="text-center py-16">
-                <History className="w-12 h-12 text-slate-300 mx-auto mb-4" />
-                <h3 className="font-semibold text-slate-900 mb-2">
+                <History className="w-12 h-12 text-slate-500 mx-auto mb-4" />
+                <h3 className="font-semibold text-white mb-2">
                   No matches found
                 </h3>
-                <p className="text-slate-500 text-sm mb-4">
+                <p className="text-slate-400 text-sm mb-4">
                   Try adjusting your search or filters
                 </p>
                 <button
@@ -681,15 +729,15 @@ export default function PastPredictions() {
             )}
           </>
         )}
-      </main>
+      </div>
 
       {/* Footer */}
-      <footer className="border-t border-slate-200 bg-slate-50 mt-16">
+      <footer className="border-t border-slate-800 bg-slate-900 mt-16">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
           <div className="grid grid-cols-2 md:grid-cols-4 gap-8 mb-8">
             <div>
-              <h4 className="font-semibold text-slate-900 mb-4">Product</h4>
-              <ul className="space-y-2 text-sm text-slate-600">
+              <h4 className="font-semibold text-white mb-4">Product</h4>
+              <ul className="space-y-2 text-sm text-slate-400">
                 <li>
                   <Link to="/" className="hover:text-primary transition-colors">
                     Results
@@ -722,8 +770,8 @@ export default function PastPredictions() {
               </ul>
             </div>
             <div>
-              <h4 className="font-semibold text-slate-900 mb-4">Company</h4>
-              <ul className="space-y-2 text-sm text-slate-600">
+              <h4 className="font-semibold text-white mb-4">Company</h4>
+              <ul className="space-y-2 text-sm text-slate-400">
                 <li>
                   <Link
                     to="/about"
@@ -743,8 +791,8 @@ export default function PastPredictions() {
               </ul>
             </div>
             <div>
-              <h4 className="font-semibold text-slate-900 mb-4">Legal</h4>
-              <ul className="space-y-2 text-sm text-slate-600">
+              <h4 className="font-semibold text-white mb-4">Legal</h4>
+              <ul className="space-y-2 text-sm text-slate-400">
                 <li>
                   <Link
                     to="/privacy"
@@ -764,29 +812,29 @@ export default function PastPredictions() {
               </ul>
             </div>
             <div>
-              <h4 className="font-semibold text-slate-900 mb-4">Follow</h4>
-              <ul className="space-y-2 text-sm text-slate-600">
+              <h4 className="font-semibold text-white mb-4">Follow</h4>
+              <ul className="space-y-2 text-sm text-slate-400">
                 <li>
-                  <a
-                    href="/news"
+                  <Link
+                    to="/news"
                     className="hover:text-primary transition-colors"
                   >
-                    Twitter
-                  </a>
+                    Match news
+                  </Link>
                 </li>
                 <li>
-                  <a
-                    href="/contact"
+                  <Link
+                    to="/contact"
                     className="hover:text-primary transition-colors"
                   >
-                    Discord
-                  </a>
+                    Join the community
+                  </Link>
                 </li>
               </ul>
             </div>
           </div>
-          <div className="border-t border-slate-200 pt-8">
-            <div className="text-center text-sm text-slate-600 space-y-2">
+          <div className="border-t border-slate-800 pt-8">
+            <div className="text-center text-sm text-slate-400 space-y-2">
               <p>© 2026 Daily Free Predictions. All rights reserved.</p>
               <p>18+ Gamble Responsibly.</p>
             </div>

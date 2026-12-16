@@ -2,9 +2,12 @@ import { Link, useLocation } from "react-router-dom";
 import {
   BarChart3,
   BookOpen,
+  CircleDot,
+  Shield,
   CalendarDays,
   ChevronRight,
   History,
+  Map,
   LayoutDashboard,
   Radio,
   Target,
@@ -27,11 +30,14 @@ interface NavItem {
 const navItems: NavItem[] = [
   { href: "/", label: "Today's predictions", icon: LayoutDashboard },
   { href: "/sports-prediction", label: "Sports prediction", icon: Target },
+  { href: "/basketball", label: "Basketball predictions", icon: CircleDot },
+  { href: "/nfl", label: "NFL predictions", icon: Shield },
   { href: "/stats", label: "Performance stats", icon: BarChart3 },
   { href: "/past-predictions", label: "Prediction history", icon: History },
   { href: "/live", label: "Live matches", icon: Radio },
   { href: "/accumulators", label: "Accumulators", icon: Trophy },
   { href: "/news", label: "Sports news", icon: CalendarDays },
+  { href: "/sitemap", label: "Site map", icon: Map },
   { href: "/betting-guides", label: "Betting guides", icon: BookOpen },
 ];
 

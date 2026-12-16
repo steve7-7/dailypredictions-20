@@ -182,6 +182,39 @@ export default function PredictionDetail() {
   const [loadingSummary, setLoadingSummary] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
+  const [standings, setStandings] = useState<Array<{ rank: number; team: string; wins: string; losses: string; pct: string; gb: string }> | null>(null);
+
+  useEffect(() => {
+    const leaguePath = prediction?.leaguePath || queryLeague;
+    if (!leaguePath || !/^(basketball|football|soccer)\/[a-z0-9][a-z0-9._-]{0,79}$/.test(leaguePath)) {
+      setStandings(null);
+      return;
+    }
+    const controller = new AbortController();
+    const getStandings = async () => {
+      try {
+        const response = await fetch(`https://site.api.espn.com/apis/site/v2/sports/${leaguePath}/standings`, { signal: controller.signal });
+        if (!response.ok) return;
+        const payload = await response.json();
+        const entries: any[] = [];
+        const visit = (node: any) => {
+          if (!node || typeof node !== "object") return;
+          if (Array.isArray(node.entries)) entries.push(...node.entries);
+          if (Array.isArray(node.children)) node.children.forEach(visit);
+        };
+        visit(payload);
+        const rows = entries.map((entry: any, index: number) => {
+          const stat = (name: string) => entry.stats?.find((item: any) => item.name === name || item.abbreviation === name)?.displayValue ?? "—";
+          return { rank: Number(entry.seed ?? entry.rank ?? index + 1), team: entry.team?.displayName ?? entry.team?.name ?? "Team", wins: stat("wins"), losses: stat("losses"), pct: stat("winPercent"), gb: stat("gamesBehind") };
+        }).filter((row: any) => row.team !== "Team");
+        if (!controller.signal.aborted) setStandings(rows.length ? rows : null);
+      } catch {
+        if (!controller.signal.aborted) setStandings(null);
+      }
+    };
+    void getStandings();
+    return () => controller.abort();
+  }, [prediction?.leaguePath, queryLeague]);
 
   useEffect(() => {
     setPrediction(initialPrediction);
@@ -835,6 +868,35 @@ export default function PredictionDetail() {
               className="bg-sky-400"
               style={{ width: `${summary.predictor.awayPct}%` }}
             />
+          </div>
+        </section>
+      )}
+
+      {standings && standings.length > 0 && (
+        <section className="space-y-4" aria-labelledby="standings-heading">
+          <div className="flex items-end justify-between gap-3">
+            <div>
+              <p className="text-xs font-bold uppercase tracking-[0.16em] text-emerald-300">League table</p>
+              <h2 id="standings-heading" className="mt-1 font-display text-xl font-bold text-white">Team standings</h2>
+            </div>
+            <span className="text-xs text-slate-500">Current season · ESPN</span>
+          </div>
+          <div className="overflow-x-auto rounded-2xl border border-slate-800 bg-slate-900/70">
+            <table className="w-full min-w-[540px] text-left text-sm">
+              <thead className="bg-slate-800/60 text-[11px] uppercase tracking-wider text-slate-400">
+                <tr><th className="px-4 py-3 font-semibold">#</th><th className="px-4 py-3 font-semibold">Team</th><th className="px-4 py-3 text-right font-semibold">W</th><th className="px-4 py-3 text-right font-semibold">L</th><th className="px-4 py-3 text-right font-semibold">PCT</th><th className="px-4 py-3 text-right font-semibold">GB</th></tr>
+              </thead>
+              <tbody className="divide-y divide-slate-800/80">
+                {standings.map((row) => {
+                  const featured = [prediction.home_team, prediction.away_team].some((name) => name.toLowerCase() === row.team.toLowerCase());
+                  return <tr key={`${row.rank}-${row.team}`} className={featured ? "bg-emerald-400/5" : ""}>
+                    <td className="px-4 py-3 tabular-nums text-slate-500">{row.rank}</td>
+                    <th scope="row" className={`px-4 py-3 font-semibold ${featured ? "text-emerald-200" : "text-slate-200"}`}>{row.team}{featured && <span className="ml-2 text-[10px] font-normal uppercase tracking-wider text-emerald-400">Matchup</span>}</th>
+                    <td className="px-4 py-3 text-right tabular-nums text-slate-300">{row.wins}</td><td className="px-4 py-3 text-right tabular-nums text-slate-300">{row.losses}</td><td className="px-4 py-3 text-right tabular-nums text-slate-300">{row.pct}</td><td className="px-4 py-3 text-right tabular-nums text-slate-400">{row.gb}</td>
+                  </tr>;
+                })}
+              </tbody>
+            </table>
           </div>
         </section>
       )}

@@ -13,34 +13,34 @@ import {
 } from "lucide-react";
 import { Link } from "react-router-dom";
 import { useSEO } from "@/hooks/useSEO";
+import {
+  predictionDetailPath,
+  savePredictionSnapshot,
+  type Prediction,
+} from "@/components/predictions/PredictionCard";
 import { attachPredictionAssets } from "@/services/espnAssets";
-import { fetchPredictionsFeed } from "@/services/supabaseFeeds";
+import {
+  espnOddsToPredictions,
+  fetchEspnOdds,
+  type EspnTransport,
+} from "@/services/espnDirect";
+import {
+  fetchPredictionsFeed,
+  type PredictionsFeedSource,
+} from "@/services/supabaseFeeds";
 
-interface Prediction {
-  id: number;
-  start_date: string;
-  home_team: string;
-  away_team: string;
-  prediction: string;
-  status: string;
-  odds: Record<string, number>;
-  competition_name: string;
-  competition_cluster: string;
-  federation: string;
-  season: string;
-  is_expired: boolean;
-  market: string;
-  result: string;
-  last_update_at: string;
-  /** ESPN artwork — added client-side by attachPredictionAssets (optional). */
-  homeLogo?: string;
-  awayLogo?: string;
-  leagueLogo?: string;
-  leagueFlag?: string;
-}
-
-const PREDICTIONS_CACHE_KEY = "scorepredicted:today-predictions";
+const PREDICTIONS_CACHE_KEY = "scorepredicted:today-predictions:v2";
 const PREDICTIONS_CACHE_TTL = 5 * 60 * 1000;
+const ODDS_SPORT_OPTIONS = [
+  { key: "all", label: "All sports" },
+  { key: "soccer", label: "Soccer" },
+  { key: "basketball", label: "Basketball" },
+  { key: "football", label: "Football" },
+  { key: "hockey", label: "Hockey" },
+  { key: "baseball", label: "Baseball" },
+  { key: "tennis", label: "Tennis" },
+  { key: "mma", label: "MMA" },
+] as const;
 const FAQ_ITEMS = [
   {
     question: "How often are predictions updated?",
@@ -64,24 +64,41 @@ function hideBrokenImage(e: React.SyntheticEvent<HTMLImageElement>) {
   e.currentTarget.style.display = "none";
 }
 
-function readCachedPredictions(): Prediction[] {
+function readCachedPredictions(): {
+  data: Prediction[];
+  source: PredictionsFeedSource | null;
+  oddsSource?: EspnTransport;
+} | null {
   try {
     const saved = sessionStorage.getItem(PREDICTIONS_CACHE_KEY);
-    if (!saved) return [];
-    const cached = JSON.parse(saved) as { savedAt: number; data: Prediction[] };
-    return Date.now() - cached.savedAt < PREDICTIONS_CACHE_TTL
-      ? cached.data
-      : [];
+    if (!saved) return null;
+    const cached = JSON.parse(saved) as {
+      savedAt: number;
+      data: Prediction[];
+      source?: PredictionsFeedSource | null;
+      oddsSource?: EspnTransport;
+    };
+    if (Date.now() - cached.savedAt >= PREDICTIONS_CACHE_TTL) return null;
+    if (!Array.isArray(cached.data) || cached.data.length === 0) return null;
+    return {
+      data: cached.data,
+      source: cached.source ?? null,
+      oddsSource: cached.oddsSource,
+    };
   } catch {
-    return [];
+    return null;
   }
 }
 
-function cachePredictions(data: Prediction[]) {
+function cachePredictions(
+  data: Prediction[],
+  source: PredictionsFeedSource | null,
+  oddsSource?: EspnTransport,
+) {
   try {
     sessionStorage.setItem(
       PREDICTIONS_CACHE_KEY,
-      JSON.stringify({ savedAt: Date.now(), data }),
+      JSON.stringify({ savedAt: Date.now(), data, source, oddsSource }),
     );
   } catch {
     // Storage can be disabled or full; the live API response still works.
@@ -126,6 +143,14 @@ export default function Index() {
   const [predictions, setPredictions] = useState<Prediction[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [boardMode, setBoardMode] = useState<"picks" | "odds">("picks");
+  const [selectedSport, setSelectedSport] = useState<string>("all");
+  const [feedSource, setFeedSource] = useState<PredictionsFeedSource | null>(
+    null,
+  );
+  const [oddsTransport, setOddsTransport] = useState<EspnTransport | undefined>(
+    undefined,
+  );
   const [selectedPrediction, setSelectedPrediction] = useState<number | null>(
     null,
   );
@@ -169,6 +194,8 @@ export default function Index() {
 
   useEffect(() => {
     let cancelled = false;
+    const controller = new AbortController();
+    const timeout = window.setTimeout(() => controller.abort(), 20000);
 
     // Same ESPN enrichment as the prediction board: crests + league flag.
     // Fail-soft — any error leaves the plain-text card untouched.
@@ -182,26 +209,65 @@ export default function Index() {
         .catch(() => undefined);
     };
 
-    const cached = readCachedPredictions();
-    if (cached.length) {
-      setPredictions(cached);
-      setLoading(false);
-      applyEnrichment(cached);
+    if (boardMode === "picks") {
+      const cached = readCachedPredictions();
+      if (cached) {
+        setPredictions(cached.data);
+        setFeedSource(cached.source);
+        setOddsTransport(cached.oddsSource);
+        setLoading(false);
+        if (cached.source !== "supabase-db" && cached.source !== "espn-odds") {
+          applyEnrichment(cached.data);
+        }
+      }
+    } else {
+      setLoading(true);
     }
 
-    const fetchPredictions = async () => {
-      const controller = new AbortController();
-      const timeout = window.setTimeout(() => controller.abort(), 20000);
+    const loadBoard = async () => {
       try {
         setError(null);
-        const { data: predictionsData, source } = await fetchPredictionsFeed({
+        if (boardMode === "odds") {
+          const isAll = selectedSport === "all";
+          const { payload, source } = await fetchEspnOdds({
+            sports: [selectedSport],
+            perLeague: isAll ? 4 : 6,
+            days: isAll ? 3 : 4,
+            limit: isAll ? 36 : 48,
+            signal: controller.signal,
+          });
+          if (cancelled) return;
+          if (
+            payload.matches.length === 0 &&
+            payload.warnings.some((w) => w.includes("ESPN scoreboard"))
+          ) {
+            setPredictions([]);
+            setFeedSource("espn-odds");
+            setOddsTransport(source);
+            setError("Could not reach ESPN odds right now. Please try again shortly.");
+            return;
+          }
+          setPredictions(espnOddsToPredictions(payload));
+          setFeedSource("espn-odds");
+          setOddsTransport(source);
+          setActiveFilter("all");
+          return;
+        }
+
+        const {
+          data: predictionsData,
+          source,
+          oddsSource,
+        } = await fetchPredictionsFeed({
           signal: controller.signal,
           timeoutMs: 8000,
         });
         if (!cancelled) {
           setPredictions(predictionsData);
-          cachePredictions(predictionsData);
-          if (source !== "supabase-db") {
+          setFeedSource(source);
+          setOddsTransport(oddsSource);
+          cachePredictions(predictionsData, source, oddsSource);
+          if (source !== "supabase-db" && source !== "espn-odds") {
             applyEnrichment(predictionsData);
           }
         }
@@ -221,11 +287,13 @@ export default function Index() {
       }
     };
 
-    fetchPredictions();
+    loadBoard();
     return () => {
       cancelled = true;
+      window.clearTimeout(timeout);
+      controller.abort();
     };
-  }, []);
+  }, [boardMode, selectedSport]);
 
   const retryFetch = () => window.location.reload();
 
@@ -304,26 +372,96 @@ export default function Index() {
 
         <div
           id="todays-picks"
-          className="mb-8 flex flex-col justify-between gap-3 sm:flex-row sm:items-end"
+          className="mb-6 flex flex-col justify-between gap-4 sm:flex-row sm:items-end"
         >
           <div>
             <p className="mb-2 text-xs font-bold uppercase tracking-[0.16em] text-emerald-300">
-              Today&apos;s board
+              {boardMode === "odds" || feedSource === "espn-odds"
+                ? "ESPN pre-match odds"
+                : "Today's board"}
             </p>
             <h2 className="font-display text-2xl font-bold tracking-tight text-white sm:text-3xl">
-              Today&apos;s predictions
+              {boardMode === "odds"
+                ? "Pre-match odds board"
+                : "Today's predictions"}
             </h2>
             <p className="mt-2 text-sm text-slate-400">
-              Explore the latest picks across leagues and markets.
+              {feedSource === "espn-odds"
+                ? `Live pre-match fixtures and decimal prices loaded from ESPN${oddsTransport === "api" ? " (via API)" : " (direct)"}.`
+                : "Explore the latest picks across leagues and markets."}
             </p>
           </div>
-          <Link
-            to="/past-predictions"
-            className="inline-flex items-center gap-1 text-sm font-semibold text-slate-300 hover:text-emerald-300"
-          >
-            View history <ArrowRight className="h-4 w-4" />
-          </Link>
+          <div className="flex flex-wrap items-center gap-3">
+            <div
+              className="inline-flex rounded-xl border border-slate-700 bg-slate-900/80 p-1"
+              role="group"
+              aria-label="Board source"
+            >
+              <button
+                type="button"
+                onClick={() => setBoardMode("picks")}
+                aria-pressed={boardMode === "picks"}
+                className={`rounded-lg px-3 py-1.5 text-xs font-bold transition-colors ${
+                  boardMode === "picks"
+                    ? "bg-emerald-400 text-slate-950"
+                    : "text-slate-300 hover:text-white"
+                }`}
+              >
+                Daily picks
+              </button>
+              <button
+                type="button"
+                onClick={() => setBoardMode("odds")}
+                aria-pressed={boardMode === "odds"}
+                className={`rounded-lg px-3 py-1.5 text-xs font-bold transition-colors ${
+                  boardMode === "odds"
+                    ? "bg-emerald-400 text-slate-950"
+                    : "text-slate-300 hover:text-white"
+                }`}
+              >
+                ESPN odds
+              </button>
+            </div>
+            <Link
+              to="/past-predictions"
+              className="inline-flex items-center gap-1 text-sm font-semibold text-slate-300 hover:text-emerald-300"
+            >
+              View history <ArrowRight className="h-4 w-4" />
+            </Link>
+          </div>
         </div>
+
+        {/* Sport selector when browsing keyless ESPN pre-match odds */}
+        {(boardMode === "odds" || feedSource === "espn-odds") && (
+          <div
+            className="mb-5 flex flex-wrap items-center gap-2"
+            role="group"
+            aria-label="Filter odds by sport"
+          >
+            {ODDS_SPORT_OPTIONS.map((sport) => {
+              const active =
+                (boardMode === "odds" ? selectedSport : "all") === sport.key;
+              return (
+                <button
+                  key={sport.key}
+                  type="button"
+                  onClick={() => {
+                    setSelectedSport(sport.key);
+                    setBoardMode("odds");
+                  }}
+                  aria-pressed={active}
+                  className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors ${
+                    active
+                      ? "bg-sky-400 text-slate-950"
+                      : "border border-slate-700 bg-slate-900/60 text-slate-300 hover:border-slate-500 hover:text-white"
+                  }`}
+                >
+                  {sport.label}
+                </button>
+              );
+            })}
+          </div>
+        )}
 
         {/* Loading State */}
         {loading && (
@@ -445,6 +583,23 @@ export default function Index() {
                       )}
                     </div>
                   </div>
+                  {(match.homeRecord ||
+                    match.awayRecord ||
+                    match.homeForm ||
+                    match.awayForm) && (
+                    <div className="mt-2 flex items-center justify-between gap-2 text-[11px] text-slate-400 tabular-nums">
+                      <span>
+                        {[match.homeRecord, match.homeForm]
+                          .filter(Boolean)
+                          .join(" · ")}
+                      </span>
+                      <span className="text-right">
+                        {[match.awayForm, match.awayRecord]
+                          .filter(Boolean)
+                          .join(" · ")}
+                      </span>
+                    </div>
+                  )}
                 </div>
 
                 {/* Prediction Highlight */}
@@ -452,10 +607,21 @@ export default function Index() {
                   <div className="flex items-center justify-between">
                     <div>
                       <span className="block text-xs font-bold uppercase tracking-[0.12em] text-slate-400">
-                        Our prediction
+                        {match.market === "espn_odds"
+                          ? "Market favourite"
+                          : "Our prediction"}
                       </span>
                       <span className="mt-1 block text-xs text-slate-500">
-                        {match.market || "Match market"}
+                        {match.market === "espn_odds"
+                          ? [
+                              "ESPN odds",
+                              match.overUnder != null
+                                ? `O/U ${match.overUnder}`
+                                : null,
+                            ]
+                              .filter(Boolean)
+                              .join(" • ")
+                          : match.market || "Match market"}
                       </span>
                     </div>
                     <span className="inline-flex items-center gap-2 rounded-lg bg-primary px-3 py-2 text-sm font-semibold text-slate-950">
@@ -515,6 +681,14 @@ export default function Index() {
                         ? "Hide odds"
                         : "View full odds"}
                     </button>
+                    <Link
+                      to={predictionDetailPath(match)}
+                      state={{ prediction: match }}
+                      onClick={() => savePredictionSnapshot(match)}
+                      className="inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-xs font-semibold text-emerald-300 transition-colors hover:bg-slate-800 hover:text-emerald-200"
+                    >
+                      Details <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+                    </Link>
                     <button
                       type="button"
                       onClick={() => sharePrediction(match)}

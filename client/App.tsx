@@ -16,6 +16,7 @@ const Index = lazy(() => import("./pages/Index"));
 const Stats = lazy(() => import("./pages/Stats"));
 const Accumulators = lazy(() => import("./pages/Accumulators"));
 const SportsPrediction = lazy(() => import("./pages/SportsPrediction"));
+const PredictionDetail = lazy(() => import("./pages/PredictionDetail"));
 const PastPredictions = lazy(() => import("./pages/PastPredictions"));
 const Diagnostics = lazy(() => import("./pages/Diagnostics"));
 const LiveScores = lazy(() => import("./pages/LiveScores"));
@@ -44,6 +45,7 @@ const AppContent = () => {
           <Route path="/live" element={<LiveScores />} />
           <Route path="/accumulators" element={<Accumulators />} />
           <Route path="/sports-prediction" element={<SportsPrediction />} />
+          <Route path="/sports-prediction/:id" element={<PredictionDetail />} />
           <Route path="/diagnostics" element={<Diagnostics />} />
           <Route path="/about" element={<About />} />
           <Route path="/contact" element={<Contact />} />

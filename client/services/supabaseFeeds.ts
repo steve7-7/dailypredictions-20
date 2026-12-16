@@ -6,6 +6,12 @@
 import type { Prediction } from "@/components/predictions/PredictionCard";
 import type { HistoryMatch } from "@/pages/PastPredictions";
 import {
+  espnOddsToPredictions,
+  fetchEspnOdds,
+  type EspnTransport,
+  type LiveFeedMatch,
+} from "./espnDirect";
+import {
   DEFAULT_TIMEOUT_MS,
   fetchJsonWithTimeout,
   getRapidApiFunctionHeaders,
@@ -18,6 +24,13 @@ import {
   splitFixture,
   type SupabasePredictionRow,
 } from "./supabaseHistory";
+
+export type { LiveFeedMatch };
+export type PredictionsFeedSource =
+  | "api"
+  | "supabase-edge"
+  | "espn-odds"
+  | "supabase-db";
 
 function errorMessage(err: unknown): string {
   return err instanceof Error ? err.message : String(err);
@@ -68,7 +81,8 @@ export function mapSupabaseRowToPrediction(
  * Loads daily predictions:
  *   1. `/api/predictions` (Express backend / local dev)
  *   2. Supabase `rapidapi` Edge Function (`service=predictions`)
- *   3. Supabase `public.predictions` table (PostgREST)
+ *   3. Keyless ESPN pre-match odds (`/api/matches/odds` → direct browser ESPN)
+ *   4. Supabase `public.predictions` table (PostgREST)
  *
  * A healthy `200` with `{ data: [] }` from `/api/predictions` or `rapidapi` is
  * returned as-is rather than masked by fallback rows.
@@ -80,7 +94,11 @@ export async function fetchPredictionsFeed(
     signal?: AbortSignal;
     timeoutMs?: number;
   } = {},
-): Promise<{ data: Prediction[]; source: "api" | "supabase-edge" | "supabase-db" }> {
+): Promise<{
+  data: Prediction[];
+  source: PredictionsFeedSource;
+  oddsSource?: EspnTransport;
+}> {
   const { market, isoDate, signal, timeoutMs = 10_000 } = options;
   const apiParams = new URLSearchParams();
   if (market) apiParams.set("market", market);
@@ -129,6 +147,27 @@ export async function fetchPredictionsFeed(
     if (signal?.aborted) throw err;
   }
 
+  let oddsErr: unknown;
+  try {
+    const { payload, source: oddsSource } = await fetchEspnOdds({
+      sports: ["all"],
+      perLeague: 4,
+      days: 3,
+      limit: 36,
+      signal,
+    });
+    if (payload.matches.length > 0) {
+      return {
+        data: espnOddsToPredictions(payload, market),
+        source: "espn-odds",
+        oddsSource,
+      };
+    }
+  } catch (err) {
+    oddsErr = err;
+    if (signal?.aborted) throw err;
+  }
+
   try {
     const rows = await fetchSupabasePredictionRows(signal);
     return {
@@ -137,8 +176,9 @@ export async function fetchPredictionsFeed(
     };
   } catch (dbErr) {
     if (signal?.aborted) throw dbErr;
+    const oddsNote = oddsErr ? `; espn-odds: ${errorMessage(oddsErr)}` : "";
     throw new Error(
-      `Failed to fetch predictions (${errorMessage(dbErr)}; edge: ${errorMessage(edgeErr)}; api: ${errorMessage(apiErr)})`,
+      `Failed to fetch predictions (${errorMessage(dbErr)}; edge: ${errorMessage(edgeErr)}; api: ${errorMessage(apiErr)}${oddsNote})`,
     );
   }
 }
@@ -175,50 +215,12 @@ export async function fetchResultsFeed(
   return rows.filter((row) => row.pending !== true);
 }
 
-export interface LiveFeedMatch {
-  id: number;
-  homeTeam: {
-    id?: number;
-    name: string;
-    shortName?: string;
-    country?: { name: string };
-    teamColors?: { primary: string; secondary: string };
-  };
-  awayTeam: {
-    id?: number;
-    name: string;
-    shortName?: string;
-    country?: { name: string };
-    teamColors?: { primary: string; secondary: string };
-  };
-  homeScore: {
-    current: number;
-    display: number;
-    period1?: number;
-    period2?: number;
-  };
-  awayScore: {
-    current: number;
-    display: number;
-    period1?: number;
-    period2?: number;
-  };
-  status: {
-    description: string;
-    type: string;
-  };
-  tournament: {
-    name: string;
-    category?: { country?: { name: string } };
-  };
-  startTimestamp?: number;
-  slug?: string;
-}
-
 interface EspnScoreboardMatch {
   id?: string;
   homeTeam?: string;
   awayTeam?: string;
+  homeTeamLogo?: string;
+  awayTeamLogo?: string;
   homeScore?: number;
   awayScore?: number;
   minute?: number;
@@ -244,8 +246,15 @@ function mapEspnMatch(match: EspnScoreboardMatch, index: number): LiveFeedMatch 
 
   return {
     id: stableNumericId(match.id?.replace(/^espn-/, ""), index + 1),
-    homeTeam: { name: match.homeTeam || "Home" },
-    awayTeam: { name: match.awayTeam || "Away" },
+    sport: "football",
+    homeTeam: {
+      name: match.homeTeam || "Home",
+      ...(match.homeTeamLogo ? { logo: match.homeTeamLogo } : {}),
+    },
+    awayTeam: {
+      name: match.awayTeam || "Away",
+      ...(match.awayTeamLogo ? { logo: match.awayTeamLogo } : {}),
+    },
     homeScore: { current: homeScore, display: homeScore },
     awayScore: { current: awayScore, display: awayScore },
     status: {

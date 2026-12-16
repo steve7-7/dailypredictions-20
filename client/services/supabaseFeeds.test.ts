@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { clearEspnDirectCaches } from "./espnDirect";
 import {
   fetchLiveMatchesFeed,
   fetchNewsFeed,
@@ -8,6 +9,7 @@ import {
 } from "./supabaseFeeds";
 
 afterEach(() => {
+  clearEspnDirectCaches();
   vi.unstubAllGlobals();
   vi.unstubAllEnvs();
 });
@@ -108,9 +110,82 @@ describe("fetchPredictionsFeed", () => {
     expect(headers.apikey).toBeUndefined();
   });
 
-  it("falls back to public.predictions when both /api and rapidapi fail (or /api returns 200 HTML)", async () => {
+  it("falls back to keyless ESPN odds when /api/predictions and rapidapi fail", async () => {
     const fetchMock = vi.fn(async (url: string) => {
-      if (String(url).startsWith("/api/")) {
+      const href = String(url);
+      if (href.startsWith("/api/predictions")) return html404();
+      if (href.includes("/functions/v1/rapidapi")) {
+        return {
+          ok: false,
+          status: 429,
+          statusText: "Too Many Requests",
+          text: async () => JSON.stringify({ message: "Quota exceeded" }),
+        };
+      }
+      if (href.startsWith("/api/matches/odds")) {
+        return {
+          ok: true,
+          json: async () => ({
+            success: true,
+            bookmaker: "ESPN",
+            provider: "espn",
+            oddsType: "prematch",
+            leagues: ["soccer/eng.1"],
+            requestedLeagues: ["soccer/eng.1"],
+            matches: [
+              {
+                event_id: "401879203",
+                competition_id: "401879203",
+                sport: "soccer",
+                league: "English Premier League",
+                league_path: "soccer/eng.1",
+                home_team: "Brentford",
+                away_team: "Newcastle United",
+                home_logo: "https://a.espncdn.com/brentford.png",
+                away_logo: "https://a.espncdn.com/newcastle.png",
+                kickoff: "2026-12-19T12:30:00Z",
+                venue: "Gtech Community Stadium",
+                home_form: "WDDWW",
+                away_form: "WLWDL",
+                home_record: "6-7-2",
+                away_record: "7-4-4",
+                odds: {
+                  home: 1.952,
+                  draw: 3.85,
+                  away: 3.6,
+                  spread: -0.5,
+                  over_under: 2.5,
+                  over: 1.606,
+                  under: 2.35,
+                  provider: "ESPN",
+                },
+                is_premium: false,
+              },
+            ],
+            warnings: [],
+            fetchedAt: "2026-12-16T19:00:00Z",
+          }),
+        };
+      }
+      throw new Error(`unexpected url: ${href}`);
+    });
+    vi.stubGlobal("fetch", fetchMock);
+
+    const result = await fetchPredictionsFeed();
+
+    expect(result.source).toBe("espn-odds");
+    expect(result.oddsSource).toBe("api");
+    expect(result.data).toHaveLength(1);
+    expect(result.data[0].home_team).toBe("Brentford");
+    expect(result.data[0].prediction).toBe("1");
+    expect(result.data[0].confidence).toBeUndefined();
+    expect(result.data[0].homeLogo).toBe("https://a.espncdn.com/brentford.png");
+  });
+
+  it("falls back to public.predictions when /api, rapidapi, and ESPN odds all fail (or /api returns 200 HTML)", async () => {
+    const fetchMock = vi.fn(async (url: string) => {
+      const href = String(url);
+      if (href.startsWith("/api/")) {
         return {
           ok: true,
           status: 200,
@@ -120,7 +195,7 @@ describe("fetchPredictionsFeed", () => {
           },
         };
       }
-      if (String(url).includes("/functions/v1/rapidapi")) {
+      if (href.includes("/functions/v1/rapidapi")) {
         return {
           ok: false,
           status: 429,
@@ -128,7 +203,10 @@ describe("fetchPredictionsFeed", () => {
           text: async () => JSON.stringify({ message: "Quota exceeded" }),
         };
       }
-      if (String(url).includes("/rest/v1/predictions")) {
+      if (href.includes("site.api.espn.com")) {
+        return { ok: false, status: 503, statusText: "Service Unavailable" };
+      }
+      if (href.includes("/rest/v1/predictions")) {
         return {
           ok: true,
           json: async () => [
@@ -143,7 +221,7 @@ describe("fetchPredictionsFeed", () => {
           ],
         };
       }
-      throw new Error(`unexpected url: ${url}`);
+      throw new Error(`unexpected url: ${href}`);
     });
     vi.stubGlobal("fetch", fetchMock);
 

@@ -16,6 +16,10 @@ import { handlePages } from "./routes/pages";
 import { handleGetFlag } from "./routes/flags";
 import { handleGetNews } from "./routes/news";
 import { handleEspnAssets } from "./routes/espn-assets";
+import scoreboard from "./routes/scoreboard";
+import oddsApi from "./routes/odds";
+import basketballMatches from "./routes/basketball";
+import summary from "./routes/summary";
 
 export function createServer() {
   const app = express();
@@ -52,6 +56,35 @@ export function createServer() {
   app.get("/api/flag", handleGetFlag);
   app.get("/api/news", handleGetNews);
   app.get("/api/espn-assets", handleEspnAssets);
+  const toFlatQuery = (
+    query: express.Request["query"],
+  ): Record<string, string | string[] | undefined> => {
+    const out: Record<string, string | string[] | undefined> = {};
+    for (const [key, value] of Object.entries(query ?? {})) {
+      if (typeof value === "string") {
+        out[key] = value;
+      } else if (Array.isArray(value)) {
+        out[key] = value.filter((v): v is string => typeof v === "string");
+      }
+    }
+    return out;
+  };
+
+  app.all("/api/matches/scoreboard", (req, res) => {
+    void scoreboard({ method: req.method, query: toFlatQuery(req.query) }, res);
+  });
+  app.all("/api/matches/odds", (req, res) => {
+    void oddsApi(
+      { method: req.method, query: toFlatQuery(req.query), body: req.body },
+      res,
+    );
+  });
+  app.all("/api/matches/basketball", (req, res) => {
+    void basketballMatches({ method: req.method }, res);
+  });
+  app.all("/api/matches/summary", (req, res) => {
+    void summary({ method: req.method, query: toFlatQuery(req.query) }, res);
+  });
 
   return app;
 }

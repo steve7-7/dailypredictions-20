@@ -33,9 +33,14 @@ export function Breadcrumb() {
     ];
 
     let currentPath = "";
-    paths.forEach((path) => {
+    paths.forEach((path, index) => {
       currentPath += `/${path}`;
-      const label = pathMap[currentPath] || path.charAt(0).toUpperCase() + path.slice(1);
+      const isPredictionDetail = index === 1 && paths[0] === "sports-prediction";
+      const label =
+        pathMap[currentPath] ||
+        (isPredictionDetail
+          ? "Match Details"
+          : path.charAt(0).toUpperCase() + path.slice(1));
       breadcrumbs.push({ label, path: currentPath });
     });
 

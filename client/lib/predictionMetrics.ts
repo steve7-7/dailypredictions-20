@@ -94,6 +94,8 @@ export function marketLabel(market: string | undefined, prediction: string): str
       return "Home win";
     case "away_win":
       return "Away win";
+    case "espn_odds":
+      return "Market favourite";
     default:
       return prediction;
   }

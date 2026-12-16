@@ -1,4 +1,5 @@
-import { TrendingDown, TrendingUp } from "lucide-react";
+import { ArrowRight, TrendingDown, TrendingUp } from "lucide-react";
+import { Link, useInRouterContext } from "react-router-dom";
 import {
   confidenceBand,
   confidenceBandLabel,
@@ -42,6 +43,93 @@ export interface Prediction {
   awayLogo?: string;
   leagueLogo?: string;
   leagueFlag?: string;
+  /** Optional ESPN pre-match scoreboard metadata (hidden when absent). */
+  homeForm?: string;
+  awayForm?: string;
+  homeRecord?: string;
+  awayRecord?: string;
+  spread?: number | null;
+  overUnder?: number | null;
+  sport?: string;
+  /** ESPN board path (e.g. `soccer/eng.1`), used for cold-loading `/sports-prediction/:id`. */
+  leaguePath?: string;
+}
+
+const SNAPSHOT_PREFIX = "scorepredicted:prediction:";
+const SNAPSHOT_TTL_MS = 15 * 60 * 1000;
+
+export function predictionDetailPath(
+  prediction: Pick<Prediction, "id" | "leaguePath">,
+): string {
+  const base = `/sports-prediction/${encodeURIComponent(String(prediction.id))}`;
+  return prediction.leaguePath
+    ? `${base}?league=${encodeURIComponent(prediction.leaguePath)}`
+    : base;
+}
+
+export function savePredictionSnapshot(prediction: Prediction): void {
+  try {
+    sessionStorage.setItem(
+      `${SNAPSHOT_PREFIX}${prediction.id}`,
+      JSON.stringify({ savedAt: Date.now(), prediction }),
+    );
+  } catch {
+    // Ignore storage errors (private mode / quota).
+  }
+}
+
+export function readPredictionSnapshot(id: string): Prediction | null {
+  try {
+    const raw = sessionStorage.getItem(`${SNAPSHOT_PREFIX}${id}`);
+    if (raw) {
+      const parsed = JSON.parse(raw) as { savedAt?: number; prediction?: Prediction };
+      if (
+        parsed?.prediction &&
+        typeof parsed.savedAt === "number" &&
+        Date.now() - parsed.savedAt < SNAPSHOT_TTL_MS
+      ) {
+        return parsed.prediction;
+      }
+    }
+    const boardRaw = sessionStorage.getItem("scorepredicted:today-predictions:v2");
+    if (boardRaw) {
+      const board = JSON.parse(boardRaw) as { savedAt?: number; data?: Prediction[] };
+      if (
+        Array.isArray(board?.data) &&
+        typeof board.savedAt === "number" &&
+        Date.now() - board.savedAt < SNAPSHOT_TTL_MS
+      ) {
+        return board.data.find((item) => String(item.id) === id) ?? null;
+      }
+    }
+  } catch {
+    // Ignore malformed storage entries.
+  }
+  return null;
+}
+
+function renderFormStrip(form?: string) {
+  if (!form) return null;
+  const tokens = form.slice(-5).split("");
+  if (!tokens.length) return null;
+  return (
+    <span className="mt-1 inline-flex items-center gap-0.5" aria-label={`Recent form ${form}`}>
+      {tokens.map((ch, idx) => (
+        <span
+          key={`${ch}-${idx}`}
+          className={`inline-flex h-4 w-4 items-center justify-center rounded text-[9px] font-bold ${
+            ch === "W"
+              ? "bg-emerald-500/20 text-emerald-300"
+              : ch === "L"
+                ? "bg-rose-500/20 text-rose-300"
+                : "bg-slate-700/80 text-slate-300"
+          }`}
+        >
+          {ch}
+        </span>
+      ))}
+    </span>
+  );
 }
 
 function teamInitial(name: string) {
@@ -122,6 +210,8 @@ const METER_FILL: Record<ReturnType<typeof confidenceBand>, string> = {
 };
 
 export function PredictionCard({ prediction }: { prediction: Prediction }) {
+  const inRouter = useInRouterContext();
+  const detailTo = predictionDetailPath(prediction);
   const odd = pickOdd(prediction.odds, prediction.prediction);
   const implied = impliedProbability(odd);
 
@@ -206,6 +296,12 @@ export function PredictionCard({ prediction }: { prediction: Prediction }) {
             <span className="line-clamp-2 w-full break-words px-1 text-center text-sm font-semibold leading-tight text-white">
               {prediction.home_team}
             </span>
+            {prediction.homeRecord ? (
+              <span className="mt-0.5 text-[10px] tabular-nums text-slate-400">
+                {prediction.homeRecord}
+              </span>
+            ) : null}
+            {renderFormStrip(prediction.homeForm)}
           </div>
           <div className="self-center font-display text-sm font-semibold text-slate-500">VS</div>
           <div className="flex min-w-0 flex-col items-center">
@@ -228,6 +324,12 @@ export function PredictionCard({ prediction }: { prediction: Prediction }) {
             <span className="line-clamp-2 w-full break-words px-1 text-center text-sm font-semibold leading-tight text-white">
               {prediction.away_team}
             </span>
+            {prediction.awayRecord ? (
+              <span className="mt-0.5 text-[10px] tabular-nums text-slate-400">
+                {prediction.awayRecord}
+              </span>
+            ) : null}
+            {renderFormStrip(prediction.awayForm)}
           </div>
         </div>
 
@@ -313,10 +415,46 @@ export function PredictionCard({ prediction }: { prediction: Prediction }) {
               {implied != null ? `Price implies ${implied}%` : "No market price"}
             </p>
           )}
+
+          {(prediction.market === "espn_odds" ||
+            prediction.spread != null ||
+            prediction.overUnder != null) && (
+            <div className="flex flex-wrap items-center gap-1.5 px-1 text-[10px] text-slate-400 tabular-nums">
+              {Object.entries(prediction.odds || {}).map(([label, price]) => (
+                <span
+                  key={label}
+                  className="rounded border border-slate-800 bg-slate-950/60 px-1.5 py-0.5"
+                >
+                  {label}: {price.toFixed(2)}
+                </span>
+              ))}
+              {prediction.spread != null ? (
+                <span className="rounded border border-slate-800 bg-slate-950/60 px-1.5 py-0.5">
+                  Spread {prediction.spread > 0 ? `+${prediction.spread}` : prediction.spread}
+                </span>
+              ) : null}
+              {prediction.overUnder != null &&
+              !Object.keys(prediction.odds || {}).some((k) => k.startsWith("O ")) ? (
+                <span className="rounded border border-slate-800 bg-slate-950/60 px-1.5 py-0.5">
+                  O/U {prediction.overUnder}
+                </span>
+              ) : null}
+            </div>
+          )}
         </div>
 
         {/* Footer */}
-        <div className="mt-3 border-t border-slate-800 pt-3">
+        <div className="mt-3 flex flex-col items-center gap-2 border-t border-slate-800 pt-3">
+          {inRouter ? (
+            <Link
+              to={detailTo}
+              state={{ prediction }}
+              onClick={() => savePredictionSnapshot(prediction)}
+              className="inline-flex items-center gap-1.5 text-xs font-semibold text-emerald-300 transition-colors hover:text-emerald-200"
+            >
+              View match details <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+            </Link>
+          ) : null}
           <p className="text-center text-[11px] text-slate-500">
             Updated{" "}
             {new Date(prediction.last_update_at || prediction.start_date).toLocaleString([], {

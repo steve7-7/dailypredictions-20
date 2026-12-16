@@ -7,6 +7,7 @@ import {
   Clock,
 } from "lucide-react";
 import { useSEO } from "@/hooks/useSEO";
+import { fetchNewsFeed } from "@/services/supabaseFeeds";
 
 interface NewsItem {
   id: string;
@@ -41,16 +42,8 @@ export default function News() {
       setLoading(true);
       setError(null);
 
-      const response = await fetch(
-        "/api/news?sport=1&timezone=America%2FChicago&langId=1",
-      );
-
-      if (!response.ok) {
-        throw new Error(`Failed to fetch news: ${response.status}`);
-      }
-
-      const data = await response.json();
-      setNews(Array.isArray(data.news) ? data.news : []);
+      const items = await fetchNewsFeed();
+      setNews(items);
     } catch (err) {
       const errorMessage =
         err instanceof Error ? err.message : "An error occurred";

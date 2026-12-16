@@ -1,6 +1,12 @@
 import { useState, useEffect } from "react";
 import { useSEO } from "@/hooks/useSEO";
 import { AlertCircle, CheckCircle } from "lucide-react";
+import {
+  fetchJsonWithTimeout,
+  getSupabaseConfig,
+  isJwtKey,
+} from "@/services/supabaseClient";
+import { fetchSupabasePredictionRows } from "@/services/supabaseHistory";
 
 interface DiagnosticResult {
   name: string;
@@ -24,82 +30,90 @@ export default function Diagnostics() {
   }, []);
 
   const runDiagnostics = async () => {
+    setLoading(true);
     const diagnostics: DiagnosticResult[] = [];
+    const config = getSupabaseConfig();
 
-    // Test 1: Backend connectivity
+    // Test 1: Supabase build-time config (never exposes the key value)
+    let host = config.url;
+    try {
+      host = new URL(config.url).host;
+    } catch {
+      // Keep raw string if malformed
+    }
+    const keyKind = isJwtKey(config.anonKey)
+      ? "legacy JWT anon key"
+      : config.anonKey.startsWith("sb_publishable_")
+        ? "publishable key"
+        : "custom key";
+    diagnostics.push({
+      name: "Supabase Config",
+      status: config.url && config.anonKey ? "success" : "error",
+      message: `Host: ${host} (URL: ${config.fromEnv.url ? "VITE env" : "default"}, key: ${config.fromEnv.anonKey ? "VITE env" : "default"}, ${keyKind})`,
+    });
+
+    // Test 2: Supabase PostgREST read (public.predictions)
+    try {
+      const rows = await fetchSupabasePredictionRows();
+      diagnostics.push({
+        name: "Supabase REST (public.predictions)",
+        status: "success",
+        message: `Connected — returned ${rows.length} row${rows.length === 1 ? "" : "s"}`,
+      });
+    } catch (err) {
+      diagnostics.push({
+        name: "Supabase REST (public.predictions)",
+        status: "error",
+        message: `${err instanceof Error ? err.message : "Unknown error"}`,
+      });
+    }
+
+    // Test 3: Supabase public Edge Function (no JWT required)
+    try {
+      const data = await fetchJsonWithTimeout<{ articles?: unknown[] }>(
+        `${config.url}/functions/v1/sports-news?feed=premier-league&limit=1`,
+        {
+          headers: { Accept: "application/json" },
+          timeoutMs: 8000,
+          label: "Supabase Edge",
+        },
+      );
+      const count = Array.isArray(data?.articles) ? data.articles.length : 0;
+      diagnostics.push({
+        name: "Supabase Edge Functions (sports-news)",
+        status: "success",
+        message: `Reachable — returned ${count} article${count === 1 ? "" : "s"}`,
+      });
+    } catch (err) {
+      diagnostics.push({
+        name: "Supabase Edge Functions (sports-news)",
+        status: "error",
+        message: `${err instanceof Error ? err.message : "Unknown error"}`,
+      });
+    }
+
+    // Test 4: Optional Express backend (not present on static GitHub Pages)
     try {
       const response = await fetch("/api/ping");
-      if (response.ok) {
+      const contentType = response.headers?.get?.("content-type") ?? "";
+      if (response.ok && !/text\/html/i.test(contentType)) {
         diagnostics.push({
-          name: "Backend Server",
+          name: "Express Backend (/api/*)",
           status: "success",
-          message: "Backend is running and responding",
+          message: "Express backend is running and responding",
         });
       } else {
         diagnostics.push({
-          name: "Backend Server",
-          status: "error",
-          message: `Server returned ${response.status}`,
+          name: "Express Backend (/api/*)",
+          status: "warning",
+          message: `Returned ${response.status} (expected on static GitHub Pages — pages fall back to Supabase)`,
         });
       }
     } catch (err) {
       diagnostics.push({
-        name: "Backend Server",
-        status: "error",
-        message: `Cannot connect to backend: ${err instanceof Error ? err.message : "Unknown error"}`,
-      });
-    }
-
-    // Test 2: Environment variables
-    try {
-      const response = await fetch("/api/debug/env");
-      if (response.ok) {
-        const data = await response.json();
-        if (data.hasApiKey) {
-          diagnostics.push({
-            name: "API Key (RAPIDAPI_KEY)",
-            status: "success",
-            message: "API key is configured",
-          });
-        } else {
-          diagnostics.push({
-            name: "API Key (RAPIDAPI_KEY)",
-            status: "error",
-            message: "API key is NOT configured in environment",
-          });
-        }
-      }
-    } catch (err) {
-      diagnostics.push({
-        name: "Environment Check",
-        status: "error",
-        message: `Cannot check environment: ${err instanceof Error ? err.message : "Unknown error"}`,
-      });
-    }
-
-    // Test 3: Performance stats endpoint
-    try {
-      const response = await fetch("/api/performance-stats?market=classic");
-      if (response.ok) {
-        const data = await response.json();
-        diagnostics.push({
-          name: "Performance Stats API",
-          status: "success",
-          message: `API is responding with data (${JSON.stringify(data).length} bytes)`,
-        });
-      } else {
-        const errorData = await response.json().catch(() => ({}));
-        diagnostics.push({
-          name: "Performance Stats API",
-          status: "error",
-          message: `API returned ${response.status}: ${errorData.error || response.statusText}`,
-        });
-      }
-    } catch (err) {
-      diagnostics.push({
-        name: "Performance Stats API",
-        status: "error",
-        message: `Cannot fetch stats: ${err instanceof Error ? err.message : "Unknown error"}`,
+        name: "Express Backend (/api/*)",
+        status: "warning",
+        message: `Unavailable: ${err instanceof Error ? err.message : "Unknown error"} (expected on static GitHub Pages)`,
       });
     }
 
@@ -124,20 +138,11 @@ export default function Diagnostics() {
             System diagnostics
           </h1>
           <p className="mt-3 max-w-2xl text-sm leading-6 text-slate-300">
-            Check backend connectivity and API configuration. This technical
-            page is for troubleshooting and is not part of the public prediction
-            record.
+            Check Supabase connectivity and optional backend availability. This
+            technical page is for troubleshooting and is not part of the public
+            prediction record.
           </p>
         </section>
-
-        <div className="mb-8">
-          <h2 className="text-3xl font-bold text-white mb-2">
-            System Diagnostics
-          </h2>
-          <p className="text-slate-300">
-            Check backend connectivity and API configuration
-          </p>
-        </div>
 
         {loading ? (
           <div className="text-center py-12">
@@ -154,21 +159,31 @@ export default function Diagnostics() {
                 className={`p-4 rounded-lg border ${
                   result.status === "success"
                     ? "bg-green-950/30 border-green-900/50"
-                    : "bg-red-950/30 border-red-900/50"
+                    : result.status === "warning"
+                      ? "bg-amber-950/30 border-amber-900/50"
+                      : "bg-red-950/30 border-red-900/50"
                 }`}
               >
                 <div className="flex items-start gap-3">
                   {result.status === "success" ? (
                     <CheckCircle className="w-5 h-5 text-green-400 flex-shrink-0 mt-0.5" />
                   ) : (
-                    <AlertCircle className="w-5 h-5 text-red-400 flex-shrink-0 mt-0.5" />
+                    <AlertCircle
+                      className={`w-5 h-5 flex-shrink-0 mt-0.5 ${
+                        result.status === "warning"
+                          ? "text-amber-400"
+                          : "text-red-400"
+                      }`}
+                    />
                   )}
                   <div className="flex-1">
                     <h3
                       className={`font-semibold ${
                         result.status === "success"
                           ? "text-green-300"
-                          : "text-red-300"
+                          : result.status === "warning"
+                            ? "text-amber-300"
+                            : "text-red-300"
                       }`}
                     >
                       {result.name}
@@ -177,7 +192,9 @@ export default function Diagnostics() {
                       className={`text-sm mt-1 ${
                         result.status === "success"
                           ? "text-green-400"
-                          : "text-red-400"
+                          : result.status === "warning"
+                            ? "text-amber-300/90"
+                            : "text-red-400"
                       }`}
                     >
                       {result.message}
@@ -191,14 +208,22 @@ export default function Diagnostics() {
               <h3 className="font-semibold text-white mb-2">Next Steps</h3>
               <ul className="text-sm text-slate-300 space-y-1">
                 <li>
-                  • If "API Key" shows error, ensure RAPIDAPI_KEY is set in your
-                  Netlify/Vercel environment variables
+                  • If &ldquo;Supabase REST&rdquo; returns 401 while &ldquo;Edge
+                  Functions&rdquo; succeeds, check whether legacy JWT API keys
+                  are disabled in Supabase → Project Settings → API Keys (or set
+                  the publishable key in{" "}
+                  <code>VITE_SUPABASE_ANON_KEY</code>).
                 </li>
                 <li>
-                  • If "Performance Stats API" shows error, check browser
-                  console for detailed error messages
+                  • On GitHub Pages, configure optional overrides under
+                  Settings → Secrets and variables → Actions → Variables (
+                  <code>VITE_SUPABASE_URL</code>,{" "}
+                  <code>VITE_SUPABASE_ANON_KEY</code>).
                 </li>
-                <li>• Run diagnostics again after making changes</li>
+                <li>
+                  • The Express backend warning is expected on static GitHub
+                  Pages hosting.
+                </li>
               </ul>
             </div>
 

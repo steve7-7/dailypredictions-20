@@ -14,6 +14,7 @@ import {
 import { useSEO } from "@/hooks/useSEO";
 import { PredictionCard, type Prediction } from "@/components/predictions/PredictionCard";
 import { attachPredictionAssets } from "@/services/espnAssets";
+import { fetchPredictionsFeed } from "@/services/supabaseFeeds";
 
 /**
  * Sports Prediction — the prediction board ported from the uploaded
@@ -90,20 +91,18 @@ export default function SportsPrediction() {
     setApiFailed(false);
     setApiError(null);
     try {
-      const params = new URLSearchParams({ market: selectedMarket });
-      if (selectedDate) params.set("iso_date", selectedDate);
-      const response = await fetch(`/api/predictions?${params.toString()}`, {
-        headers: { Accept: "application/json" },
+      const { data: rows, source } = await fetchPredictionsFeed({
+        market: selectedMarket,
+        isoDate: selectedDate || undefined,
       });
-      if (!response.ok) throw new Error(`${response.status} ${response.statusText}`);
-      const result = await response.json();
-      const rows: Prediction[] = Array.isArray(result?.data) ? result.data : [];
       setPredictions(rows);
       // ESPN crests/flags resolve a beat later — only apply if this fetch
       // is still the list on screen.
-      void attachPredictionAssets(rows).then((enriched) => {
-        setPredictions((prev) => (prev === rows ? enriched : prev));
-      });
+      if (source !== "supabase-db") {
+        void attachPredictionAssets(rows).then((enriched) => {
+          setPredictions((prev) => (prev === rows ? enriched : prev));
+        });
+      }
     } catch (err) {
       setApiFailed(true);
       setApiError(err instanceof Error ? err.message : "Unknown error");

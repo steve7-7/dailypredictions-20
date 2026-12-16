@@ -80,14 +80,17 @@ export function isPendingPrediction(p: Prediction): boolean {
 
 
 
-export default function SportsPrediction() {
+export default function SportsPrediction({ basketballOnly = false }: { basketballOnly?: boolean }) {
+  const pageTitle = basketballOnly ? "Basketball Predictions" : "Sports Prediction";
   useSEO({
-    title: "Sports Prediction - ScorePredicted | Daily Sports Picks",
-    description:
-      "Browse today's sports prediction board: fixtures, picks, odds and league filters across competitions, with finished and pending picks clearly separated.",
-    keywords:
-      "sports prediction, daily predictions, football picks, prediction board, sports betting tips",
-    canonicalUrl: "https://dailyfreepredictions.hyper.co.ke/sports-prediction",
+    title: `${pageTitle} - ScorePredicted | Daily Sports Picks`,
+    description: basketballOnly
+      ? "Browse basketball fixtures, predictions and odds for upcoming games."
+      : "Browse today's sports prediction board: fixtures, picks, odds and league filters across competitions, with finished and pending picks clearly separated.",
+    keywords: basketballOnly
+      ? "basketball predictions, basketball picks, NBA predictions, basketball odds"
+      : "sports prediction, daily predictions, football picks, prediction board, sports betting tips",
+    canonicalUrl: `https://dailyfreepredictions.hyper.co.ke/${basketballOnly ? "basketball" : "sports-prediction"}`,
   });
 
   const [searchParams] = useSearchParams();
@@ -98,8 +101,8 @@ export default function SportsPrediction() {
   const [loading, setLoading] = useState(true);
   const [apiFailed, setApiFailed] = useState(false);
   const [apiError, setApiError] = useState<string | null>(null);
-  const [boardMode, setBoardMode] = useState<"picks" | "odds">("picks");
-  const [selectedSport, setSelectedSport] = useState<string>("all");
+  const [boardMode, setBoardMode] = useState<"picks" | "odds">(basketballOnly ? "odds" : "picks");
+  const [selectedSport, setSelectedSport] = useState<string>(basketballOnly ? "basketball" : "all");
   const [feedSource, setFeedSource] = useState<PredictionsFeedSource | null>(null);
   const [oddsTransport, setOddsTransport] = useState<EspnTransport | undefined>(undefined);
   const requestIdRef = useRef(0);
@@ -296,18 +299,18 @@ export default function SportsPrediction() {
         <div className="pointer-events-none absolute -right-24 -top-32 h-80 w-80 rounded-full bg-emerald-400/10 blur-3xl" />
         <div className="relative max-w-3xl">
           <div className="mb-5 inline-flex items-center gap-2 rounded-full border border-emerald-300/20 bg-emerald-300/10 px-3 py-1.5 text-xs font-bold uppercase tracking-[0.14em] text-emerald-300">
-            <Target className="h-3.5 w-3.5" /> Daily sports board
+            <Target className="h-3.5 w-3.5" /> {basketballOnly ? "Basketball board" : "Daily sports board"}
           </div>
           <h1
             id="sports-prediction-title"
             className="font-display text-3xl font-bold tracking-tight text-white sm:text-5xl"
           >
-            Sports <span className="text-emerald-300">Prediction</span>
+            {basketballOnly ? <>Basketball <span className="text-emerald-300">Predictions</span></> : <>Sports <span className="text-emerald-300">Prediction</span></>}
           </h1>
           <p className="mt-4 max-w-2xl text-base leading-7 text-slate-300">
-            Fixtures, picks and odds across today&apos;s competitions. Filter by
-            status, date, federation and market — finished picks stay open,
-            pending picks are marked clearly.
+            {basketballOnly
+              ? "Basketball fixtures, match predictions and available odds for upcoming games. Browse the board by date and review each matchup before making a decision."
+              : "Fixtures, picks and odds across today's competitions. Filter by status, date, federation and market — finished picks stay open, pending picks are marked clearly."}
           </p>
           <div className="mt-6 flex flex-wrap items-center gap-3 text-sm text-slate-400">
             <span className="inline-flex items-center gap-1.5">

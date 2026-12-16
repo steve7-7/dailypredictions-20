@@ -11,6 +11,7 @@ import {
 import { Link } from "react-router-dom";
 import { useSEO } from "@/hooks/useSEO";
 import { LiveScoreWidget } from "@/components/LiveScoreWidget";
+import { fetchLiveMatchesFeed } from "@/services/supabaseFeeds";
 
 interface Team {
   id?: number;
@@ -74,10 +75,7 @@ export default function LiveScores() {
     try {
       setLoading(true);
       setError(null);
-      const response = await fetch("/api/live-matches");
-      if (!response.ok)
-        throw new Error(`${response.status} ${response.statusText}`);
-      const data = await response.json();
+      const data = await fetchLiveMatchesFeed();
       // Transform API response to match our interface
       const transformedMatches = Array.isArray(data)
         ? data.map((match: any) => ({

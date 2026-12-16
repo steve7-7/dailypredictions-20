@@ -14,6 +14,7 @@ import {
 import { Link } from "react-router-dom";
 import { useSEO } from "@/hooks/useSEO";
 import { attachPredictionAssets } from "@/services/espnAssets";
+import { fetchPredictionsFeed } from "@/services/supabaseFeeds";
 
 interface Prediction {
   id: number;
@@ -190,20 +191,19 @@ export default function Index() {
 
     const fetchPredictions = async () => {
       const controller = new AbortController();
-      const timeout = window.setTimeout(() => controller.abort(), 10000);
+      const timeout = window.setTimeout(() => controller.abort(), 20000);
       try {
         setError(null);
-        const response = await fetch("/api/predictions", {
+        const { data: predictionsData, source } = await fetchPredictionsFeed({
           signal: controller.signal,
-          headers: { Accept: "application/json" },
+          timeoutMs: 8000,
         });
-        if (!response.ok) throw new Error("Failed to fetch predictions");
-        const result = await response.json();
-        const predictionsData = Array.isArray(result.data) ? result.data : [];
         if (!cancelled) {
           setPredictions(predictionsData);
           cachePredictions(predictionsData);
-          applyEnrichment(predictionsData);
+          if (source !== "supabase-db") {
+            applyEnrichment(predictionsData);
+          }
         }
       } catch (err) {
         if (cancelled) return;
@@ -405,9 +405,13 @@ export default function Index() {
                         )}
                         {match.competition_name}
                       </span>
-                      <p className="text-xs text-slate-500 mt-1">
-                        {match.competition_cluster} • {match.season}
-                      </p>
+                      {(match.competition_cluster || match.season) && (
+                        <p className="text-xs text-slate-500 mt-1">
+                          {[match.competition_cluster, match.season]
+                            .filter(Boolean)
+                            .join(" • ")}
+                        </p>
+                      )}
                     </div>
                     <span className="inline-flex items-center gap-1 px-2 py-1 rounded bg-blue-950/50 text-blue-300 text-xs font-medium">
                       <span className="w-2 h-2 rounded-full bg-blue-400 animate-pulse" />

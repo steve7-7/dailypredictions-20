@@ -18,6 +18,7 @@ const baseRow: SupabasePredictionRow = {
 
 afterEach(() => {
   vi.unstubAllGlobals();
+  vi.unstubAllEnvs();
 });
 
 describe("splitFixture", () => {
@@ -151,6 +152,45 @@ describe("fetchSupabaseHistory", () => {
 
     await expect(fetchSupabaseHistory()).rejects.toThrow(
       "unexpected payload",
+    );
+  });
+
+  it("uses VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY when set (and omits Bearer for publishable keys)", async () => {
+    vi.stubEnv("VITE_SUPABASE_URL", "https://custom-ref.supabase.co/");
+    vi.stubEnv("VITE_SUPABASE_ANON_KEY", "sb_publishable_test_key_123");
+
+    const fetchMock = vi.fn().mockResolvedValue({
+      ok: true,
+      status: 200,
+      statusText: "OK",
+      json: async () => [baseRow],
+    });
+    vi.stubGlobal("fetch", fetchMock);
+
+    await fetchSupabaseHistory();
+
+    const [url, init] = fetchMock.mock.calls[0];
+    expect(String(url)).toMatch(
+      /^https:\/\/custom-ref\.supabase\.co\/rest\/v1\/predictions\?/,
+    );
+    const headers = init.headers as Record<string, string>;
+    expect(headers.apikey).toBe("sb_publishable_test_key_123");
+    expect(headers.Authorization).toBeUndefined();
+  });
+
+  it("includes PostgREST error message when non-2xx returns JSON", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValue({
+        ok: false,
+        status: 401,
+        statusText: "Unauthorized",
+        text: async () => JSON.stringify({ message: "Legacy API keys are disabled" }),
+      }),
+    );
+
+    await expect(fetchSupabaseHistory()).rejects.toThrow(
+      "Supabase 401 Unauthorized: Legacy API keys are disabled",
     );
   });
 });

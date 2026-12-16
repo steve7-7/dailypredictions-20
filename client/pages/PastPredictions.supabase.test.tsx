@@ -118,4 +118,55 @@ describe("PastPredictions Supabase source", () => {
     const legacyCard = chelsea.closest("div.cursor-pointer") as HTMLElement;
     expect(within(legacyCard).getByText("Won")).toBeTruthy();
   });
+
+  it("surfaces the Supabase error when all fallbacks also fail", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (url: string) => {
+        if (String(url).includes("/rest/v1/predictions")) {
+          return {
+            ok: false,
+            status: 401,
+            statusText: "Unauthorized",
+            text: async () =>
+              JSON.stringify({ message: "Legacy API keys are disabled" }),
+          };
+        }
+        return {
+          ok: false,
+          status: 404,
+          statusText: "Not Found",
+          text: async () => "<!doctype html><html></html>",
+        };
+      }),
+    );
+
+    renderPage();
+
+    expect(
+      await screen.findByText(/Legacy API keys are disabled/),
+    ).toBeTruthy();
+    expect(screen.getByText(/404 Not Found/)).toBeTruthy();
+  });
+
+  it("renders an explicit empty state when Supabase returns zero rows", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (url: string) => {
+        if (String(url).includes("/rest/v1/predictions")) {
+          return {
+            ok: true,
+            status: 200,
+            statusText: "OK",
+            json: async () => [],
+          };
+        }
+        throw new Error(`unexpected fetch: ${url}`);
+      }),
+    );
+
+    renderPage();
+
+    expect(await screen.findByText("No prediction history yet")).toBeTruthy();
+  });
 });

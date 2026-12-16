@@ -19,7 +19,11 @@ import {
 } from "lucide-react";
 import { Link } from "react-router-dom";
 import { useSEO } from "@/hooks/useSEO";
-import { fetchSupabaseHistory } from "@/services/supabaseHistory";
+import {
+  fetchSupabaseBetigoloHistory,
+  fetchSupabaseHistory,
+} from "@/services/supabaseHistory";
+import { fetchJsonWithTimeout } from "@/services/supabaseClient";
 
 export interface HistoryMatch {
   match_dat: string;
@@ -90,18 +94,44 @@ export default function PastPredictions() {
       setLoading(true);
       setError(null);
       // Primary source: Supabase public.predictions (read-only, anon role).
-      // Fallback: legacy history feed — keeps the page working offline/RLS-down.
+      // Fallback: Supabase rapidapi Edge Function, then legacy `/api/betigolo-history`.
       let data: HistoryMatch[];
       try {
         data = await fetchSupabaseHistory();
       } catch (supabaseErr) {
+        const supabaseMsg =
+          supabaseErr instanceof Error
+            ? supabaseErr.message
+            : "Supabase request failed";
         console.warn(
           "[history] Supabase unavailable, falling back to legacy feed:",
           supabaseErr,
         );
-        const res = await fetch("/api/betigolo-history");
-        if (!res.ok) throw new Error(`${res.status} ${res.statusText}`);
-        data = (await res.json()) as HistoryMatch[];
+        try {
+          data = await fetchSupabaseBetigoloHistory();
+        } catch {
+          try {
+            const legacy = await fetchJsonWithTimeout<unknown>(
+              "/api/betigolo-history",
+              {
+                headers: { Accept: "application/json" },
+                label: "History API",
+              },
+            );
+            if (!Array.isArray(legacy)) {
+              throw new Error("History API: unexpected payload");
+            }
+            data = legacy as HistoryMatch[];
+          } catch (fallbackErr) {
+            const fallbackMsg =
+              fallbackErr instanceof Error ? fallbackErr.message : "";
+            throw new Error(
+              fallbackMsg
+                ? `${supabaseMsg} (fallback failed: ${fallbackMsg})`
+                : supabaseMsg,
+            );
+          }
+        }
       }
       const sorted = [...data].sort(
         (a, b) =>
@@ -264,6 +294,25 @@ export default function PastPredictions() {
                 Try Again
               </button>
             </div>
+          </div>
+        )}
+
+        {!loading && !error && matches.length === 0 && (
+          <div className="text-center py-16">
+            <History className="w-12 h-12 text-slate-500 mx-auto mb-4" />
+            <h3 className="font-semibold text-white mb-2">
+              No prediction history yet
+            </h3>
+            <p className="text-slate-400 text-sm mb-4">
+              Published predictions will appear here once they are added to
+              Supabase.
+            </p>
+            <button
+              onClick={fetchHistory}
+              className="px-4 py-2 bg-primary text-white rounded-lg text-sm"
+            >
+              Refresh
+            </button>
           </div>
         )}
 

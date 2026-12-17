@@ -3,8 +3,8 @@
  *
  * Ported from the uploaded `PredictionsList.board.test.tsx`, re-targeted at
  * this site's page: the source mocked `../services/footballApi` from another
- * codebase — here the board reads `GET /api/predictions`, so `fetch` is the
- * seam. The behavioural contract is unchanged:
+ * codebase — here the board reads ESPN pre-match odds, so `fetchEspnOdds`
+ * (the page's single feed) is the seam. The behavioural contract is unchanged:
  *
  *   1. every league on the feed is listed with its own honest count,
  *   2. picking a chip narrows the grid and a second click clears it while the
@@ -16,51 +16,92 @@ import React from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
+import { fetchEspnOdds } from "@/services/espnDirect";
+import type { EspnOddsRow } from "@shared/espnOdds";
 
-const fetchMock = vi.fn();
+vi.mock("@/services/espnDirect", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/services/espnDirect")>();
+  return { ...actual, fetchEspnOdds: vi.fn() };
+});
 
-const LIVEDEV = {
-  id: 11,
+function oddsRow(
+  row: Partial<EspnOddsRow> &
+    Pick<EspnOddsRow, "event_id" | "league" | "home_team" | "away_team">,
+): EspnOddsRow {
+  return {
+    competition_id: null,
+    sport: "soccer",
+    league_path: "soccer/ned.1",
+    home_logo: null,
+    away_logo: null,
+    kickoff: "2026-08-30T19:00:00Z",
+    venue: null,
+    home_form: null,
+    away_form: null,
+    home_record: null,
+    away_record: null,
+    odds: {
+      home: 1.22,
+      draw: 6.1,
+      away: 12.2,
+      spread: null,
+      over_under: null,
+      over: null,
+      under: null,
+      provider: "demo",
+    },
+    is_premium: false,
+    ...row,
+  };
+}
+
+const LIVEDEV = oddsRow({
+  event_id: "11",
+  league: "Eredivisie",
   home_team: "Feyenoord",
   away_team: "VVV-Venlo",
-  start_date: "2026-08-30T19:00:00Z",
-  competition_name: "Eredivisie",
-  competition_cluster: "Netherlands",
-  federation: "Worldwide",
-  season: "2026/2027",
-  prediction: "1",
-  odds: { "1": 1.22, X: 6.1, "2": 12.2 },
-  market: "classic",
-  status: "upcoming",
-  is_expired: false,
-  result: "",
-  last_update_at: "2026-08-30T10:00:00Z",
-};
+});
 
-const PREMIER = {
-  ...LIVEDEV,
-  id: 12,
+const PREMIER = oddsRow({
+  event_id: "12",
+  league: "Premier League",
+  league_path: "soccer/eng.1",
   home_team: "Arsenal",
   away_team: "Chelsea",
-  competition_name: "Premier League",
-  competition_cluster: "England",
-  prediction: "2",
-  odds: { "1": 2.4, X: 3.3, "2": 2.9 },
-};
+  odds: {
+    home: 2.4,
+    draw: 3.3,
+    away: 2.9,
+    spread: null,
+    over_under: null,
+    over: null,
+    under: null,
+    provider: "demo",
+  },
+});
 
-const SERIE_A = {
-  ...LIVEDEV,
-  id: 13,
+const SERIE_A = oddsRow({
+  event_id: "13",
+  league: "Serie A",
+  league_path: "soccer/ita.1",
   home_team: "Inter",
   away_team: "Milan",
-  competition_name: "Serie A",
-  competition_cluster: "Italy",
-};
+});
 
-function mockFeed(rows: object[]) {
-  fetchMock.mockResolvedValue({
-    ok: true,
-    json: async () => ({ data: rows }),
+function mockEspnFeed(rows: EspnOddsRow[]) {
+  vi.mocked(fetchEspnOdds).mockResolvedValue({
+    payload: {
+      success: true,
+      bookmaker: "demo",
+      provider: "demo",
+      oddsType: "prematch",
+      leagues: [],
+      requestedLeagues: [],
+      matches: rows,
+      warnings: [],
+      fetchedAt: "2026-12-17T09:00:00Z",
+    },
+    source: "api",
   });
 }
 
@@ -80,9 +121,8 @@ const { default: SportsPrediction } = await import("./SportsPrediction");
 
 describe("SportsPrediction league board", () => {
   beforeEach(() => {
-    fetchMock.mockReset();
-    mockFeed([LIVEDEV, PREMIER, SERIE_A]);
-    vi.stubGlobal("fetch", fetchMock);
+    vi.mocked(fetchEspnOdds).mockReset();
+    mockEspnFeed([LIVEDEV, PREMIER, SERIE_A]);
   });
 
   afterEach(() => {
@@ -124,7 +164,7 @@ describe("SportsPrediction league board", () => {
   });
 
   it("stays out of the way when the feed carries a single league", async () => {
-    mockFeed([LIVEDEV]);
+    mockEspnFeed([LIVEDEV]);
     const { container } = render(
       <MemoryRouter initialEntries={["/sports-prediction"]}>
         <SportsPrediction />

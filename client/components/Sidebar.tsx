@@ -2,6 +2,7 @@ import { Link, useLocation } from "react-router-dom";
 import {
   BarChart3,
   BookOpen,
+  CheckCircle2,
   CircleDot,
   Shield,
   CalendarDays,
@@ -32,6 +33,7 @@ const navItems: NavItem[] = [
   { href: "/sports-prediction", label: "Sports prediction", icon: Target },
   { href: "/basketball", label: "Basketball predictions", icon: CircleDot },
   { href: "/nfl", label: "NFL predictions", icon: Shield },
+  { href: "/previous-results", label: "Previous results", icon: CheckCircle2 },
   { href: "/stats", label: "Performance stats", icon: BarChart3 },
   { href: "/past-predictions", label: "Prediction history", icon: History },
   { href: "/live", label: "Live matches", icon: Radio },
@@ -57,17 +59,19 @@ export function Sidebar() {
       >
         <SidebarHeader className="border-0 px-5 pb-5 pt-6">
           <Link to="/" className="group flex items-center gap-3">
-            <div
-              className="flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-400 text-xl text-slate-950 shadow-[0_8px_24px_rgba(52,211,153,0.2)] transition-transform group-hover:scale-105"
+            <img
+              src="/scorepredicted-logo.png"
+              alt=""
+              width={40}
+              height={40}
+              className="h-10 w-10 rounded-xl shadow-[0_8px_24px_rgba(52,211,153,0.2)] transition-transform group-hover:scale-105"
               aria-hidden="true"
-            >
-              ⚽
-            </div>
+            />
             <div>
               <p className="font-display text-lg font-bold tracking-tight text-white">
                 ScorePredicted
               </p>
-              <p className="text-xs font-medium text-slate-500">
+              <p className="text-xs font-medium text-white">
                 Data-led match insight
               </p>
             </div>
@@ -75,7 +79,7 @@ export function Sidebar() {
         </SidebarHeader>
 
         <SidebarContent className="px-3 py-2">
-          <p className="px-3 pb-3 text-[10px] font-bold uppercase tracking-[0.18em] text-slate-500">
+          <p className="px-3 pb-3 text-[10px] font-bold uppercase tracking-[0.18em] text-white">
             Explore
           </p>
           <nav className="space-y-1" aria-label="Primary navigation">
@@ -85,11 +89,11 @@ export function Sidebar() {
                 <Link
                   key={href}
                   to={href}
-                  className={`group flex items-center gap-3 rounded-xl px-3 py-3 text-sm font-medium transition-colors ${active ? "bg-emerald-400/10 text-emerald-300 ring-1 ring-inset ring-emerald-400/20" : "text-slate-400 hover:bg-slate-800/70 hover:text-white"}`}
+                  className={`group flex items-center gap-3 rounded-xl px-3 py-3 text-sm font-medium transition-colors ${active ? "bg-emerald-400/10 text-emerald-300 ring-1 ring-inset ring-emerald-400/20" : "text-white hover:bg-slate-800/70 hover:text-white"}`}
                   aria-current={active ? "page" : undefined}
                 >
                   <Icon
-                    className={`h-[18px] w-[18px] ${active ? "text-emerald-300" : "text-slate-500 group-hover:text-slate-300"}`}
+                    className={`h-[18px] w-[18px] ${active ? "text-emerald-300" : "text-white group-hover:text-white"}`}
                   />
                   <span>{label}</span>
                   {active && <ChevronRight className="ml-auto h-4 w-4" />}
@@ -104,7 +108,7 @@ export function Sidebar() {
             <p className="text-sm font-semibold text-white">
               Make smarter picks
             </p>
-            <p className="mt-1 text-xs leading-relaxed text-slate-400">
+            <p className="mt-1 text-xs leading-relaxed text-white">
               Review our methodology and historical results before you bet.
             </p>
             <Link
@@ -114,7 +118,7 @@ export function Sidebar() {
               View our record <ChevronRight className="h-3.5 w-3.5" />
             </Link>
           </div>
-          <p className="px-1 pt-4 text-[11px] leading-relaxed text-slate-600">
+          <p className="px-1 pt-4 text-[11px] leading-relaxed text-white">
             18+ · Gamble responsibly. Predictions are not guarantees.
           </p>
         </SidebarFooter>

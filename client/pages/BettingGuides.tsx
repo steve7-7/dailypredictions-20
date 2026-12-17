@@ -26,7 +26,7 @@ export default function BettingGuides() {
           >
             Betting guides
           </h1>
-          <p className="mt-4 max-w-2xl text-base leading-7 text-slate-300">
+          <p className="mt-4 max-w-2xl text-base leading-7 text-white">
             Learn the fundamentals of sports betting, understand odds and build
             a responsible research process.
           </p>
@@ -36,7 +36,7 @@ export default function BettingGuides() {
             <h2 className="text-2xl font-semibold mb-4 text-white">
               Getting Started with Sports Betting
             </h2>
-            <div className="space-y-4 text-slate-300">
+            <div className="space-y-4 text-white">
               <p>
                 Sports betting can be an exciting way to engage with your
                 favorite sports. Before you start, it's important to understand
@@ -61,7 +61,7 @@ export default function BettingGuides() {
             <h2 className="text-2xl font-semibold mb-4 text-white">
               Understanding Betting Odds
             </h2>
-            <div className="space-y-4 text-slate-300">
+            <div className="space-y-4 text-white">
               <p>
                 Odds represent the probability of an outcome and determine how
                 much you can win. There are three main formats: decimal,
@@ -104,7 +104,7 @@ export default function BettingGuides() {
             <h2 className="text-2xl font-semibold mb-4 text-white">
               Common Betting Types
             </h2>
-            <div className="space-y-4 text-slate-300">
+            <div className="space-y-4 text-white">
               <div className="bg-slate-800/50 border border-slate-700 p-6 rounded-lg space-y-4">
                 <div>
                   <h3 className="font-semibold text-white mb-2">
@@ -149,7 +149,7 @@ export default function BettingGuides() {
             <h2 className="text-2xl font-semibold mb-4 text-white">
               Bankroll Management
             </h2>
-            <div className="space-y-4 text-slate-300">
+            <div className="space-y-4 text-white">
               <p>
                 Proper bankroll management is essential for long-term success in
                 sports betting. It helps you protect your funds and minimize
@@ -190,7 +190,7 @@ export default function BettingGuides() {
             <h2 className="text-2xl font-semibold mb-4 text-white">
               Research and Analysis
             </h2>
-            <div className="space-y-4 text-slate-300">
+            <div className="space-y-4 text-white">
               <p>
                 Successful bettors base their decisions on thorough research and
                 analysis, not gut feelings or emotions.
@@ -215,7 +215,7 @@ export default function BettingGuides() {
             <h2 className="text-2xl font-semibold mb-4 text-white">
               Responsible Betting
             </h2>
-            <div className="space-y-4 text-slate-300">
+            <div className="space-y-4 text-white">
               <div className="bg-slate-800/50 border border-slate-700 p-6 rounded-lg border-l-4 border-blue-400 space-y-4">
                 <p className="font-semibold text-white">
                   Sports betting should be enjoyable and entertaining. Always

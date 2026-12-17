@@ -5,6 +5,7 @@ import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/re
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import type { Prediction } from "@/components/predictions/PredictionCard";
 import { clearEspnDirectCaches } from "@/services/espnDirect";
+import type { EspnOddsRow } from "@shared/espnOdds";
 
 const { default: PredictionDetail } = await import("./PredictionDetail");
 const { default: SportsPrediction } = await import("./SportsPrediction");
@@ -193,33 +194,51 @@ describe("PredictionDetail (/sports-prediction/:id)", () => {
     expect(screen.getByText("Market favourite")).toBeTruthy();
   });
 
-  it("cold-loads a non-ESPN prediction from the active feed when no league param is present", async () => {
+  it("cold-loads a prediction from the ESPN feed when no league param is present", async () => {
     vi.stubGlobal(
       "fetch",
       vi.fn(async (url: string) => {
-        if (String(url).startsWith("/api/predictions")) {
+        if (String(url).startsWith("/api/matches/odds")) {
           return new Response(
             JSON.stringify({
-              data: [
+              success: true,
+              bookmaker: "demo",
+              provider: "demo",
+              oddsType: "prematch",
+              leagues: ["soccer/eng.1"],
+              requestedLeagues: ["soccer/eng.1"],
+              matches: [
                 {
-                  id: 44,
+                  event_id: "44",
+                  competition_id: null,
+                  sport: "soccer",
+                  league: "Premier League",
+                  league_path: "soccer/eng.1",
                   home_team: "Arsenal",
                   away_team: "Chelsea",
-                  start_date: "2026-12-20T16:30:00Z",
-                  competition_name: "Premier League",
-                  competition_cluster: "England",
-                  federation: "UEFA",
-                  season: "2026/2027",
-                  prediction: "1",
-                  odds: { "1": 1.8, X: 3.4, "2": 4.2 },
-                  market: "classic",
-                  status: "upcoming",
-                  is_expired: false,
-                  result: "",
-                  last_update_at: "2026-12-16T10:00:00Z",
-                  confidence: 70,
+                  home_logo: null,
+                  away_logo: null,
+                  kickoff: "2026-12-20T16:30:00Z",
+                  venue: null,
+                  home_form: null,
+                  away_form: null,
+                  home_record: null,
+                  away_record: null,
+                  odds: {
+                    home: 1.8,
+                    draw: 3.4,
+                    away: 4.2,
+                    spread: null,
+                    over_under: null,
+                    over: null,
+                    under: null,
+                    provider: "demo",
+                  },
+                  is_premium: false,
                 },
               ],
+              warnings: [],
+              fetchedAt: "2026-12-16T10:00:00Z",
             }),
             { headers: { "content-type": "application/json" } },
           );
@@ -239,8 +258,10 @@ describe("PredictionDetail (/sports-prediction/:id)", () => {
     await waitFor(() =>
       expect(screen.getByRole("heading", { name: "Arsenal vs Chelsea" })).toBeTruthy(),
     );
-    expect(screen.getByText("70% · Strong")).toBeTruthy();
-    expect(screen.getByText("+14 pts vs market")).toBeTruthy();
+    // Honest numbers from the ESPN price: implied 100/1.8 → 56%, pick odd 1.80.
+    expect(screen.getAllByText("56%").length).toBeGreaterThanOrEqual(1);
+    expect(screen.getAllByText("1.80").length).toBeGreaterThanOrEqual(1);
+    expect(screen.queryByRole("heading", { name: "Match not found" })).toBeNull();
   });
 
   it("shows a not-found state with a link back when the id is missing from the board", async () => {
@@ -262,9 +283,55 @@ describe("PredictionDetail (/sports-prediction/:id)", () => {
   });
 
   it("navigates from SportsPrediction card to /sports-prediction/:id", async () => {
+    // The board reads ESPN pre-match odds, so `/api/matches/odds` is the
+    // seam; `/api/matches/summary` still enriches the detail page.
+    const boardRow: EspnOddsRow = {
+      event_id: "401910117",
+      competition_id: null,
+      sport: "basketball",
+      league: "National Basketball Association",
+      league_path: "basketball/nba",
+      home_team: "Boston Celtics",
+      away_team: "Washington Wizards",
+      home_logo: null,
+      away_logo: null,
+      kickoff: "2026-12-17T00:00Z",
+      venue: "TD Garden",
+      home_form: null,
+      away_form: null,
+      home_record: "18-8",
+      away_record: "5-20",
+      odds: {
+        home: 1.184,
+        draw: null,
+        away: 5.09,
+        spread: -11.5,
+        over_under: 217.5,
+        over: null,
+        under: null,
+        provider: "demo",
+      },
+      is_premium: false,
+    };
     vi.stubGlobal(
       "fetch",
       vi.fn(async (url: string) => {
+        if (String(url).startsWith("/api/matches/odds")) {
+          return new Response(
+            JSON.stringify({
+              success: true,
+              bookmaker: "demo",
+              provider: "demo",
+              oddsType: "prematch",
+              leagues: ["basketball/nba"],
+              requestedLeagues: ["basketball/nba"],
+              matches: [boardRow],
+              warnings: [],
+              fetchedAt: "2026-12-16T19:00:00Z",
+            }),
+            { headers: { "content-type": "application/json" } },
+          );
+        }
         if (String(url).startsWith("/api/predictions")) {
           return new Response(JSON.stringify({ data: [STATE_PREDICTION] }), {
             headers: { "content-type": "application/json" },

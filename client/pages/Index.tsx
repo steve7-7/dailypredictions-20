@@ -24,10 +24,7 @@ import {
   fetchEspnOdds,
   type EspnTransport,
 } from "@/services/espnDirect";
-import {
-  fetchPredictionsFeed,
-  type PredictionsFeedSource,
-} from "@/services/supabaseFeeds";
+import type { PredictionsFeedSource } from "@/services/supabaseFeeds";
 
 const PREDICTIONS_CACHE_KEY = "scorepredicted:today-predictions:v2";
 const PREDICTIONS_CACHE_TTL = 5 * 60 * 1000;
@@ -254,23 +251,33 @@ export default function Index() {
           return;
         }
 
-        const {
-          data: predictionsData,
-          source,
-          oddsSource,
-        } = await fetchPredictionsFeed({
+        // Daily picks are served from ESPN directly — the other prediction
+        // endpoints were removed from this page because ESPN is reliable.
+        const { payload, source: transport } = await fetchEspnOdds({
+          sports: ["all"],
+          perLeague: 4,
+          days: 3,
+          limit: 36,
           signal: controller.signal,
-          timeoutMs: 8000,
         });
-        if (!cancelled) {
-          setPredictions(predictionsData);
-          setFeedSource(source);
-          setOddsTransport(oddsSource);
-          cachePredictions(predictionsData, source, oddsSource);
-          if (source !== "supabase-db" && source !== "espn-odds") {
-            applyEnrichment(predictionsData);
-          }
+        if (cancelled) return;
+        if (
+          payload.matches.length === 0 &&
+          payload.warnings.some((w) => w.includes("ESPN scoreboard"))
+        ) {
+          setPredictions([]);
+          setFeedSource("espn-odds");
+          setOddsTransport(transport);
+          setError(
+            "Could not reach ESPN predictions right now. Please try again shortly.",
+          );
+          return;
         }
+        const predictionsData = espnOddsToPredictions(payload);
+        setPredictions(predictionsData);
+        setFeedSource("espn-odds");
+        setOddsTransport(transport);
+        cachePredictions(predictionsData, "espn-odds", transport);
       } catch (err) {
         if (cancelled) return;
         setError(
@@ -318,7 +325,7 @@ export default function Index() {
               Find your next{" "}
               <span className="text-emerald-300">smart pick.</span>
             </h1>
-            <p className="mt-4 max-w-2xl text-base leading-7 text-slate-300 sm:text-lg">
+            <p className="mt-4 max-w-2xl text-base leading-7 text-white sm:text-lg">
               Data-led football predictions, match context and live updates in
               one clear view. Explore today&apos;s fixtures and make decisions
               with better information.
@@ -350,21 +357,21 @@ export default function Index() {
             <p className="text-sm font-semibold text-white">
               Transparent record
             </p>
-            <p className="mt-1 text-xs text-slate-400">
+            <p className="mt-1 text-xs text-white">
               See previous picks, not just wins.
             </p>
           </div>
           <div className="rounded-2xl border border-slate-800 bg-slate-900/50 p-4">
             <BarChart3 className="mb-3 h-5 w-5 text-sky-300" />
             <p className="text-sm font-semibold text-white">Useful context</p>
-            <p className="mt-1 text-xs text-slate-400">
+            <p className="mt-1 text-xs text-white">
               Compare markets and competition data.
             </p>
           </div>
           <div className="rounded-2xl border border-slate-800 bg-slate-900/50 p-4">
             <Calendar className="mb-3 h-5 w-5 text-amber-300" />
             <p className="text-sm font-semibold text-white">Fresh every day</p>
-            <p className="mt-1 text-xs text-slate-400">
+            <p className="mt-1 text-xs text-white">
               Fixtures and updates in your timezone.
             </p>
           </div>
@@ -385,7 +392,7 @@ export default function Index() {
                 ? "Pre-match odds board"
                 : "Today's predictions"}
             </h2>
-            <p className="mt-2 text-sm text-slate-400">
+            <p className="mt-2 text-sm text-white">
               {feedSource === "espn-odds"
                 ? `Live pre-match fixtures and decimal prices loaded from ESPN${oddsTransport === "api" ? " (via API)" : " (direct)"}.`
                 : "Explore the latest picks across leagues and markets."}
@@ -404,7 +411,7 @@ export default function Index() {
                 className={`rounded-lg px-3 py-1.5 text-xs font-bold transition-colors ${
                   boardMode === "picks"
                     ? "bg-emerald-400 text-slate-950"
-                    : "text-slate-300 hover:text-white"
+                    : "text-white hover:text-white"
                 }`}
               >
                 Daily picks
@@ -416,7 +423,7 @@ export default function Index() {
                 className={`rounded-lg px-3 py-1.5 text-xs font-bold transition-colors ${
                   boardMode === "odds"
                     ? "bg-emerald-400 text-slate-950"
-                    : "text-slate-300 hover:text-white"
+                    : "text-white hover:text-white"
                 }`}
               >
                 ESPN odds
@@ -424,7 +431,7 @@ export default function Index() {
             </div>
             <Link
               to="/past-predictions"
-              className="inline-flex items-center gap-1 text-sm font-semibold text-slate-300 hover:text-emerald-300"
+              className="inline-flex items-center gap-1 text-sm font-semibold text-white hover:text-emerald-300"
             >
               View history <ArrowRight className="h-4 w-4" />
             </Link>
@@ -453,7 +460,7 @@ export default function Index() {
                   className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors ${
                     active
                       ? "bg-sky-400 text-slate-950"
-                      : "border border-slate-700 bg-slate-900/60 text-slate-300 hover:border-slate-500 hover:text-white"
+                      : "border border-slate-700 bg-slate-900/60 text-white hover:border-slate-500 hover:text-white"
                   }`}
                 >
                   {sport.label}
@@ -468,7 +475,7 @@ export default function Index() {
           <div className="flex items-center justify-center py-16">
             <div className="text-center">
               <Loader className="w-8 h-8 text-primary animate-spin mx-auto mb-3" />
-              <p className="text-slate-400">Loading predictions...</p>
+              <p className="text-white">Loading predictions...</p>
             </div>
           </div>
         )}
@@ -506,7 +513,7 @@ export default function Index() {
                 key={filter}
                 type="button"
                 onClick={() => setActiveFilter(filter)}
-                className={`rounded-lg px-3 py-2 text-xs font-bold capitalize transition-colors ${activeFilter === filter ? "bg-emerald-400 text-slate-950" : "border border-slate-700 bg-slate-900/60 text-slate-400 hover:border-slate-500 hover:text-white"}`}
+                className={`rounded-lg px-3 py-2 text-xs font-bold capitalize transition-colors ${activeFilter === filter ? "bg-emerald-400 text-slate-950" : "border border-slate-700 bg-slate-900/60 text-white hover:border-slate-500 hover:text-white"}`}
                 aria-pressed={activeFilter === filter}
               >
                 {filter === "all"
@@ -514,7 +521,7 @@ export default function Index() {
                   : filter}
               </button>
             ))}
-            <span className="ml-auto text-xs text-slate-500">
+            <span className="ml-auto text-xs text-white">
               Showing {visiblePredictions.length} of {predictions.length}
             </span>
           </div>
@@ -532,7 +539,7 @@ export default function Index() {
                 <div className="p-6 pb-4 border-b border-slate-700">
                   <div className="flex items-center justify-between mb-3">
                     <div>
-                      <span className="flex items-center gap-1.5 text-xs font-semibold text-slate-400 uppercase tracking-wide">
+                      <span className="flex items-center gap-1.5 text-xs font-semibold text-white uppercase tracking-wide">
                         {match.leagueFlag && (
                           <img
                             src={match.leagueFlag}
@@ -544,7 +551,7 @@ export default function Index() {
                         {match.competition_name}
                       </span>
                       {(match.competition_cluster || match.season) && (
-                        <p className="text-xs text-slate-500 mt-1">
+                        <p className="text-xs text-white mt-1">
                           {[match.competition_cluster, match.season]
                             .filter(Boolean)
                             .join(" • ")}
@@ -568,7 +575,7 @@ export default function Index() {
                       )}
                       <span className="truncate">{match.home_team}</span>
                     </div>
-                    <span className="shrink-0 px-2 text-xs whitespace-nowrap text-slate-400">
+                    <span className="shrink-0 px-2 text-xs whitespace-nowrap text-white">
                       {formatTime(match.start_date)}
                     </span>
                     <div className="flex min-w-0 flex-1 items-center justify-end gap-2 text-sm font-medium">
@@ -587,7 +594,7 @@ export default function Index() {
                     match.awayRecord ||
                     match.homeForm ||
                     match.awayForm) && (
-                    <div className="mt-2 flex items-center justify-between gap-2 text-[11px] text-slate-400 tabular-nums">
+                    <div className="mt-2 flex items-center justify-between gap-2 text-[11px] text-white tabular-nums">
                       <span>
                         {[match.homeRecord, match.homeForm]
                           .filter(Boolean)
@@ -606,12 +613,12 @@ export default function Index() {
                 <div className="px-6 py-4 bg-gradient-to-r from-primary/10 to-secondary/10">
                   <div className="flex items-center justify-between">
                     <div>
-                      <span className="block text-xs font-bold uppercase tracking-[0.12em] text-slate-400">
+                      <span className="block text-xs font-bold uppercase tracking-[0.12em] text-white">
                         {match.market === "espn_odds"
                           ? "Market favourite"
                           : "Our prediction"}
                       </span>
-                      <span className="mt-1 block text-xs text-slate-500">
+                      <span className="mt-1 block text-xs text-white">
                         {match.market === "espn_odds"
                           ? [
                               "ESPN odds",
@@ -643,7 +650,7 @@ export default function Index() {
                           key={market}
                           className="bg-slate-800 p-2 rounded border border-slate-600 text-center hover:border-primary/50 transition-colors"
                         >
-                          <div className="text-xs font-semibold text-slate-400">
+                          <div className="text-xs font-semibold text-white">
                             {market}
                           </div>
                           <div className="text-sm font-bold text-primary mt-1">
@@ -657,7 +664,7 @@ export default function Index() {
 
                 {/* Footer */}
                 <div className="border-t border-slate-800 bg-slate-950/40 px-6 py-3">
-                  <p className="mb-2 text-center text-[11px] text-slate-500">
+                  <p className="mb-2 text-center text-[11px] text-white">
                     Updated{" "}
                     {new Date(
                       match.last_update_at || match.start_date,
@@ -692,7 +699,7 @@ export default function Index() {
                     <button
                       type="button"
                       onClick={() => sharePrediction(match)}
-                      className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-xs font-semibold text-slate-400 transition-colors hover:bg-slate-800 hover:text-white"
+                      className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-xs font-semibold text-white transition-colors hover:bg-slate-800 hover:text-white"
                       aria-label={`Share ${match.home_team} versus ${match.away_team}`}
                     >
                       <Share2 className="h-3.5 w-3.5" />
@@ -714,7 +721,7 @@ export default function Index() {
               <p className="font-semibold text-white">
                 No {activeFilter} matches right now
               </p>
-              <p className="mt-2 text-sm text-slate-400">
+              <p className="mt-2 text-sm text-white">
                 Try another filter or check back when more fixtures are
                 available.
               </p>
@@ -731,11 +738,11 @@ export default function Index() {
         {/* Empty State */}
         {!loading && predictions.length === 0 && !error && (
           <div className="text-center py-16">
-            <Calendar className="w-12 h-12 text-slate-600 mx-auto mb-4" />
+            <Calendar className="w-12 h-12 text-white mx-auto mb-4" />
             <h3 className="text-lg font-semibold text-white mb-2">
               No Predictions Available
             </h3>
-            <p className="text-slate-400 mb-6">
+            <p className="text-white mb-6">
               Check back later for today's matches
             </p>
             <button
@@ -761,12 +768,12 @@ export default function Index() {
             >
               Predictions with context, not promises.
             </h2>
-            <p className="mt-4 text-sm leading-7 text-slate-300">
+            <p className="mt-4 text-sm leading-7 text-white">
               We combine match data, competition context and available market
               information to present a clear starting point for your own
               research.
             </p>
-            <div className="mt-6 space-y-3 text-sm text-slate-300">
+            <div className="mt-6 space-y-3 text-sm text-white">
               <p className="flex gap-3">
                 <span className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-emerald-300" />
                 Every pick is time-stamped and added to our history.
@@ -789,7 +796,7 @@ export default function Index() {
             </Link>
           </div>
           <div className="rounded-2xl border border-slate-800 bg-slate-900/50 p-6 sm:p-8">
-            <p className="mb-3 text-xs font-bold uppercase tracking-[0.16em] text-slate-500">
+            <p className="mb-3 text-xs font-bold uppercase tracking-[0.16em] text-white">
               Good to know
             </p>
             <h2 className="font-display text-2xl font-bold tracking-tight text-white">
@@ -803,7 +810,7 @@ export default function Index() {
                     +
                   </span>
                 </summary>
-                <p className="mt-3 text-sm leading-6 text-slate-400">
+                <p className="mt-3 text-sm leading-6 text-white">
                   The daily board is refreshed as new fixtures and match
                   information become available. Always check the last updated
                   time before using a pick.
@@ -816,7 +823,7 @@ export default function Index() {
                     +
                   </span>
                 </summary>
-                <p className="mt-3 text-sm leading-6 text-slate-400">
+                <p className="mt-3 text-sm leading-6 text-white">
                   No. Sports outcomes are uncertain. Our selections are
                   information and analysis, not a guarantee of profit or a
                   substitute for your own judgment.
@@ -829,7 +836,7 @@ export default function Index() {
                     +
                   </span>
                 </summary>
-                <p className="mt-3 text-sm leading-6 text-slate-400">
+                <p className="mt-3 text-sm leading-6 text-white">
                   Visit the prediction history and performance pages to review
                   settled picks, results and the date range used for each
                   summary.
@@ -846,7 +853,7 @@ export default function Index() {
           <div className="grid grid-cols-2 md:grid-cols-4 gap-8 mb-8">
             <div>
               <h4 className="font-semibold text-white mb-4">Product</h4>
-              <ul className="space-y-2 text-sm text-slate-400">
+              <ul className="space-y-2 text-sm text-white">
                 <li>
                   <Link to="/" className="hover:text-primary transition-colors">
                     Predictions
@@ -872,7 +879,7 @@ export default function Index() {
             </div>
             <div>
               <h4 className="font-semibold text-white mb-4">Company</h4>
-              <ul className="space-y-2 text-sm text-slate-400">
+              <ul className="space-y-2 text-sm text-white">
                 <li>
                   <Link
                     to="/about"
@@ -893,7 +900,7 @@ export default function Index() {
             </div>
             <div>
               <h4 className="font-semibold text-white mb-4">Legal</h4>
-              <ul className="space-y-2 text-sm text-slate-400">
+              <ul className="space-y-2 text-sm text-white">
                 <li>
                   <Link
                     to="/privacy"
@@ -914,7 +921,7 @@ export default function Index() {
             </div>
             <div>
               <h4 className="font-semibold text-white mb-4">Follow</h4>
-              <ul className="space-y-2 text-sm text-slate-400">
+              <ul className="space-y-2 text-sm text-white">
                 <li>
                   <Link
                     to="/news"
@@ -935,7 +942,7 @@ export default function Index() {
             </div>
           </div>
           <div className="border-t border-slate-800 pt-8">
-            <div className="text-center text-sm text-slate-400 space-y-2">
+            <div className="text-center text-sm text-white space-y-2">
               <p>© 2026 Daily Free Predictions. All rights reserved.</p>
               <p>18+ Gamble Responsibly.</p>
             </div>

@@ -162,7 +162,7 @@ export default function PreviousResults() {
           >
             Previous results
           </h1>
-          <p className="mt-4 max-w-2xl text-base leading-7 text-slate-300">
+          <p className="mt-4 max-w-2xl text-base leading-7 text-white">
             Review completed matches and compare outcomes across competitions
             and markets.
           </p>
@@ -172,7 +172,7 @@ export default function PreviousResults() {
         {loading && (
           <div className="flex items-center justify-center py-20">
             <Loader className="w-8 h-8 text-primary animate-spin mr-3" />
-            <p className="text-slate-600">Loading results…</p>
+            <p className="text-white">Loading results…</p>
           </div>
         )}
 
@@ -197,11 +197,11 @@ export default function PreviousResults() {
 
         {!loading && !error && matches.length === 0 && (
           <div className="text-center py-16">
-            <Trophy className="w-12 h-12 text-slate-500 mx-auto mb-4" />
-            <h3 className="font-semibold text-slate-300 mb-2">
+            <Trophy className="w-12 h-12 text-white mx-auto mb-4" />
+            <h3 className="font-semibold text-white mb-2">
               No previous results yet
             </h3>
-            <p className="text-slate-400 text-sm mb-4">
+            <p className="text-white text-sm mb-4">
               Settled predictions will appear here once recorded.
             </p>
             <button
@@ -220,14 +220,14 @@ export default function PreviousResults() {
               <div className="bg-slate-800/50 border border-slate-700 rounded-xl p-5 hover:border-green-400/30 transition-colors">
                 <div className="flex items-center gap-2 mb-2">
                   <Target className="w-4 h-4 text-green-400" />
-                  <span className="text-xs font-medium text-slate-400 uppercase tracking-wide">
+                  <span className="text-xs font-medium text-white uppercase tracking-wide">
                     Total
                   </span>
                 </div>
                 <div className="text-3xl font-bold text-white">
                   {matches.length}
                 </div>
-                <p className="text-xs text-slate-400 mt-1">
+                <p className="text-xs text-white mt-1">
                   All-time predictions
                 </p>
               </div>
@@ -288,7 +288,7 @@ export default function PreviousResults() {
               <div className="bg-slate-800/50 border border-slate-700 rounded-xl p-5 hover:border-blue-400/30 transition-colors">
                 <div className="flex items-center gap-2 mb-2">
                   <TrendingUp className="w-4 h-4 text-blue-400" />
-                  <span className="text-xs font-medium text-slate-400 uppercase tracking-wide">
+                  <span className="text-xs font-medium text-white uppercase tracking-wide">
                     ROI
                   </span>
                 </div>
@@ -298,7 +298,7 @@ export default function PreviousResults() {
                   {parseFloat(roi) >= 0 ? "+" : ""}
                   {roi}%
                 </div>
-                <p className="text-xs text-slate-400 mt-1">
+                <p className="text-xs text-white mt-1">
                   Return on investment
                 </p>
               </div>
@@ -332,7 +332,7 @@ export default function PreviousResults() {
               <div className="bg-slate-800/50 border border-slate-700 rounded-xl p-5 hover:border-purple-400/30 transition-colors">
                 <div className="flex items-center gap-2 mb-2">
                   <Trophy className="w-4 h-4 text-purple-400" />
-                  <span className="text-xs font-medium text-slate-400 uppercase tracking-wide">
+                  <span className="text-xs font-medium text-white uppercase tracking-wide">
                     Avg Odds
                   </span>
                 </div>
@@ -342,7 +342,7 @@ export default function PreviousResults() {
                     matches.length
                   ).toFixed(2)}
                 </div>
-                <p className="text-xs text-slate-400 mt-1">
+                <p className="text-xs text-white mt-1">
                   Average odds offered
                 </p>
               </div>
@@ -351,7 +351,7 @@ export default function PreviousResults() {
             {/* Win-rate bar */}
             <div className="bg-slate-800/50 border border-slate-700 rounded-xl p-5 mb-8">
               <div className="flex items-center justify-between mb-2">
-                <span className="text-sm font-medium text-slate-300">
+                <span className="text-sm font-medium text-white">
                   Overall Win Rate
                 </span>
                 <span className="text-sm font-bold text-green-400">
@@ -364,7 +364,7 @@ export default function PreviousResults() {
                   style={{ width: `${winRate}%` }}
                 />
               </div>
-              <div className="flex justify-between text-xs text-slate-400 mt-1">
+              <div className="flex justify-between text-xs text-white mt-1">
                 <span>{won} won</span>
                 <span>{lost} lost</span>
               </div>
@@ -379,7 +379,7 @@ export default function PreviousResults() {
                   className={`px-4 py-2 rounded-lg text-sm font-medium transition-colors capitalize ${
                     filter === f
                       ? "bg-green-400 text-slate-900 shadow-sm"
-                      : "bg-slate-800 border border-slate-700 text-slate-300 hover:border-green-400/50"
+                      : "bg-slate-800 border border-slate-700 text-white hover:border-green-400/50"
                   }`}
                 >
                   {f === "all"
@@ -408,14 +408,14 @@ export default function PreviousResults() {
                       <div className="flex-1 min-w-0">
                         <div className="flex flex-wrap items-center gap-x-3 gap-y-1 mb-3">
                           {(match.country || match.league) && (
-                            <div className="flex items-center gap-1.5 text-xs font-semibold text-slate-400 uppercase tracking-wide">
+                            <div className="flex items-center gap-1.5 text-xs font-semibold text-white uppercase tracking-wide">
                               <Globe className="w-3.5 h-3.5" />
                               {[match.country, match.league]
                                 .filter(Boolean)
                                 .join(" · ")}
                             </div>
                           )}
-                          <div className="flex items-center gap-1 text-xs text-slate-500">
+                          <div className="flex items-center gap-1 text-xs text-white">
                             <Calendar className="w-3 h-3" />
                             {formatDate(match.match_dat)}{" "}
                             {formatTime(match.match_dat)}
@@ -426,7 +426,7 @@ export default function PreviousResults() {
                           <span className="text-base font-bold text-white truncate">
                             {match.home_team}
                           </span>
-                          <span className="text-xs font-semibold text-slate-500 flex-shrink-0">
+                          <span className="text-xs font-semibold text-white flex-shrink-0">
                             vs
                           </span>
                           <span className="text-base font-bold text-white truncate">
@@ -448,28 +448,28 @@ export default function PreviousResults() {
                           </div>
                         )}
                         {expanded === idx ? (
-                          <ChevronUp className="w-4 h-4 text-slate-400" />
+                          <ChevronUp className="w-4 h-4 text-white" />
                         ) : (
-                          <ChevronDown className="w-4 h-4 text-slate-400" />
+                          <ChevronDown className="w-4 h-4 text-white" />
                         )}
                       </div>
                     </div>
 
                     <div className="mt-4 pt-4 border-t border-slate-700/50 grid grid-cols-2 sm:grid-cols-4 gap-3">
                       <div className="bg-slate-800/50 rounded-lg p-3 border border-slate-700">
-                        <p className="text-xs text-slate-400 mb-1">Tip</p>
+                        <p className="text-xs text-white mb-1">Tip</p>
                         <p className="text-sm font-bold text-green-400 leading-tight">
                           {match.tip}
                         </p>
                       </div>
                       <div className="bg-slate-800/50 rounded-lg p-3 border border-slate-700">
-                        <p className="text-xs text-slate-400 mb-1">Tip Odds</p>
+                        <p className="text-xs text-white mb-1">Tip Odds</p>
                         <p className="text-sm font-bold text-white">
                           {match.tip_odd?.toFixed(2)}
                         </p>
                       </div>
                       <div className="bg-slate-800/50 rounded-lg p-3 border border-slate-700">
-                        <p className="text-xs text-slate-400 mb-1">Score</p>
+                        <p className="text-xs text-white mb-1">Score</p>
                         <p className="text-sm font-bold text-white">
                           {match.result}
                         </p>
@@ -477,7 +477,7 @@ export default function PreviousResults() {
                       <div
                         className={`rounded-lg p-3 border ${match.tip_profit >= 0 ? "bg-green-900/20 border-green-700/50" : "bg-red-900/20 border-red-700/50"}`}
                       >
-                        <p className="text-xs text-slate-400 mb-1">Profit</p>
+                        <p className="text-xs text-white mb-1">Profit</p>
                         <div className="flex items-center gap-1">
                           {match.tip_profit >= 0 ? (
                             <TrendingUp className="w-3.5 h-3.5 text-green-400" />
@@ -498,31 +498,31 @@ export default function PreviousResults() {
                       <div className="mt-4 pt-4 border-t border-slate-700/50 animate-in fade-in duration-200">
                         <div className="grid sm:grid-cols-2 gap-3 text-sm">
                           <div className="flex justify-between">
-                            <span className="text-slate-400">Sport</span>
+                            <span className="text-white">Sport</span>
                             <span className="font-medium text-white">
                               {match.sport}
                             </span>
                           </div>
                           <div className="flex justify-between">
-                            <span className="text-slate-400">Fair Odd</span>
+                            <span className="text-white">Fair Odd</span>
                             <span className="font-medium text-white">
                               {match.fair_odd?.toFixed(2)}
                             </span>
                           </div>
                           <div className="flex justify-between">
-                            <span className="text-slate-400">Country</span>
+                            <span className="text-white">Country</span>
                             <span className="font-medium text-white">
                               {match.country}
                             </span>
                           </div>
                           <div className="flex justify-between">
-                            <span className="text-slate-400">League</span>
+                            <span className="text-white">League</span>
                             <span className="font-medium text-white">
                               {match.league}
                             </span>
                           </div>
                         </div>
-                        <p className="text-xs text-slate-500 mt-3 text-center">
+                        <p className="text-xs text-white mt-3 text-center">
                           Click card to collapse
                         </p>
                       </div>
@@ -534,8 +534,8 @@ export default function PreviousResults() {
 
             {filtered.length === 0 && (
               <div className="text-center py-16">
-                <Trophy className="w-12 h-12 text-slate-500 mx-auto mb-4" />
-                <h3 className="font-semibold text-slate-300 mb-2">
+                <Trophy className="w-12 h-12 text-white mx-auto mb-4" />
+                <h3 className="font-semibold text-white mb-2">
                   No {filter} results
                 </h3>
                 <button
@@ -556,7 +556,7 @@ export default function PreviousResults() {
           <div className="grid grid-cols-2 md:grid-cols-4 gap-8 mb-8">
             <div>
               <h4 className="font-semibold text-white mb-4">Product</h4>
-              <ul className="space-y-2 text-sm text-slate-400">
+              <ul className="space-y-2 text-sm text-white">
                 <li>
                   <Link
                     to="/"
@@ -593,7 +593,7 @@ export default function PreviousResults() {
             </div>
             <div>
               <h4 className="font-semibold text-white mb-4">Company</h4>
-              <ul className="space-y-2 text-sm text-slate-400">
+              <ul className="space-y-2 text-sm text-white">
                 <li>
                   <Link
                     to="/about"
@@ -614,7 +614,7 @@ export default function PreviousResults() {
             </div>
             <div>
               <h4 className="font-semibold text-white mb-4">Legal</h4>
-              <ul className="space-y-2 text-sm text-slate-400">
+              <ul className="space-y-2 text-sm text-white">
                 <li>
                   <Link
                     to="/privacy"
@@ -635,7 +635,7 @@ export default function PreviousResults() {
             </div>
             <div>
               <h4 className="font-semibold text-white mb-4">Follow</h4>
-              <ul className="space-y-2 text-sm text-slate-400">
+              <ul className="space-y-2 text-sm text-white">
                 <li>
                   <a
                     href="/news"
@@ -656,7 +656,7 @@ export default function PreviousResults() {
             </div>
           </div>
           <div className="border-t border-slate-800 pt-8">
-            <div className="text-center text-sm text-slate-400 space-y-2">
+            <div className="text-center text-sm text-white space-y-2">
               <p>© 2026 Daily Free Predictions. All rights reserved.</p>
               <p>18+ Gamble Responsibly.</p>
             </div>

@@ -137,7 +137,7 @@ export default function Diagnostics() {
           >
             System diagnostics
           </h1>
-          <p className="mt-3 max-w-2xl text-sm leading-6 text-slate-300">
+          <p className="mt-3 max-w-2xl text-sm leading-6 text-white">
             Check Supabase connectivity and optional backend availability. This
             technical page is for troubleshooting and is not part of the public
             prediction record.
@@ -149,7 +149,7 @@ export default function Diagnostics() {
             <div className="inline-block">
               <div className="w-8 h-8 border-4 border-cyan-400 border-t-transparent rounded-full animate-spin" />
             </div>
-            <p className="mt-4 text-slate-400">Running diagnostics...</p>
+            <p className="mt-4 text-white">Running diagnostics...</p>
           </div>
         ) : (
           <div className="space-y-4">
@@ -206,7 +206,7 @@ export default function Diagnostics() {
 
             <div className="mt-8 p-4 bg-slate-800/50 border border-slate-700 rounded-lg">
               <h3 className="font-semibold text-white mb-2">Next Steps</h3>
-              <ul className="text-sm text-slate-300 space-y-1">
+              <ul className="text-sm text-white space-y-1">
                 <li>
                   • If &ldquo;Supabase REST&rdquo; returns 401 while &ldquo;Edge
                   Functions&rdquo; succeeds, check whether legacy JWT API keys

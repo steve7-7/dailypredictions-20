@@ -264,7 +264,7 @@ export default function PastPredictions() {
           >
             Prediction history
           </h1>
-          <p className="mt-4 max-w-2xl text-base leading-7 text-slate-300">
+          <p className="mt-4 max-w-2xl text-base leading-7 text-white">
             Search settled picks, filter results and review the full record of
             published predictions.
           </p>
@@ -274,7 +274,7 @@ export default function PastPredictions() {
         {loading && (
           <div className="flex items-center justify-center py-20">
             <Loader className="w-8 h-8 text-primary animate-spin mr-3" />
-            <p className="text-slate-400">Loading history…</p>
+            <p className="text-white">Loading history…</p>
           </div>
         )}
 
@@ -299,11 +299,11 @@ export default function PastPredictions() {
 
         {!loading && !error && matches.length === 0 && (
           <div className="text-center py-16">
-            <History className="w-12 h-12 text-slate-500 mx-auto mb-4" />
+            <History className="w-12 h-12 text-white mx-auto mb-4" />
             <h3 className="font-semibold text-white mb-2">
               No prediction history yet
             </h3>
-            <p className="text-slate-400 text-sm mb-4">
+            <p className="text-white text-sm mb-4">
               Published predictions will appear here once they are added to
               Supabase.
             </p>
@@ -757,11 +757,11 @@ export default function PastPredictions() {
             {/* Empty */}
             {filtered.length === 0 && (
               <div className="text-center py-16">
-                <History className="w-12 h-12 text-slate-500 mx-auto mb-4" />
+                <History className="w-12 h-12 text-white mx-auto mb-4" />
                 <h3 className="font-semibold text-white mb-2">
                   No matches found
                 </h3>
-                <p className="text-slate-400 text-sm mb-4">
+                <p className="text-white text-sm mb-4">
                   Try adjusting your search or filters
                 </p>
                 <button
@@ -786,7 +786,7 @@ export default function PastPredictions() {
           <div className="grid grid-cols-2 md:grid-cols-4 gap-8 mb-8">
             <div>
               <h4 className="font-semibold text-white mb-4">Product</h4>
-              <ul className="space-y-2 text-sm text-slate-400">
+              <ul className="space-y-2 text-sm text-white">
                 <li>
                   <Link to="/" className="hover:text-primary transition-colors">
                     Results
@@ -820,7 +820,7 @@ export default function PastPredictions() {
             </div>
             <div>
               <h4 className="font-semibold text-white mb-4">Company</h4>
-              <ul className="space-y-2 text-sm text-slate-400">
+              <ul className="space-y-2 text-sm text-white">
                 <li>
                   <Link
                     to="/about"
@@ -841,7 +841,7 @@ export default function PastPredictions() {
             </div>
             <div>
               <h4 className="font-semibold text-white mb-4">Legal</h4>
-              <ul className="space-y-2 text-sm text-slate-400">
+              <ul className="space-y-2 text-sm text-white">
                 <li>
                   <Link
                     to="/privacy"
@@ -862,7 +862,7 @@ export default function PastPredictions() {
             </div>
             <div>
               <h4 className="font-semibold text-white mb-4">Follow</h4>
-              <ul className="space-y-2 text-sm text-slate-400">
+              <ul className="space-y-2 text-sm text-white">
                 <li>
                   <Link
                     to="/news"
@@ -883,7 +883,7 @@ export default function PastPredictions() {
             </div>
           </div>
           <div className="border-t border-slate-800 pt-8">
-            <div className="text-center text-sm text-slate-400 space-y-2">
+            <div className="text-center text-sm text-white space-y-2">
               <p>© 2026 Daily Free Predictions. All rights reserved.</p>
               <p>18+ Gamble Responsibly.</p>
             </div>

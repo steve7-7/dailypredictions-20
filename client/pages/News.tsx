@@ -83,7 +83,7 @@ export default function News() {
           >
             Sports news
           </h1>
-          <p className="mt-4 max-w-2xl text-base leading-7 text-slate-300">
+          <p className="mt-4 max-w-2xl text-base leading-7 text-white">
             Stay informed with match context, team updates and the latest
             stories from the world of sports.
           </p>
@@ -94,7 +94,7 @@ export default function News() {
           <div className="flex items-center justify-center py-20">
             <div className="text-center">
               <Loader className="w-8 h-8 text-orange-400 animate-spin mx-auto mb-3" />
-              <p className="text-slate-400">Loading news...</p>
+              <p className="text-white">Loading news...</p>
             </div>
           </div>
         )}
@@ -149,7 +149,7 @@ export default function News() {
                       </span>
                     )}
                     {item.timestamp && (
-                      <div className="flex items-center gap-1 text-xs text-slate-400">
+                      <div className="flex items-center gap-1 text-xs text-white">
                         <Clock className="w-3 h-3" />
                         {formatTime(item.timestamp)}
                       </div>
@@ -162,7 +162,7 @@ export default function News() {
                   </h3>
 
                   {/* Description */}
-                  <p className="text-sm text-slate-300 mb-4 line-clamp-3">
+                  <p className="text-sm text-white mb-4 line-clamp-3">
                     {item.description}
                   </p>
 
@@ -187,11 +187,11 @@ export default function News() {
         {/* Empty State */}
         {!loading && news.length === 0 && !error && (
           <div className="text-center py-20">
-            <Newspaper className="w-12 h-12 text-slate-600 mx-auto mb-4" />
+            <Newspaper className="w-12 h-12 text-white mx-auto mb-4" />
             <h3 className="text-lg font-semibold text-white mb-2">
               No News Available
             </h3>
-            <p className="text-slate-400 mb-6">Check back later for updates</p>
+            <p className="text-white mb-6">Check back later for updates</p>
             <button
               onClick={fetchNews}
               className="px-4 py-2 bg-orange-600 text-white rounded-lg hover:bg-orange-700 transition-colors"
@@ -208,7 +208,7 @@ export default function News() {
           <div className="grid grid-cols-2 md:grid-cols-4 gap-8 mb-8">
             <div>
               <h4 className="font-semibold text-white mb-4">Product</h4>
-              <ul className="space-y-2 text-sm text-slate-400">
+              <ul className="space-y-2 text-sm text-white">
                 <li>
                   <a
                     href="/"
@@ -237,7 +237,7 @@ export default function News() {
             </div>
             <div>
               <h4 className="font-semibold text-white mb-4">Resources</h4>
-              <ul className="space-y-2 text-sm text-slate-400">
+              <ul className="space-y-2 text-sm text-white">
                 <li>
                   <a
                     href="/betting-guides"
@@ -258,7 +258,7 @@ export default function News() {
             </div>
             <div>
               <h4 className="font-semibold text-white mb-4">Legal</h4>
-              <ul className="space-y-2 text-sm text-slate-400">
+              <ul className="space-y-2 text-sm text-white">
                 <li>
                   <a
                     href="/privacy"
@@ -279,7 +279,7 @@ export default function News() {
             </div>
             <div>
               <h4 className="font-semibold text-white mb-4">Follow</h4>
-              <ul className="space-y-2 text-sm text-slate-400">
+              <ul className="space-y-2 text-sm text-white">
                 <li>
                   <a
                     href="/news"
@@ -300,7 +300,7 @@ export default function News() {
             </div>
           </div>
           <div className="border-t border-slate-800 pt-8">
-            <div className="text-center text-sm text-slate-400 space-y-2">
+            <div className="text-center text-sm text-white space-y-2">
               <p>© 2026 Daily Free Predictions. All rights reserved.</p>
               <p>18+ Gamble Responsibly.</p>
             </div>

@@ -168,7 +168,7 @@ const ChartSection = () => {
             <h3 className="text-2xl font-bold text-white">
               📈 Win Rate Analytics
             </h3>
-            <p className="text-gray-400 mt-1">
+            <p className="text-white mt-1">
               Last 7 days prediction performance
             </p>
           </div>
@@ -184,7 +184,7 @@ const ChartSection = () => {
         <div className="flex items-center justify-between mb-6">
           <div>
             <h3 className="text-2xl font-bold text-white">⚡ Odds Movement</h3>
-            <p className="text-gray-400 mt-1">Live betting market trends</p>
+            <p className="text-white mt-1">Live betting market trends</p>
           </div>
           <div className="bg-blue-500/20 text-blue-400 px-4 py-2 rounded-full text-sm font-semibold">
             Live
@@ -315,7 +315,7 @@ export default function Stats() {
   }) => (
     <th
       onClick={() => handleSort(sortKeyVal)}
-      className="px-6 py-4 text-left text-sm font-semibold text-slate-300 cursor-pointer hover:bg-slate-700/50 transition-colors"
+      className="px-6 py-4 text-left text-sm font-semibold text-white cursor-pointer hover:bg-slate-700/50 transition-colors"
     >
       <div className="flex items-center gap-2">
         {label}
@@ -348,7 +348,7 @@ export default function Stats() {
           >
             Prediction performance
           </h1>
-          <p className="mt-4 max-w-2xl text-base leading-7 text-slate-300">
+          <p className="mt-4 max-w-2xl text-base leading-7 text-white">
             Track accuracy, ROI and win rates across available prediction
             sources. Use the date range and table below to review performance in
             context.
@@ -360,7 +360,7 @@ export default function Stats() {
           <div className="flex items-center justify-center py-16">
             <div className="text-center">
               <Loader className="w-8 h-8 text-blue-400 animate-spin mx-auto mb-3" />
-              <p className="text-slate-400">Loading performance stats...</p>
+              <p className="text-white">Loading performance stats...</p>
             </div>
           </div>
         )}
@@ -390,41 +390,41 @@ export default function Stats() {
         {!loading && Array.isArray(stats) && stats.length > 0 && (
           <div className="grid md:grid-cols-4 gap-4 mb-8">
             <div className="bg-slate-800/50 border border-slate-700 rounded-xl p-6">
-              <div className="text-sm font-medium text-slate-400 mb-2">
+              <div className="text-sm font-medium text-white mb-2">
                 Total Tipsters
               </div>
               <div className="text-3xl font-bold text-white">
                 {stats.length}
               </div>
-              <p className="text-xs text-slate-500 mt-2">Active predictors</p>
+              <p className="text-xs text-white mt-2">Active predictors</p>
             </div>
             <div className="bg-slate-800/50 border border-slate-700 rounded-xl p-6">
-              <div className="text-sm font-medium text-slate-400 mb-2">
+              <div className="text-sm font-medium text-white mb-2">
                 Avg Accuracy
               </div>
               <div className="text-3xl font-bold text-white">
                 {avgAccuracy}%
               </div>
-              <p className="text-xs text-slate-500 mt-2">Across all tipsters</p>
+              <p className="text-xs text-white mt-2">Across all tipsters</p>
             </div>
             <div
               className={`bg-slate-800/50 border border-slate-700 rounded-xl p-6`}
             >
-              <div className={`text-sm font-medium text-slate-400 mb-2`}>
+              <div className={`text-sm font-medium text-white mb-2`}>
                 Total Profit/Loss
               </div>
               <div className={`text-3xl font-bold text-white`}>
                 {totalProfit >= 0 ? "+" : ""}
                 {totalProfit.toFixed(2)}
               </div>
-              <p className={`text-xs text-slate-500 mt-2`}>Combined returns</p>
+              <p className={`text-xs text-white mt-2`}>Combined returns</p>
             </div>
             <div className="bg-slate-800/50 border border-slate-700 rounded-xl p-6">
-              <div className="text-sm font-medium text-slate-400 mb-2">
+              <div className="text-sm font-medium text-white mb-2">
                 Avg ROI
               </div>
               <div className="text-3xl font-bold text-white">{avgROI}%</div>
-              <p className="text-xs text-slate-500 mt-2">
+              <p className="text-xs text-white mt-2">
                 Return on investment
               </p>
             </div>
@@ -434,7 +434,7 @@ export default function Stats() {
         {/* Filters */}
         {!loading && Array.isArray(stats) && stats.length > 0 && (
           <div className="mb-6 bg-slate-800 border border-slate-700 rounded-lg p-4">
-            <label className="block text-sm font-medium text-slate-300 mb-2">
+            <label className="block text-sm font-medium text-white mb-2">
               Filter by minimum accuracy: {minAccuracy}%
             </label>
             <input
@@ -445,7 +445,7 @@ export default function Stats() {
               onChange={(e) => setMinAccuracy(Number(e.target.value))}
               className="w-full h-2 bg-slate-700 rounded-lg appearance-none cursor-pointer accent-blue-400"
             />
-            <div className="flex justify-between text-xs text-slate-500 mt-2">
+            <div className="flex justify-between text-xs text-white mt-2">
               <span>0%</span>
               <span>50%</span>
               <span>100%</span>
@@ -460,7 +460,7 @@ export default function Stats() {
               <table className="w-full">
                 <thead>
                   <tr className="border-b border-slate-700 bg-slate-900">
-                    <th className="px-6 py-4 text-left text-sm font-semibold text-slate-300">
+                    <th className="px-6 py-4 text-left text-sm font-semibold text-white">
                       Rank & Tipster
                     </th>
                     <SortHeader
@@ -492,7 +492,7 @@ export default function Stats() {
                               <p className="font-medium text-white">
                                 {stat.tipster_name}
                               </p>
-                              <p className="text-xs text-slate-400">
+                              <p className="text-xs text-white">
                                 {stat.tipster_id}
                               </p>
                             </div>
@@ -500,7 +500,7 @@ export default function Stats() {
                         </div>
                       </td>
                       <td className="px-6 py-4">
-                        <p className="text-sm text-slate-300 font-medium">
+                        <p className="text-sm text-white font-medium">
                           {stat.total_predictions}
                         </p>
                       </td>
@@ -514,13 +514,13 @@ export default function Stats() {
                               }}
                             />
                           </div>
-                          <span className="text-sm font-medium text-slate-300 w-12">
+                          <span className="text-sm font-medium text-white w-12">
                             {stat.accuracy.toFixed(1)}%
                           </span>
                         </div>
                       </td>
                       <td className="px-6 py-4">
-                        <p className="text-sm text-slate-300 font-medium">
+                        <p className="text-sm text-white font-medium">
                           {stat.win_rate.toFixed(1)}%
                         </p>
                       </td>
@@ -569,11 +569,11 @@ export default function Stats() {
           Array.isArray(stats) &&
           stats.length > 0 && (
             <div className="text-center py-16">
-              <BarChart3 className="w-12 h-12 text-slate-600 mx-auto mb-4" />
+              <BarChart3 className="w-12 h-12 text-white mx-auto mb-4" />
               <h3 className="text-lg font-semibold text-white mb-2">
                 No Tipsters Match Criteria
               </h3>
-              <p className="text-slate-400 mb-6">
+              <p className="text-white mb-6">
                 Try adjusting the accuracy filter
               </p>
               <button
@@ -599,7 +599,7 @@ export default function Stats() {
                   <h3 className="text-2xl font-bold text-white">
                     🏆 Team Performance
                   </h3>
-                  <p className="text-gray-400 mt-1">
+                  <p className="text-white mt-1">
                     Top clubs statistics overview
                   </p>
                 </div>
@@ -664,11 +664,11 @@ export default function Stats() {
           (!Array.isArray(stats) || stats.length === 0) &&
           !error && (
             <div className="text-center py-16">
-              <BarChart3 className="w-12 h-12 text-slate-600 mx-auto mb-4" />
+              <BarChart3 className="w-12 h-12 text-white mx-auto mb-4" />
               <h3 className="text-lg font-semibold text-white mb-2">
                 No Stats Available
               </h3>
-              <p className="text-slate-400 mb-6">
+              <p className="text-white mb-6">
                 Check back later for performance data
               </p>
               <button
@@ -685,21 +685,21 @@ export default function Stats() {
           <div className="mt-12 grid md:grid-cols-3 gap-6">
             <div className="bg-slate-800 border border-slate-700 rounded-xl p-6">
               <h3 className="font-semibold text-white mb-2">Accuracy</h3>
-              <p className="text-sm text-slate-300">
+              <p className="text-sm text-white">
                 Percentage of correct predictions. Higher values indicate more
                 reliable tipsters.
               </p>
             </div>
             <div className="bg-slate-800 border border-slate-700 rounded-xl p-6">
               <h3 className="font-semibold text-white mb-2">ROI</h3>
-              <p className="text-sm text-slate-300">
+              <p className="text-sm text-white">
                 Return on Investment as a percentage. Positive ROI indicates
                 profitable predictions.
               </p>
             </div>
             <div className="bg-slate-800 border border-slate-700 rounded-xl p-6">
               <h3 className="font-semibold text-white mb-2">Profit/Loss</h3>
-              <p className="text-sm text-slate-300">
+              <p className="text-sm text-white">
                 Total earnings or losses from all predictions. Combined returns
                 across the platform.
               </p>
@@ -714,7 +714,7 @@ export default function Stats() {
           <div className="grid grid-cols-2 md:grid-cols-4 gap-8 mb-8">
             <div>
               <h4 className="font-semibold text-white mb-4">Product</h4>
-              <ul className="space-y-2 text-sm text-slate-400">
+              <ul className="space-y-2 text-sm text-white">
                 <li>
                   <Link
                     to="/"
@@ -743,7 +743,7 @@ export default function Stats() {
             </div>
             <div>
               <h4 className="font-semibold text-white mb-4">Company</h4>
-              <ul className="space-y-2 text-sm text-slate-400">
+              <ul className="space-y-2 text-sm text-white">
                 <li>
                   <Link
                     to="/about"
@@ -764,7 +764,7 @@ export default function Stats() {
             </div>
             <div>
               <h4 className="font-semibold text-white mb-4">Legal</h4>
-              <ul className="space-y-2 text-sm text-slate-400">
+              <ul className="space-y-2 text-sm text-white">
                 <li>
                   <Link
                     to="/privacy"
@@ -785,7 +785,7 @@ export default function Stats() {
             </div>
             <div>
               <h4 className="font-semibold text-white mb-4">Follow</h4>
-              <ul className="space-y-2 text-sm text-slate-400">
+              <ul className="space-y-2 text-sm text-white">
                 <li>
                   <a
                     href="/news"
@@ -806,7 +806,7 @@ export default function Stats() {
             </div>
           </div>
           <div className="border-t border-slate-800 pt-8">
-            <div className="text-center text-sm text-slate-400 space-y-2">
+            <div className="text-center text-sm text-white space-y-2">
               <p>© 2026 Daily Free Predictions. All rights reserved.</p>
               <p>18+ Gamble Responsibly.</p>
             </div>

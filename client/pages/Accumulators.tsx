@@ -151,7 +151,7 @@ export default function Accumulators() {
           >
             Accumulator ideas
           </h1>
-          <p className="mt-4 max-w-2xl text-base leading-7 text-slate-300">
+          <p className="mt-4 max-w-2xl text-base leading-7 text-white">
             Explore multi-match combinations as a starting point for your own
             research. Every selection carries risk and none is guaranteed.
           </p>
@@ -162,7 +162,7 @@ export default function Accumulators() {
           <div className="flex items-center justify-center py-16">
             <div className="text-center">
               <Loader className="w-8 h-8 text-purple-400 animate-spin mx-auto mb-3" />
-              <p className="text-slate-400">Loading accumulators...</p>
+              <p className="text-white">Loading accumulators...</p>
             </div>
           </div>
         )}
@@ -206,7 +206,7 @@ export default function Accumulators() {
                     <h3 className="text-lg font-bold text-white">
                       {acc.name || `Accumulator ${idx + 1}`}
                     </h3>
-                    <p className="text-sm text-slate-400 mt-1">
+                    <p className="text-sm text-white mt-1">
                       {acc.selections
                         ? `${acc.selections} selections`
                         : "Multiple selections"}
@@ -216,13 +216,13 @@ export default function Accumulators() {
                     <div className="text-2xl font-bold text-purple-400">
                       {acc.odds ? acc.odds.toFixed(2) : "—"}
                     </div>
-                    <p className="text-xs text-slate-500">Odds</p>
+                    <p className="text-xs text-white">Odds</p>
                   </div>
                 </div>
 
                 <div className="space-y-2 mb-4">
                   <div className="flex justify-between items-center">
-                    <span className="text-sm text-slate-400">
+                    <span className="text-sm text-white">
                       Potential Return:
                     </span>
                     <span className="font-semibold text-white">
@@ -253,10 +253,10 @@ export default function Accumulators() {
                           return null;
                         return (
                           <div key={key} className="flex justify-between">
-                            <span className="text-slate-400 capitalize">
+                            <span className="text-white capitalize">
                               {key}:
                             </span>
-                            <span className="font-medium text-slate-300">
+                            <span className="font-medium text-white">
                               {String(value)}
                             </span>
                           </div>
@@ -277,11 +277,11 @@ export default function Accumulators() {
         {/* Empty State */}
         {!loading && accumulators.length === 0 && !error && (
           <div className="text-center py-16">
-            <Zap className="w-12 h-12 text-slate-600 mx-auto mb-4" />
+            <Zap className="w-12 h-12 text-white mx-auto mb-4" />
             <h3 className="text-lg font-semibold text-white mb-2">
               No Accumulators Available
             </h3>
-            <p className="text-slate-400 mb-6">
+            <p className="text-white mb-6">
               Check back later for accumulator builds
             </p>
             <button
@@ -300,7 +300,7 @@ export default function Accumulators() {
           <div className="grid grid-cols-2 md:grid-cols-4 gap-8 mb-8">
             <div>
               <h4 className="font-semibold text-white mb-4">Product</h4>
-              <ul className="space-y-2 text-sm text-slate-400">
+              <ul className="space-y-2 text-sm text-white">
                 <li>
                   <Link
                     to="/"
@@ -329,7 +329,7 @@ export default function Accumulators() {
             </div>
             <div>
               <h4 className="font-semibold text-white mb-4">Company</h4>
-              <ul className="space-y-2 text-sm text-slate-400">
+              <ul className="space-y-2 text-sm text-white">
                 <li>
                   <Link
                     to="/about"
@@ -350,7 +350,7 @@ export default function Accumulators() {
             </div>
             <div>
               <h4 className="font-semibold text-white mb-4">Legal</h4>
-              <ul className="space-y-2 text-sm text-slate-400">
+              <ul className="space-y-2 text-sm text-white">
                 <li>
                   <Link
                     to="/privacy"
@@ -371,7 +371,7 @@ export default function Accumulators() {
             </div>
             <div>
               <h4 className="font-semibold text-white mb-4">Follow</h4>
-              <ul className="space-y-2 text-sm text-slate-400">
+              <ul className="space-y-2 text-sm text-white">
                 <li>
                   <a
                     href="/news"
@@ -392,7 +392,7 @@ export default function Accumulators() {
             </div>
           </div>
           <div className="border-t border-slate-800 pt-8">
-            <div className="text-center text-sm text-slate-400 space-y-2">
+            <div className="text-center text-sm text-white space-y-2">
               <p>© 2026 Daily Free Predictions. All rights reserved.</p>
               <p>18+ Gamble Responsibly.</p>
             </div>

@@ -211,7 +211,7 @@ export default function LiveScores() {
       return "bg-green-500/20 text-green-300 border-green-500/30";
     }
     if (status.type === "finished") {
-      return "bg-slate-500/20 text-slate-300 border-slate-500/30";
+      return "bg-slate-500/20 text-white border-slate-500/30";
     }
     return "bg-sky-500/15 text-sky-300 border-sky-500/30";
   };
@@ -232,7 +232,7 @@ export default function LiveScores() {
           >
             Live scores
           </h1>
-          <p className="mt-4 max-w-2xl text-base leading-7 text-slate-300">
+          <p className="mt-4 max-w-2xl text-base leading-7 text-white">
             Follow current football and basketball scores and match states
             across competitions. Basketball feeds come directly from ESPN
             {basketballTransport === "api" ? " (via API)" : ""}.
@@ -254,7 +254,7 @@ export default function LiveScores() {
         {loading && (
           <div className="flex items-center justify-center py-20">
             <Loader className="w-8 h-8 text-green-400 animate-spin mr-3" />
-            <p className="text-slate-400">Fetching live matches…</p>
+            <p className="text-white">Fetching live matches…</p>
           </div>
         )}
 
@@ -284,14 +284,14 @@ export default function LiveScores() {
               <div className="bg-slate-800/50 border border-slate-700 rounded-xl p-5 hover:border-green-400/30 transition-colors">
                 <div className="flex items-center gap-2 mb-2">
                   <Target className="w-4 h-4 text-green-400" />
-                  <span className="text-xs font-medium text-slate-400 uppercase tracking-wide">
+                  <span className="text-xs font-medium text-white uppercase tracking-wide">
                     Total
                   </span>
                 </div>
                 <div className="text-3xl font-bold text-white">
                   {sportMatches.length}
                 </div>
-                <p className="text-xs text-slate-400 mt-1">
+                <p className="text-xs text-white mt-1">
                   {sportFilter === "all"
                     ? "All matches"
                     : `${sportFilter[0].toUpperCase()}${sportFilter.slice(1)} matches`}
@@ -313,28 +313,28 @@ export default function LiveScores() {
 
               <div className="bg-slate-800/50 border border-slate-700 rounded-xl p-5 hover:border-green-400/30 transition-colors">
                 <div className="flex items-center gap-2 mb-2">
-                  <Clock className="w-4 h-4 text-slate-400" />
-                  <span className="text-xs font-medium text-slate-400 uppercase tracking-wide">
+                  <Clock className="w-4 h-4 text-white" />
+                  <span className="text-xs font-medium text-white uppercase tracking-wide">
                     Finished
                   </span>
                 </div>
-                <div className="text-3xl font-bold text-slate-300">
+                <div className="text-3xl font-bold text-white">
                   {finished}
                 </div>
-                <p className="text-xs text-slate-400 mt-1">Completed</p>
+                <p className="text-xs text-white mt-1">Completed</p>
               </div>
 
               <div className="bg-slate-800/50 border border-slate-700 rounded-xl p-5 hover:border-green-400/30 transition-colors">
                 <div className="flex items-center gap-2 mb-2">
                   <TrendingUp className="w-4 h-4 text-green-400" />
-                  <span className="text-xs font-medium text-slate-400 uppercase tracking-wide">
+                  <span className="text-xs font-medium text-white uppercase tracking-wide">
                     Status
                   </span>
                 </div>
                 <div className="text-3xl font-bold text-white">
                   {inProgress > 0 ? "LIVE" : "WAITING"}
                 </div>
-                <p className="text-xs text-slate-400 mt-1">Updates every 30s</p>
+                <p className="text-xs text-white mt-1">Updates every 30s</p>
               </div>
             </div>
 
@@ -360,7 +360,7 @@ export default function LiveScores() {
                     className={`px-4 py-2 rounded-lg text-sm font-semibold transition-colors ${
                       sportFilter === tab.key
                         ? "bg-sky-400 text-slate-950 shadow-sm"
-                        : "bg-slate-800 border border-slate-700 text-slate-300 hover:border-sky-400/50"
+                        : "bg-slate-800 border border-slate-700 text-white hover:border-sky-400/50"
                     }`}
                   >
                     {tab.label}
@@ -382,7 +382,7 @@ export default function LiveScores() {
                     className={`px-4 py-2 rounded-lg text-sm font-medium transition-colors capitalize ${
                       filter === f
                         ? "bg-green-400 text-slate-900 shadow-sm"
-                        : "bg-slate-800 border border-slate-700 text-slate-300 hover:border-green-400/50"
+                        : "bg-slate-800 border border-slate-700 text-white hover:border-green-400/50"
                     }`}
                   >
                     {f === "all"
@@ -408,7 +408,7 @@ export default function LiveScores() {
                   className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors ${
                     !selectedLeague
                       ? "bg-emerald-400 text-slate-950"
-                      : "bg-slate-900 border border-slate-700 text-slate-300 hover:border-slate-500"
+                      : "bg-slate-900 border border-slate-700 text-white hover:border-slate-500"
                   }`}
                 >
                   All leagues ({sportMatches.length})
@@ -424,7 +424,7 @@ export default function LiveScores() {
                     className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors ${
                       selectedLeague === name
                         ? "bg-emerald-400 text-slate-950"
-                        : "bg-slate-900 border border-slate-700 text-slate-300 hover:border-slate-500"
+                        : "bg-slate-900 border border-slate-700 text-white hover:border-slate-500"
                     }`}
                   >
                     {name} ({count})
@@ -444,7 +444,7 @@ export default function LiveScores() {
                   {/* Top row: League info and status */}
                   <div className="flex items-start justify-between mb-4 gap-3">
                     <div className="flex-1 min-w-0">
-                      <div className="flex items-center gap-2 text-xs font-semibold text-slate-400 uppercase tracking-wide mb-1">
+                      <div className="flex items-center gap-2 text-xs font-semibold text-white uppercase tracking-wide mb-1">
                         {match.tournament.logo ? (
                           <img
                             src={match.tournament.logo}
@@ -508,7 +508,7 @@ export default function LiveScores() {
                     </div>
 
                     {/* VS */}
-                    <div className="text-slate-500 font-semibold text-sm">
+                    <div className="text-white font-semibold text-sm">
                       VS
                     </div>
 
@@ -543,10 +543,10 @@ export default function LiveScores() {
 
                   {/* Period breakdown (quarters/halves/OT for basketball, halves for football) */}
                   {match.periods && match.periods.length > 0 ? (
-                    <div className="border-t border-slate-700 pt-3 flex flex-wrap justify-around gap-3 text-xs text-slate-400">
+                    <div className="border-t border-slate-700 pt-3 flex flex-wrap justify-around gap-3 text-xs text-white">
                       {match.periods.map((period) => (
                         <div key={period.label} className="text-center">
-                          <p className="text-slate-500 mb-1">{period.label}</p>
+                          <p className="text-white mb-1">{period.label}</p>
                           <p className="font-semibold text-white tabular-nums">
                             {period.home} - {period.away}
                           </p>
@@ -556,9 +556,9 @@ export default function LiveScores() {
                   ) : (
                     (match.homeScore.period1 !== undefined ||
                       match.homeScore.period2 !== undefined) && (
-                      <div className="border-t border-slate-700 pt-3 flex justify-around text-xs text-slate-400">
+                      <div className="border-t border-slate-700 pt-3 flex justify-around text-xs text-white">
                         <div>
-                          <p className="text-slate-500 mb-1">1st Half</p>
+                          <p className="text-white mb-1">1st Half</p>
                           <p className="font-semibold text-white">
                             {match.homeScore.period1 ?? 0} -{" "}
                             {match.awayScore.period1 ?? 0}
@@ -566,7 +566,7 @@ export default function LiveScores() {
                         </div>
                         {match.homeScore.period2 !== undefined && (
                           <div>
-                            <p className="text-slate-500 mb-1">2nd Half</p>
+                            <p className="text-white mb-1">2nd Half</p>
                             <p className="font-semibold text-white">
                               {match.homeScore.period2 ?? 0} -{" "}
                               {match.awayScore.period2 ?? 0}
@@ -582,8 +582,8 @@ export default function LiveScores() {
 
             {filtered.length === 0 && (
               <div className="text-center py-16">
-                <Zap className="w-12 h-12 text-slate-500 mx-auto mb-4" />
-                <h3 className="font-semibold text-slate-300 mb-2">
+                <Zap className="w-12 h-12 text-white mx-auto mb-4" />
+                <h3 className="font-semibold text-white mb-2">
                   No matching{" "}
                   {sportFilter === "all" ? "" : `${sportFilter} `}
                   {filter === "all" ? "matches" : `${filter} matches`}
@@ -604,11 +604,11 @@ export default function LiveScores() {
 
         {!loading && !error && matches.length === 0 && (
           <div className="text-center py-16">
-            <Zap className="w-12 h-12 text-slate-500 mx-auto mb-4" />
-            <h3 className="font-semibold text-slate-300 mb-2">
+            <Zap className="w-12 h-12 text-white mx-auto mb-4" />
+            <h3 className="font-semibold text-white mb-2">
               No live matches available
             </h3>
-            <p className="text-slate-500 text-sm mb-4">
+            <p className="text-white text-sm mb-4">
               Check back soon for upcoming matches
             </p>
           </div>
@@ -621,7 +621,7 @@ export default function LiveScores() {
           <div className="grid grid-cols-2 md:grid-cols-4 gap-8 mb-8">
             <div>
               <h4 className="font-semibold text-white mb-4">Product</h4>
-              <ul className="space-y-2 text-sm text-slate-400">
+              <ul className="space-y-2 text-sm text-white">
                 <li>
                   <Link
                     to="/"
@@ -658,7 +658,7 @@ export default function LiveScores() {
             </div>
             <div>
               <h4 className="font-semibold text-white mb-4">Company</h4>
-              <ul className="space-y-2 text-sm text-slate-400">
+              <ul className="space-y-2 text-sm text-white">
                 <li>
                   <Link
                     to="/about"
@@ -679,7 +679,7 @@ export default function LiveScores() {
             </div>
             <div>
               <h4 className="font-semibold text-white mb-4">Legal</h4>
-              <ul className="space-y-2 text-sm text-slate-400">
+              <ul className="space-y-2 text-sm text-white">
                 <li>
                   <Link
                     to="/privacy"
@@ -700,7 +700,7 @@ export default function LiveScores() {
             </div>
             <div>
               <h4 className="font-semibold text-white mb-4">Follow</h4>
-              <ul className="space-y-2 text-sm text-slate-400">
+              <ul className="space-y-2 text-sm text-white">
                 <li>
                   <a
                     href="/news"
@@ -721,7 +721,7 @@ export default function LiveScores() {
             </div>
           </div>
           <div className="border-t border-slate-800 pt-8">
-            <div className="text-center text-sm text-slate-400 space-y-2">
+            <div className="text-center text-sm text-white space-y-2">
               <p>© 2026 Daily Free Predictions. All rights reserved.</p>
               <p>18+ Gamble Responsibly.</p>
             </div>

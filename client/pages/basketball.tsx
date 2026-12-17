@@ -75,7 +75,7 @@ export default function Basketball() {
         <div className="relative max-w-3xl">
           <span className="inline-flex items-center gap-2 rounded-full border border-orange-300/20 bg-orange-300/10 px-3 py-1.5 text-xs font-bold uppercase tracking-[0.14em] text-orange-200"><Trophy className="h-3.5 w-3.5" /> Courtside picks</span>
           <h1 className="mt-5 font-display text-3xl font-bold tracking-tight text-white sm:text-5xl">Basketball <span className="text-orange-300">Predictions</span></h1>
-          <p className="mt-4 max-w-2xl text-base leading-7 text-slate-300">Explore basketball matchups, scores and available odds across global competitions. Choose a region, league or date to browse the fixtures.</p>
+          <p className="mt-4 max-w-2xl text-base leading-7 text-white">Explore basketball matchups, scores and available odds across global competitions. Choose a region, league or date to browse the fixtures.</p>
           <div className="mt-6 flex flex-wrap items-center gap-3">
             <label htmlFor="basketball-region" className="sr-only">Filter by region</label>
             <select id="basketball-region" value={region} onChange={(event) => { setRegion(event.target.value as "all" | BasketballRegion); setLeagueId("all"); }} className="rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-sm text-white"><option value="all">All regions</option>{BASKETBALL_REGIONS.map((item) => <option key={item} value={item}>{item}</option>)}</select>
@@ -84,10 +84,10 @@ export default function Basketball() {
           </div>
           <div className="mt-6 flex flex-wrap items-center gap-3">
             <label htmlFor="basketball-date" className="sr-only">Select game date</label>
-            <span className="inline-flex items-center gap-2 rounded-lg border border-slate-700 bg-slate-900/70 px-3 py-2 text-sm text-slate-300"><CalendarDays className="h-4 w-4 text-orange-300" /><input id="basketball-date" aria-label="Optional date filter; leave empty to show all available dates" type="date" value={date} onChange={(event) => setDate(event.target.value)} className="bg-transparent text-sm text-white outline-none" /></span>
-            {date && <button type="button" onClick={() => setDate("")} className="rounded-lg border border-slate-700 px-3 py-2 text-sm text-slate-300 hover:text-white">All dates</button>}
+            <span className="inline-flex items-center gap-2 rounded-lg border border-slate-700 bg-slate-900/70 px-3 py-2 text-sm text-white"><CalendarDays className="h-4 w-4 text-orange-300" /><input id="basketball-date" aria-label="Optional date filter; leave empty to show all available dates" type="date" value={date} onChange={(event) => setDate(event.target.value)} className="bg-transparent text-sm text-white outline-none" /></span>
+            {date && <button type="button" onClick={() => setDate("")} className="rounded-lg border border-slate-700 px-3 py-2 text-sm text-white hover:text-white">All dates</button>}
             <button type="button" onClick={() => void loadGames()} disabled={loading} className="inline-flex items-center gap-2 rounded-lg bg-orange-300 px-4 py-2 text-sm font-bold text-slate-950 transition hover:bg-orange-200 disabled:opacity-60"><RefreshCw className={`h-4 w-4 ${loading ? "animate-spin" : ""}`} /> Refresh games</button>
-            <span className="text-sm text-slate-400">{games.length} {games.length === 1 ? "game" : "games"} listed</span>
+            <span className="text-sm text-white">{games.length} {games.length === 1 ? "game" : "games"} listed</span>
           </div>
         </div>
       </section>
@@ -99,14 +99,14 @@ export default function Basketball() {
       ) : games.length ? (
         <section aria-label="Basketball predictions" className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">{games.map((game) => <PredictionCard key={`${game.id}-${game.competition_name}`} prediction={game} />)}</section>
       ) : !error ? (
-        <div className="rounded-2xl border border-slate-800 bg-slate-900/60 px-6 py-12 text-center"><Trophy className="mx-auto h-8 w-8 text-slate-500" /><h2 className="mt-4 text-lg font-bold text-white">No basketball games on this date</h2><p className="mt-2 text-sm text-slate-400">Try another date to browse available fixtures.</p></div>
+        <div className="rounded-2xl border border-slate-800 bg-slate-900/60 px-6 py-12 text-center"><Trophy className="mx-auto h-8 w-8 text-white" /><h2 className="mt-4 text-lg font-bold text-white">No basketball games on this date</h2><p className="mt-2 text-sm text-white">Try another date to browse available fixtures.</p></div>
       ) : null}
       <section aria-labelledby="basketball-coverage-heading" className="rounded-2xl border border-slate-800 bg-slate-900/50 p-5">
         <h2 id="basketball-coverage-heading" className="text-sm font-bold text-white">Explore basketball coverage</h2>
-        <p className="mt-1 text-xs text-slate-500">Click a league or standings keyword to filter the available ESPN fixtures.</p>
-        <ul className="mt-3 flex flex-wrap gap-2">{keywords.map((keyword) => <li key={keyword}><button type="button" onClick={() => activateKeyword(keyword)} className="rounded-full border border-slate-700 bg-slate-800/70 px-3 py-1 text-xs text-slate-300 transition hover:border-orange-300/50 hover:bg-orange-300/10 hover:text-orange-200">{keyword}</button></li>)}</ul>
+        <p className="mt-1 text-xs text-white">Click a league or standings keyword to filter the available ESPN fixtures.</p>
+        <ul className="mt-3 flex flex-wrap gap-2">{keywords.map((keyword) => <li key={keyword}><button type="button" onClick={() => activateKeyword(keyword)} className="rounded-full border border-slate-700 bg-slate-800/70 px-3 py-1 text-xs text-white transition hover:border-orange-300/50 hover:bg-orange-300/10 hover:text-orange-200">{keyword}</button></li>)}</ul>
       </section>
-      <p className="text-center text-xs text-slate-500">Predictions and odds are informational and can change. Please bet responsibly.</p>
+      <p className="text-center text-xs text-white">Predictions and odds are informational and can change. Please bet responsibly.</p>
     </div>
   );
 }

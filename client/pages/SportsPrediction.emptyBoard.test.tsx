@@ -17,25 +17,58 @@ import React from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
+import { fetchEspnOdds } from "@/services/espnDirect";
+import type { EspnOddsRow } from "@shared/espnOdds";
 
-const fetchMock = vi.fn();
+vi.mock("@/services/espnDirect", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/services/espnDirect")>();
+  return { ...actual, fetchEspnOdds: vi.fn() };
+});
 
-const PICK = {
-  id: 44,
+function mockEspnFeed(rows: EspnOddsRow[]) {
+  vi.mocked(fetchEspnOdds).mockResolvedValue({
+    payload: {
+      success: true,
+      bookmaker: "demo",
+      provider: "demo",
+      oddsType: "prematch",
+      leagues: [],
+      requestedLeagues: [],
+      matches: rows,
+      warnings: [],
+      fetchedAt: "2026-12-17T09:00:00Z",
+    },
+    source: "api",
+  });
+}
+
+const PICK: EspnOddsRow = {
+  event_id: "44",
+  competition_id: null,
+  sport: "soccer",
+  league: "Eredivisie",
+  league_path: "soccer/ned.1",
   home_team: "Feyenoord",
   away_team: "VVV-Venlo",
-  start_date: "2026-10-31T19:00:00Z",
-  competition_name: "Eredivisie",
-  competition_cluster: "Netherlands",
-  federation: "Worldwide",
-  season: "2026/2027",
-  prediction: "1",
-  odds: { "1": 1.22, X: 6.1, "2": 12.2 },
-  market: "classic",
-  status: "upcoming",
-  is_expired: false,
-  result: "",
-  last_update_at: "2026-10-31T10:00:00Z",
+  home_logo: null,
+  away_logo: null,
+  kickoff: "2026-10-31T19:00:00Z",
+  venue: null,
+  home_form: null,
+  away_form: null,
+  home_record: null,
+  away_record: null,
+  odds: {
+    home: 1.22,
+    draw: 6.1,
+    away: 12.2,
+    spread: null,
+    over_under: null,
+    over: null,
+    under: null,
+    provider: "demo",
+  },
+  is_premium: false,
 };
 
 const { default: SportsPrediction } = await import("./SportsPrediction");
@@ -49,8 +82,8 @@ function renderPage() {
 }
 
 beforeEach(() => {
-  fetchMock.mockReset();
-  vi.stubGlobal("fetch", fetchMock);
+  vi.mocked(fetchEspnOdds).mockReset();
+  mockEspnFeed([]);
 });
 
 afterEach(() => {
@@ -61,7 +94,7 @@ afterEach(() => {
 
 describe("SportsPrediction empty board", () => {
   it("shows the empty panel with a retry when the feed comes back empty", async () => {
-    fetchMock.mockResolvedValue({ ok: true, json: async () => ({ data: [] }) });
+    mockEspnFeed([]);
 
     renderPage();
 
@@ -74,7 +107,7 @@ describe("SportsPrediction empty board", () => {
   });
 
   it("explains the failure when the feed is unreachable", async () => {
-    fetchMock.mockResolvedValue({ ok: false, status: 500, statusText: "Internal Server Error" });
+    vi.mocked(fetchEspnOdds).mockRejectedValue(new Error("Internal Server Error"));
 
     renderPage();
 
@@ -86,7 +119,7 @@ describe("SportsPrediction empty board", () => {
   });
 
   it("renders the cards and hides the empty panel when the feed has picks", async () => {
-    fetchMock.mockResolvedValue({ ok: true, json: async () => ({ data: [PICK] }) });
+    mockEspnFeed([PICK]);
 
     const { container } = renderPage();
 

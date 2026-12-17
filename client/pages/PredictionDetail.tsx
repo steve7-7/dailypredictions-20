@@ -34,12 +34,13 @@ import {
 } from "@/lib/predictionMetrics";
 import { attachPredictionAssets } from "@/services/espnAssets";
 import {
+  espnOddsToPredictions,
   espnSummaryToPrediction,
   fetchEspnEventSummary,
+  fetchEspnOdds,
   type EspnEventSummary,
   type EspnTransport,
 } from "@/services/espnDirect";
-import { fetchPredictionsFeed } from "@/services/supabaseFeeds";
 
 interface DetailLocationState {
   prediction?: Prediction;
@@ -129,7 +130,7 @@ function formatShortDate(iso: string | null): string {
 function formBadgeClass(result: string): string {
   if (result === "W") return "bg-emerald-500/20 text-emerald-300 border-emerald-500/30";
   if (result === "L") return "bg-rose-500/20 text-rose-300 border-rose-500/30";
-  return "bg-slate-700/70 text-slate-300 border-slate-600/60";
+  return "bg-slate-700/70 text-white border-slate-600/60";
 }
 
 function injuryBadgeClass(status: string): string {
@@ -293,12 +294,26 @@ export default function PredictionDetail() {
           if (foundViaSummary || cancelled) return;
         }
 
-        // Cold load without an ESPN league param (e.g. direct/shared URL) — scan active feed.
-        const { data, source } = await fetchPredictionsFeed({
+        // Cold load without an ESPN league param (e.g. direct/shared URL) —
+        // scan the ESPN odds feed, this page's only remaining source.
+        const { payload } = await fetchEspnOdds({
+          sports: ["all"],
+          perLeague: 4,
+          days: 3,
+          limit: 36,
           signal: controller.signal,
         });
         if (cancelled) return;
-        const match = data.find((row) => String(row.id) === id) ?? null;
+        if (
+          payload.matches.length === 0 &&
+          payload.warnings.some((w) => w.includes("ESPN scoreboard"))
+        ) {
+          throw new Error("Could not reach ESPN right now. Please try again shortly.");
+        }
+        const match =
+          espnOddsToPredictions(payload).find(
+            (row) => String(row.id) === id,
+          ) ?? null;
         if (!match) {
           setPrediction(null);
           return;
@@ -309,12 +324,6 @@ export default function PredictionDetail() {
         const leaguePath = match.leaguePath || queryLeague;
         if (leaguePath) {
           await loadSummary(leaguePath, match);
-        } else if (source !== "supabase-db" && source !== "espn-odds") {
-          void attachPredictionAssets([match]).then(([enriched]) => {
-            if (!cancelled && enriched) {
-              setPrediction((prev) => (prev === match ? enriched : prev));
-            }
-          });
         }
       } catch (err) {
         if (cancelled) return;
@@ -375,7 +384,7 @@ export default function PredictionDetail() {
         <div className="flex items-center justify-between">
           <Link
             to="/sports-prediction"
-            className="inline-flex items-center gap-2 text-sm font-semibold text-slate-300 hover:text-emerald-300"
+            className="inline-flex items-center gap-2 text-sm font-semibold text-white hover:text-emerald-300"
           >
             <ArrowLeft className="h-4 w-4" aria-hidden="true" /> Back to board
           </Link>
@@ -395,16 +404,16 @@ export default function PredictionDetail() {
       <div className="space-y-6">
         <Link
           to="/sports-prediction"
-          className="inline-flex items-center gap-2 text-sm font-semibold text-slate-300 hover:text-emerald-300"
+          className="inline-flex items-center gap-2 text-sm font-semibold text-white hover:text-emerald-300"
         >
           <ArrowLeft className="h-4 w-4" aria-hidden="true" /> Back to board
         </Link>
         <div className="rounded-3xl border border-dashed border-slate-700 bg-slate-900/50 px-6 py-16 text-center">
-          <AlertCircle className="mx-auto mb-4 h-12 w-12 text-slate-500" aria-hidden="true" />
+          <AlertCircle className="mx-auto mb-4 h-12 w-12 text-white" aria-hidden="true" />
           <h1 className="font-display text-2xl font-bold text-white">
             Match not found
           </h1>
-          <p className="mx-auto mt-2 max-w-md text-sm text-slate-400">
+          <p className="mx-auto mt-2 max-w-md text-sm text-white">
             {error
               ? error
               : "This fixture is no longer on the active board or the link may be outdated."}
@@ -497,7 +506,7 @@ export default function PredictionDetail() {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <Link
           to="/sports-prediction"
-          className="inline-flex items-center gap-2 text-sm font-semibold text-slate-300 transition-colors hover:text-emerald-300"
+          className="inline-flex items-center gap-2 text-sm font-semibold text-white transition-colors hover:text-emerald-300"
         >
           <ArrowLeft className="h-4 w-4" aria-hidden="true" /> Back to prediction board
         </Link>
@@ -553,7 +562,7 @@ export default function PredictionDetail() {
                 isLive
                   ? "border-emerald-400/40 bg-emerald-400/15 text-emerald-300"
                   : isFinished
-                    ? "border-slate-600 bg-slate-800/80 text-slate-300"
+                    ? "border-slate-600 bg-slate-800/80 text-white"
                     : "border-blue-400/30 bg-blue-950/60 text-blue-300"
               }`}
             >
@@ -593,11 +602,11 @@ export default function PredictionDetail() {
               <p className="font-display text-lg font-bold text-white sm:text-2xl">
                 {prediction.home_team}
               </p>
-              <span className="mt-1 text-[11px] uppercase tracking-wider text-slate-500">
+              <span className="mt-1 text-[11px] uppercase tracking-wider text-white">
                 Home
               </span>
               {prediction.homeRecord ? (
-                <span className="mt-1 text-xs font-medium tabular-nums text-slate-300">
+                <span className="mt-1 text-xs font-medium tabular-nums text-white">
                   {prediction.homeRecord}
                 </span>
               ) : null}
@@ -614,7 +623,7 @@ export default function PredictionDetail() {
                   {prediction.result}
                 </p>
               ) : (
-                <span className="rounded-2xl border border-slate-700 bg-slate-900/70 px-4 py-2 font-display text-lg font-bold text-slate-400">
+                <span className="rounded-2xl border border-slate-700 bg-slate-900/70 px-4 py-2 font-display text-lg font-bold text-white">
                   VS
                 </span>
               )}
@@ -636,11 +645,11 @@ export default function PredictionDetail() {
               <p className="font-display text-lg font-bold text-white sm:text-2xl">
                 {prediction.away_team}
               </p>
-              <span className="mt-1 text-[11px] uppercase tracking-wider text-slate-500">
+              <span className="mt-1 text-[11px] uppercase tracking-wider text-white">
                 Away
               </span>
               {prediction.awayRecord ? (
-                <span className="mt-1 text-xs font-medium tabular-nums text-slate-300">
+                <span className="mt-1 text-xs font-medium tabular-nums text-white">
                   {prediction.awayRecord}
                 </span>
               ) : null}
@@ -649,7 +658,7 @@ export default function PredictionDetail() {
           </div>
 
           {/* Kickoff & venue metadata */}
-          <div className="mt-6 flex flex-wrap items-center justify-center gap-x-6 gap-y-2 border-t border-slate-800 pt-5 text-xs text-slate-400 sm:text-sm">
+          <div className="mt-6 flex flex-wrap items-center justify-center gap-x-6 gap-y-2 border-t border-slate-800 pt-5 text-xs text-white sm:text-sm">
             <span className="inline-flex items-center gap-1.5">
               <Calendar className="h-4 w-4 text-emerald-300" aria-hidden="true" />
               {formatKickoffFull(prediction.start_date)}
@@ -681,7 +690,7 @@ export default function PredictionDetail() {
 
           <div className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-emerald-400/30 bg-emerald-400/10 p-4">
             <div>
-              <p className="text-xs text-slate-400">
+              <p className="text-xs text-white">
                 {isEspnOdds ? "Lowest-priced outcome" : "Selected outcome"}
               </p>
               <p className="font-display mt-1 text-2xl font-bold text-emerald-300">
@@ -689,7 +698,7 @@ export default function PredictionDetail() {
               </p>
             </div>
             <div className="text-right">
-              <p className="text-xs text-slate-400">Decimal odds</p>
+              <p className="text-xs text-white">Decimal odds</p>
               <p className="font-display mt-1 text-2xl font-bold tabular-nums text-white">
                 {odd != null ? odd.toFixed(2) : "—"}
               </p>
@@ -698,7 +707,7 @@ export default function PredictionDetail() {
 
           <div className="mt-5 space-y-3">
             <div className="flex items-center justify-between text-sm">
-              <span className="text-slate-400">Implied probability</span>
+              <span className="text-white">Implied probability</span>
               <span className="font-semibold tabular-nums text-white">
                 {implied != null ? `${implied}%` : "Unavailable"}
               </span>
@@ -707,7 +716,7 @@ export default function PredictionDetail() {
             {hasConfidence ? (
               <div className="space-y-2 border-t border-slate-800 pt-3">
                 <div className="flex items-center justify-between text-sm">
-                  <span className="text-slate-400">Model confidence</span>
+                  <span className="text-white">Model confidence</span>
                   <span className="font-semibold tabular-nums text-emerald-300">
                     {confidenceValue}% · {confidenceBandLabel(band)}
                   </span>
@@ -728,7 +737,7 @@ export default function PredictionDetail() {
                 {edge ? (
                   <p
                     className={`inline-flex items-center gap-1 text-xs font-semibold tabular-nums ${
-                      edge.above ? "text-emerald-300" : "text-slate-400"
+                      edge.above ? "text-emerald-300" : "text-white"
                     }`}
                   >
                     {edge.above ? (
@@ -763,7 +772,7 @@ export default function PredictionDetail() {
             )}
           </div>
 
-          <p className="mt-5 text-[11px] leading-relaxed text-slate-500">
+          <p className="mt-5 text-[11px] leading-relaxed text-white">
             {isEspnOdds
               ? "Derived from public ESPN pre-match market odds — no guaranteed outcome."
               : "Informational analysis only — sports outcomes are uncertain. 18+ Gamble responsibly."}
@@ -777,7 +786,7 @@ export default function PredictionDetail() {
               Available odds &amp; probabilities
             </h2>
             {overround != null ? (
-              <span className="text-[11px] tabular-nums text-slate-500">
+              <span className="text-[11px] tabular-nums text-white">
                 Book sum {overround.toFixed(1)}%
               </span>
             ) : null}
@@ -808,7 +817,7 @@ export default function PredictionDetail() {
                       ) : null}
                     </span>
                     <div className="flex items-center gap-4 tabular-nums">
-                      <span className="text-xs text-slate-400">
+                      <span className="text-xs text-white">
                         {pct != null ? `${pct}%` : "—"}
                       </span>
                       <span className="min-w-[3.5rem] text-right font-display text-base font-bold text-white">
@@ -820,7 +829,7 @@ export default function PredictionDetail() {
               })}
             </div>
           ) : (
-            <p className="rounded-xl border border-dashed border-slate-700 px-4 py-8 text-center text-sm text-slate-400">
+            <p className="rounded-xl border border-dashed border-slate-700 px-4 py-8 text-center text-sm text-white">
               No market prices are available for this fixture right now.
             </p>
           )}
@@ -840,14 +849,14 @@ export default function PredictionDetail() {
               <Activity className="h-4 w-4" aria-hidden="true" />
               ESPN Matchup Predictor
             </h2>
-            <span className="text-[11px] text-slate-500">Pre-game win probability</span>
+            <span className="text-[11px] text-white">Pre-game win probability</span>
           </div>
           <div className="mb-2 flex items-center justify-between text-sm font-semibold tabular-nums">
             <span className="text-emerald-300">
               {prediction.home_team} · {summary.predictor.homePct}%
             </span>
             {summary.predictor.drawPct ? (
-              <span className="text-slate-400">Draw · {summary.predictor.drawPct}%</span>
+              <span className="text-white">Draw · {summary.predictor.drawPct}%</span>
             ) : null}
             <span className="text-sky-300">
               {summary.predictor.awayPct}% · {prediction.away_team}
@@ -879,20 +888,20 @@ export default function PredictionDetail() {
               <p className="text-xs font-bold uppercase tracking-[0.16em] text-emerald-300">League table</p>
               <h2 id="standings-heading" className="mt-1 font-display text-xl font-bold text-white">Team standings</h2>
             </div>
-            <span className="text-xs text-slate-500">Current season · ESPN</span>
+            <span className="text-xs text-white">Current season · ESPN</span>
           </div>
           <div className="overflow-x-auto rounded-2xl border border-slate-800 bg-slate-900/70">
             <table className="w-full min-w-[540px] text-left text-sm">
-              <thead className="bg-slate-800/60 text-[11px] uppercase tracking-wider text-slate-400">
+              <thead className="bg-slate-800/60 text-[11px] uppercase tracking-wider text-white">
                 <tr><th className="px-4 py-3 font-semibold">#</th><th className="px-4 py-3 font-semibold">Team</th><th className="px-4 py-3 text-right font-semibold">W</th><th className="px-4 py-3 text-right font-semibold">L</th><th className="px-4 py-3 text-right font-semibold">PCT</th><th className="px-4 py-3 text-right font-semibold">GB</th></tr>
               </thead>
               <tbody className="divide-y divide-slate-800/80">
                 {standings.map((row) => {
                   const featured = [prediction.home_team, prediction.away_team].some((name) => name.toLowerCase() === row.team.toLowerCase());
                   return <tr key={`${row.rank}-${row.team}`} className={featured ? "bg-emerald-400/5" : ""}>
-                    <td className="px-4 py-3 tabular-nums text-slate-500">{row.rank}</td>
+                    <td className="px-4 py-3 tabular-nums text-white">{row.rank}</td>
                     <th scope="row" className={`px-4 py-3 font-semibold ${featured ? "text-emerald-200" : "text-slate-200"}`}>{row.team}{featured && <span className="ml-2 text-[10px] font-normal uppercase tracking-wider text-emerald-400">Matchup</span>}</th>
-                    <td className="px-4 py-3 text-right tabular-nums text-slate-300">{row.wins}</td><td className="px-4 py-3 text-right tabular-nums text-slate-300">{row.losses}</td><td className="px-4 py-3 text-right tabular-nums text-slate-300">{row.pct}</td><td className="px-4 py-3 text-right tabular-nums text-slate-400">{row.gb}</td>
+                    <td className="px-4 py-3 text-right tabular-nums text-white">{row.wins}</td><td className="px-4 py-3 text-right tabular-nums text-white">{row.losses}</td><td className="px-4 py-3 text-right tabular-nums text-white">{row.pct}</td><td className="px-4 py-3 text-right tabular-nums text-white">{row.gb}</td>
                   </tr>;
                 })}
               </tbody>
@@ -936,7 +945,7 @@ export default function PredictionDetail() {
                         >
                           {game.result || "—"}
                         </span>
-                        <span className="shrink-0 text-xs text-slate-500">
+                        <span className="shrink-0 text-xs text-white">
                           {game.atVs}
                         </span>
                         {game.opponentLogo ? (
@@ -955,7 +964,7 @@ export default function PredictionDetail() {
                         <span className="font-semibold text-white">
                           {game.score}
                         </span>
-                        <span className="text-xs text-slate-500">
+                        <span className="text-xs text-white">
                           {formatShortDate(game.date)}
                         </span>
                       </div>
@@ -995,7 +1004,7 @@ export default function PredictionDetail() {
                           {item.player}
                         </p>
                         {item.detail ? (
-                          <p className="mt-0.5 text-xs text-slate-400">
+                          <p className="mt-0.5 text-xs text-white">
                             {item.detail}
                           </p>
                         ) : null}
@@ -1015,7 +1024,7 @@ export default function PredictionDetail() {
       )}
 
       {/* Timestamp footer */}
-      <p className="text-center text-xs text-slate-500">
+      <p className="text-center text-xs text-white">
         Last updated{" "}
         {new Date(
           summary?.fetchedAt || prediction.last_update_at || prediction.start_date,

@@ -13,16 +13,12 @@ import {
 } from "lucide-react";
 import { useSEO } from "@/hooks/useSEO";
 import { PredictionCard, type Prediction } from "@/components/predictions/PredictionCard";
-import { attachPredictionAssets } from "@/services/espnAssets";
 import {
   espnOddsToPredictions,
   fetchEspnOdds,
   type EspnTransport,
 } from "@/services/espnDirect";
-import {
-  fetchPredictionsFeed,
-  type PredictionsFeedSource,
-} from "@/services/supabaseFeeds";
+import type { PredictionsFeedSource } from "@/services/supabaseFeeds";
 
 /**
  * Sports Prediction — the prediction board ported from the uploaded
@@ -32,10 +28,10 @@ import {
  * Sure Bets and ESPN asset services that have no backend here), so this page
  * keeps its board core and rewires it to this site:
  *
- *   - data      → GET /api/predictions (market / iso_date forwarded)
+ *   - data      → ESPN pre-match odds (market mapped client-side, date filtered)
  *   - router    → react-router-dom v6 (the source used `react-router` v7)
  *   - theme     → this site's slate/emerald dark theme
- *   - artwork   → ESPN crests/flags via GET /api/espn-assets (keyless proxy)
+ *   - artwork   → team crests/flags carried in the ESPN odds payload
  *   - metrics   → model-vs-market read from client/lib/predictionMetrics
  *   - league chips, status filters, stats strip, controls and empty/error
  *     states follow the source component's behaviour, pinned by the adapted
@@ -119,66 +115,47 @@ export default function SportsPrediction({ basketballOnly = false }: { basketbal
     setApiFailed(false);
     setApiError(null);
     try {
-      if (boardMode === "odds") {
-        const today = isoToday();
-        const offsetDays = Math.round(
-          (Date.parse(selectedDate) - Date.parse(today)) / 86_400_000,
-        );
-        const isAll = selectedSport === "all";
-        const baseDays = isAll ? 3 : 4;
-        const days =
-          Number.isFinite(offsetDays) && offsetDays > 0
-            ? Math.min(10, Math.max(baseDays, offsetDays + 1))
-            : baseDays;
+      // Both board modes load from ESPN directly — the other prediction
+      // endpoints were removed from this page because ESPN is reliable.
+      const today = isoToday();
+      const offsetDays = Math.round(
+        (Date.parse(selectedDate) - Date.parse(today)) / 86_400_000,
+      );
+      const isAll = selectedSport === "all";
+      const baseDays = isAll ? 3 : 4;
+      const days =
+        Number.isFinite(offsetDays) && offsetDays > 0
+          ? Math.min(10, Math.max(baseDays, offsetDays + 1))
+          : baseDays;
 
-        const { payload, source } = await fetchEspnOdds({
-          sports: [selectedSport],
-          perLeague: isAll ? 4 : 6,
-          days,
-          limit: isAll ? 36 : 48,
-        });
-        if (requestId !== requestIdRef.current) return;
-        if (
-          payload.matches.length === 0 &&
-          payload.warnings.some((w) => w.includes("ESPN scoreboard"))
-        ) {
-          setApiFailed(true);
-          setApiError("ESPN odds feed is temporarily unavailable");
-          setPredictions([]);
-          setFeedSource("espn-odds");
-          setOddsTransport(source);
-          return;
-        }
-        let rows = espnOddsToPredictions(payload, selectedMarket);
-        if (selectedDate && selectedDate > today) {
-          rows = rows.filter((row) => {
-            const parsed = Date.parse(row.start_date);
-            return Number.isFinite(parsed) && new Date(parsed).toISOString().slice(0, 10) === selectedDate;
-          });
-        }
-        setPredictions(rows);
+      const { payload, source } = await fetchEspnOdds({
+        sports: [selectedSport],
+        perLeague: isAll ? 4 : 6,
+        days,
+        limit: isAll ? 36 : 48,
+      });
+      if (requestId !== requestIdRef.current) return;
+      if (
+        payload.matches.length === 0 &&
+        payload.warnings.some((w) => w.includes("ESPN scoreboard"))
+      ) {
+        setApiFailed(true);
+        setApiError("ESPN odds feed is temporarily unavailable");
+        setPredictions([]);
         setFeedSource("espn-odds");
         setOddsTransport(source);
         return;
       }
-
-      const { data: rows, source, oddsSource } = await fetchPredictionsFeed({
-        market: selectedMarket,
-        isoDate: selectedDate || undefined,
-      });
-      if (requestId !== requestIdRef.current) return;
-      setPredictions(rows);
-      setFeedSource(source);
-      setOddsTransport(oddsSource);
-      // ESPN crests/flags resolve a beat later — only apply if this fetch
-      // is still the list on screen.
-      if (source !== "supabase-db" && source !== "espn-odds") {
-        void attachPredictionAssets(rows).then((enriched) => {
-          if (requestId === requestIdRef.current) {
-            setPredictions((prev) => (prev === rows ? enriched : prev));
-          }
+      let rows = espnOddsToPredictions(payload, selectedMarket);
+      if (selectedDate && selectedDate > today) {
+        rows = rows.filter((row) => {
+          const parsed = Date.parse(row.start_date);
+          return Number.isFinite(parsed) && new Date(parsed).toISOString().slice(0, 10) === selectedDate;
         });
       }
+      setPredictions(rows);
+      setFeedSource("espn-odds");
+      setOddsTransport(source);
     } catch (err) {
       if (requestId !== requestIdRef.current) return;
       setApiFailed(true);
@@ -187,7 +164,7 @@ export default function SportsPrediction({ basketballOnly = false }: { basketbal
     } finally {
       if (requestId === requestIdRef.current) setLoading(false);
     }
-  }, [boardMode, selectedSport, selectedMarket, selectedDate]);
+  }, [selectedSport, selectedMarket, selectedDate]);
 
   useEffect(() => {
     fetchLive();
@@ -281,7 +258,7 @@ export default function SportsPrediction({ basketballOnly = false }: { basketbal
       className={`inline-flex items-center gap-1.5 rounded-lg px-4 py-1.5 text-sm font-semibold transition-colors ${
         filter === id
           ? "bg-emerald-400 text-slate-950"
-          : "border border-slate-700 bg-slate-900/60 text-slate-400 hover:border-slate-500 hover:text-white"
+          : "border border-slate-700 bg-slate-900/60 text-white hover:border-slate-500 hover:text-white"
       }`}
     >
       {label}
@@ -307,12 +284,12 @@ export default function SportsPrediction({ basketballOnly = false }: { basketbal
           >
             {basketballOnly ? <>Basketball <span className="text-emerald-300">Predictions</span></> : <>Sports <span className="text-emerald-300">Prediction</span></>}
           </h1>
-          <p className="mt-4 max-w-2xl text-base leading-7 text-slate-300">
+          <p className="mt-4 max-w-2xl text-base leading-7 text-white">
             {basketballOnly
               ? "Basketball fixtures, match predictions and available odds for upcoming games. Browse the board by date and review each matchup before making a decision."
               : "Fixtures, picks and odds across today's competitions. Filter by status, date, federation and market — finished picks stay open, pending picks are marked clearly."}
           </p>
-          <div className="mt-6 flex flex-wrap items-center gap-3 text-sm text-slate-400">
+          <div className="mt-6 flex flex-wrap items-center gap-3 text-sm text-white">
             <span className="inline-flex items-center gap-1.5">
               <Calendar className="h-4 w-4" aria-hidden="true" />
               {selectedDate}
@@ -343,7 +320,7 @@ export default function SportsPrediction({ basketballOnly = false }: { basketbal
             key={stat.label}
             className="rounded-2xl border border-slate-800 bg-slate-900/60 p-5"
           >
-            <p className="text-xs font-bold uppercase tracking-[0.14em] text-slate-500">
+            <p className="text-xs font-bold uppercase tracking-[0.14em] text-white">
               {stat.label}
             </p>
             <p className="mt-2 text-2xl font-bold text-white tabular-nums">
@@ -361,7 +338,7 @@ export default function SportsPrediction({ basketballOnly = false }: { basketbal
             role="group"
             aria-label="Filter by status"
           >
-            <Filter className="h-4 w-4 text-slate-500" aria-hidden="true" />
+            <Filter className="h-4 w-4 text-white" aria-hidden="true" />
             {statusChip("all", "All matches", predictions.length)}
             {statusChip("finished", "Finished", finishedCount)}
             {statusChip("pending", "Pending", pendingCount)}
@@ -378,7 +355,7 @@ export default function SportsPrediction({ basketballOnly = false }: { basketbal
               className={`rounded-lg px-3 py-1.5 text-xs font-bold transition-colors ${
                 boardMode === "picks"
                   ? "bg-emerald-400 text-slate-950"
-                  : "text-slate-300 hover:text-white"
+                  : "text-white hover:text-white"
               }`}
             >
               Daily picks
@@ -390,7 +367,7 @@ export default function SportsPrediction({ basketballOnly = false }: { basketbal
               className={`rounded-lg px-3 py-1.5 text-xs font-bold transition-colors ${
                 boardMode === "odds"
                   ? "bg-emerald-400 text-slate-950"
-                  : "text-slate-300 hover:text-white"
+                  : "text-white hover:text-white"
               }`}
             >
               ESPN odds
@@ -419,7 +396,7 @@ export default function SportsPrediction({ basketballOnly = false }: { basketbal
                   className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors ${
                     active
                       ? "bg-sky-400 text-slate-950"
-                      : "border border-slate-700 bg-slate-800 text-slate-300 hover:border-slate-500 hover:text-white"
+                      : "border border-slate-700 bg-slate-800 text-white hover:border-slate-500 hover:text-white"
                   }`}
                 >
                   {sport.label}
@@ -433,7 +410,7 @@ export default function SportsPrediction({ basketballOnly = false }: { basketbal
           <div>
             <label
               htmlFor="sp-date"
-              className="mb-1.5 flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-slate-500"
+              className="mb-1.5 flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-white"
             >
               <Calendar className="h-3.5 w-3.5" aria-hidden="true" /> Date
             </label>
@@ -448,7 +425,7 @@ export default function SportsPrediction({ basketballOnly = false }: { basketbal
           <div>
             <label
               htmlFor="sp-federation"
-              className="mb-1.5 flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-slate-500"
+              className="mb-1.5 flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-white"
             >
               <Globe2 className="h-3.5 w-3.5" aria-hidden="true" /> Federation
             </label>
@@ -469,7 +446,7 @@ export default function SportsPrediction({ basketballOnly = false }: { basketbal
           <div>
             <label
               htmlFor="sp-market"
-              className="mb-1.5 flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-slate-500"
+              className="mb-1.5 flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-white"
             >
               <Target className="h-3.5 w-3.5" aria-hidden="true" /> Market
             </label>
@@ -534,10 +511,10 @@ export default function SportsPrediction({ basketballOnly = false }: { basketbal
           className="space-y-2 rounded-2xl border border-slate-800 bg-slate-900/60 p-4"
         >
           <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
-            <p className="inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+            <p className="inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-white">
               <Layers className="h-3.5 w-3.5" aria-hidden="true" /> On the board
             </p>
-            <p className="text-[11px] text-slate-500">
+            <p className="text-[11px] text-white">
               {predictions.length} {predictions.length === 1 ? "pick" : "picks"} across{" "}
               {leagueBoard.length} {leagueBoard.length === 1 ? "league" : "leagues"}
             </p>
@@ -553,7 +530,7 @@ export default function SportsPrediction({ basketballOnly = false }: { basketbal
               className={`inline-flex max-w-full items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors ${
                 !selectedLeague
                   ? "bg-emerald-400 text-slate-950"
-                  : "border border-slate-700 bg-slate-800 text-slate-300 hover:border-slate-500 hover:text-white"
+                  : "border border-slate-700 bg-slate-800 text-white hover:border-slate-500 hover:text-white"
               }`}
             >
               All leagues
@@ -572,7 +549,7 @@ export default function SportsPrediction({ basketballOnly = false }: { basketbal
                   className={`inline-flex max-w-full items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors ${
                     active
                       ? "bg-emerald-400 text-slate-950"
-                      : "border border-slate-700 bg-slate-800 text-slate-300 hover:border-slate-500 hover:text-white"
+                      : "border border-slate-700 bg-slate-800 text-white hover:border-slate-500 hover:text-white"
                   }`}
                 >
                   <span className="truncate">{name}</span>
@@ -611,10 +588,10 @@ export default function SportsPrediction({ basketballOnly = false }: { basketbal
           className="rounded-2xl border border-dashed border-slate-700 bg-slate-900/40 px-6 py-12 text-center"
         >
           <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-full border border-slate-700 bg-slate-800">
-            <Filter className="h-8 w-8 text-slate-500" aria-hidden="true" />
+            <Filter className="h-8 w-8 text-white" aria-hidden="true" />
           </div>
           <h3 className="mb-1 text-lg font-semibold text-white">No matches found</h3>
-          <p className="mb-4 text-sm text-slate-400">
+          <p className="mb-4 text-sm text-white">
             {apiFailed
               ? "The live API is currently unreachable. Click Fetch matches to retry."
               : "Try another date, federation, or market, then fetch again."}

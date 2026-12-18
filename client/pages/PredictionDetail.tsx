@@ -528,6 +528,14 @@ export default function PredictionDetail() {
       ? prediction.season
       : "";
   const updatedAt = formatUpdated(prediction.last_update_at);
+  const standingsHaveDraws =
+    standings?.some((row) => row.draws !== undefined) ?? false;
+  const standingsHaveTies =
+    standings?.some((row) => row.ties !== undefined) ?? false;
+  const standingsHavePoints =
+    standings?.some((row) => row.points !== undefined) ?? false;
+  const standingsHavePct = standings?.some((row) => row.pct !== "—") ?? false;
+  const standingsHaveGb = standings?.some((row) => row.gb !== "—") ?? false;
 
   return (
     <div className="space-y-8">
@@ -945,8 +953,21 @@ export default function PredictionDetail() {
                   <th className="px-4 py-3 font-semibold">Team</th>
                   <th className="px-4 py-3 text-right font-semibold">W</th>
                   <th className="px-4 py-3 text-right font-semibold">L</th>
-                  <th className="px-4 py-3 text-right font-semibold">PCT</th>
-                  <th className="px-4 py-3 text-right font-semibold">GB</th>
+                  {standingsHaveDraws ? (
+                    <th className="px-4 py-3 text-right font-semibold">D</th>
+                  ) : null}
+                  {standingsHaveTies ? (
+                    <th className="px-4 py-3 text-right font-semibold">T</th>
+                  ) : null}
+                  {standingsHavePoints ? (
+                    <th className="px-4 py-3 text-right font-semibold">PTS</th>
+                  ) : null}
+                  {standingsHavePct ? (
+                    <th className="px-4 py-3 text-right font-semibold">PCT</th>
+                  ) : null}
+                  {standingsHaveGb ? (
+                    <th className="px-4 py-3 text-right font-semibold">GB</th>
+                  ) : null}
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-800/80">
@@ -982,26 +1003,45 @@ export default function PredictionDetail() {
                       <td className="px-4 py-3 text-right tabular-nums text-white">
                         {row.losses}
                       </td>
-                      <td className="px-4 py-3 text-right tabular-nums text-white">
-                        <div className="flex items-center justify-end gap-2">
-                          <span>{row.pct}</span>
-                          {row.winPct !== null ? (
-                            <span
-                              className="h-2 w-20 overflow-hidden rounded-full bg-slate-800"
-                              role="img"
-                              aria-label={`${row.team}: ${row.winPct.toFixed(1)} percent wins`}
-                            >
+                      {standingsHaveDraws ? (
+                        <td className="px-4 py-3 text-right tabular-nums text-white">
+                          {row.draws}
+                        </td>
+                      ) : null}
+                      {standingsHaveTies ? (
+                        <td className="px-4 py-3 text-right tabular-nums text-white">
+                          {row.ties}
+                        </td>
+                      ) : null}
+                      {standingsHavePoints ? (
+                        <td className="px-4 py-3 text-right tabular-nums text-white">
+                          {row.points}
+                        </td>
+                      ) : null}
+                      {standingsHavePct ? (
+                        <td className="px-4 py-3 text-right tabular-nums text-white">
+                          <div className="flex items-center justify-end gap-2">
+                            <span>{row.pct}</span>
+                            {row.winPct !== null ? (
                               <span
-                                className="block h-full rounded-full bg-emerald-400"
-                                style={{ width: `${row.winPct}%` }}
-                              />
-                            </span>
-                          ) : null}
-                        </div>
-                      </td>
-                      <td className="px-4 py-3 text-right tabular-nums text-white">
-                        {row.gb}
-                      </td>
+                                className="h-2 w-20 overflow-hidden rounded-full bg-slate-800"
+                                role="img"
+                                aria-label={`${row.team}: ${row.winPct.toFixed(1)} percent wins`}
+                              >
+                                <span
+                                  className="block h-full rounded-full bg-emerald-400"
+                                  style={{ width: `${row.winPct}%` }}
+                                />
+                              </span>
+                            ) : null}
+                          </div>
+                        </td>
+                      ) : null}
+                      {standingsHaveGb ? (
+                        <td className="px-4 py-3 text-right tabular-nums text-white">
+                          {row.gb}
+                        </td>
+                      ) : null}
                     </tr>
                   );
                 })}

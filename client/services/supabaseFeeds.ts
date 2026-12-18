@@ -3,7 +3,7 @@
  * when available and falling back directly to the Supabase project
  * (`vgofxfjbcaplgrhodxmn`) on static hosts such as GitHub Pages.
  */
-import type { Prediction } from "@/components/predictions/PredictionCard";
+import type { Prediction } from "@/lib/prediction";
 import type { HistoryMatch } from "@/pages/PastPredictions";
 import {
   espnOddsToPredictions,

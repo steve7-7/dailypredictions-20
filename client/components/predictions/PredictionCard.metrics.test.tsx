@@ -79,9 +79,24 @@ describe("PredictionCard model-vs-market read", () => {
   });
 
   it("says so when there is no usable price instead of inventing one", () => {
-    renderCard({ odds: {} });
+    const { rerender } = renderCard({ odds: {} });
     expect(screen.getByText("No market price")).toBeTruthy();
     expect(screen.queryByText(/pts vs market/)).toBeNull();
+
+    rerender(
+      <PredictionCard
+        prediction={{ ...PREDICTION, odds: { "2": 2.9 } }}
+      />,
+    );
+    expect(screen.getByText("No market price")).toBeTruthy();
+  });
+
+  it("does not reuse kickoff or retrieval time as a source update", () => {
+    const { rerender } = renderCard();
+    expect(screen.getByText(/^Updated/)).toBeTruthy();
+
+    rerender(<PredictionCard prediction={{ ...PREDICTION, last_update_at: "" }} />);
+    expect(screen.queryByText(/^Updated/)).toBeNull();
   });
 
   it("names the market on the pick row, falling back to the neutral label", () => {

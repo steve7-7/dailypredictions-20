@@ -1,9 +1,22 @@
 import { spawn, type ChildProcessWithoutNullStreams } from "node:child_process";
 import { once } from "node:events";
-import { access } from "node:fs/promises";
+import { access, readFile } from "node:fs/promises";
 import net from "node:net";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { JSDOM } from "jsdom";
+import type { MatchManifest } from "../shared/matchManifest";
+import type { Prediction } from "../client/lib/prediction";
+import { normalizeCanonicalUrl, SITE_URL } from "../shared/seoRoutes";
+import {
+  CALCULATOR_ROUTES,
+  FOCUSED_GUIDES,
+  LEAGUE_HUBS,
+  MATCH_PREVIEWS,
+  focusGuidePath,
+  leagueHubPath,
+  matchPreviewPath,
+} from "../shared/editorial";
 
 const rootDir = path.resolve(
   path.dirname(fileURLToPath(import.meta.url)),
@@ -73,6 +86,12 @@ async function stop(child: ChildProcessWithoutNullStreams) {
 
 async function main() {
   const serverPath = path.join(rootDir, "dist", "server", "node-build.mjs");
+  const manifest = JSON.parse(
+    await readFile(
+      path.join(rootDir, "dist", "spa", "match-manifest.json"),
+      "utf8",
+    ),
+  ) as MatchManifest<Prediction>;
   await access(serverPath);
   const port = await availablePort();
   const child = spawn(process.execPath, [serverPath], {
@@ -135,24 +154,132 @@ async function main() {
       "Prediction board is not prerendered",
     );
 
-    const removedMatch = await request(
-      "/sports-prediction/123/?league=basketball%2Fnba",
+    const editorialRoutes = [
+      "/leagues",
+      ...LEAGUE_HUBS.map((hub) => leagueHubPath(hub.slug)),
+      "/calculators",
+      ...CALCULATOR_ROUTES.map((calculator) => calculator.path),
+      "/betting-guides",
+      ...FOCUSED_GUIDES.map((guide) => focusGuidePath(guide.slug)),
+      "/match-previews",
+      ...MATCH_PREVIEWS.map((preview) => matchPreviewPath(preview.slug)),
+    ];
+    for (const routePath of editorialRoutes) {
+      const requestPath = `${routePath.replace(/\/+$/, "")}/`;
+      const editorial = await request(requestPath);
+      assert(
+        editorial.response.status === 200,
+        `${requestPath} returned ${editorial.response.status}`,
+      );
+      assert(
+        editorial.body.includes('data-prerendered="true"'),
+        `${requestPath} is not prerendered`,
+      );
+      const doc = new JSDOM(editorial.body).window.document;
+      const expectedCanonical = normalizeCanonicalUrl(
+        new URL(routePath, `${SITE_URL}/`).toString(),
+      );
+      assert(
+        doc.querySelector('link[rel="canonical"]')?.getAttribute("href") ===
+          expectedCanonical,
+        `${requestPath} has the wrong canonical`,
+      );
+      assert(
+        (doc.querySelector("#root h1")?.textContent ?? "").trim().length > 5,
+        `${requestPath} has no substantive H1`,
+      );
+    }
+
+    const unknownHub = await request("/leagues/not-a-league/");
+    assert(
+      unknownHub.response.status === 404,
+      `Unknown league hub returned ${unknownHub.response.status}`,
     );
     assert(
-      removedMatch.response.status === 404,
-      `Removed match URL returned ${removedMatch.response.status}`,
+      unknownHub.body.includes("noindex, nofollow"),
+      "Unknown league hub is not noindex",
+    );
+
+    const manifestResponse = await request("/match-manifest.json");
+    assert(
+      manifestResponse.response.status === 200,
+      `Match manifest returned ${manifestResponse.response.status}`,
     );
     assert(
-      removedMatch.body.includes("noindex, nofollow"),
-      "Removed match URL is not noindex",
+      JSON.parse(manifestResponse.body).source === "espn-odds",
+      "Published match manifest does not identify its ESPN source",
+    );
+
+    const generated = manifest.matches[0];
+    if (generated) {
+      const matchPath = `/sports-prediction/${generated.id}/`;
+      const match = await request(
+        `${matchPath}?league=${encodeURIComponent(generated.leaguePath ?? "")}`,
+      );
+      assert(
+        match.response.status === 200,
+        `Generated match returned ${match.response.status}`,
+      );
+      const doc = new JSDOM(match.body).window.document;
+      const canonical = doc
+        .querySelector('link[rel="canonical"]')
+        ?.getAttribute("href");
+      assert(
+        canonical ===
+          `https://dailyfreepredictions.hyper.co.ke/sports-prediction/${generated.id}/`,
+        "Generated match canonical is not its clean path",
+      );
+      assert(
+        (doc.getElementById("root")?.textContent ?? "").includes(
+          generated.home_team,
+        ) &&
+          (doc.getElementById("root")?.textContent ?? "").includes(
+            generated.away_team,
+          ),
+        "Generated match does not serve its prerendered teams",
+      );
+      const hydration = JSON.parse(
+        doc.getElementById("prerendered-prediction")?.textContent ?? "null",
+      ) as Prediction;
+      assert(
+        hydration.id === generated.id,
+        "Generated match hydration data has the wrong ID",
+      );
+
+      const htmlSitemap = await request("/sitemap/");
+      assert(
+        htmlSitemap.response.status === 200,
+        `HTML sitemap returned ${htmlSitemap.response.status}`,
+      );
+      const sitemapDoc = new JSDOM(htmlSitemap.body).window.document;
+      assert(
+        sitemapDoc.querySelector(`a[href="${matchPath}"]`),
+        "HTML sitemap does not serve the generated match link",
+      );
+      assert(
+        sitemapDoc.getElementById("prerendered-match-manifest"),
+        "HTML sitemap has no embedded manifest for hydration",
+      );
+    }
+
+    const unknownMatch = await request(
+      "/sports-prediction/0/?league=basketball%2Fnba",
     );
     assert(
-      removedMatch.body.includes(">404</h1>"),
-      "Removed match URL did not receive 404.html",
+      unknownMatch.response.status === 404,
+      `Unknown match URL returned ${unknownMatch.response.status}`,
     );
     assert(
-      !removedMatch.body.includes('rel="canonical"'),
-      "Removed match URL has a conflicting canonical",
+      unknownMatch.body.includes("noindex, nofollow"),
+      "Unknown match URL is not noindex",
+    );
+    assert(
+      unknownMatch.body.includes(">404</h1>"),
+      "Unknown match URL did not receive 404.html",
+    );
+    assert(
+      !unknownMatch.body.includes('rel="canonical"'),
+      "Unknown match URL has a conflicting canonical",
     );
 
     const missing = await request("/definitely-not-a-route");
@@ -198,7 +325,7 @@ async function main() {
     assert((await image.arrayBuffer()).byteLength > 1_000, "OG image is empty");
 
     console.log(
-      "Production smoke test passed for static, removed-match, 404, API and image responses.",
+      `Production smoke test passed for static, ${editorialRoutes.length} editorial, ${generated ? "generated-match" : "empty-manifest"}, unknown-match/hub, 404, API and image responses.`,
     );
   } finally {
     await stop(child);

@@ -25,7 +25,7 @@ import type { PredictionsFeedSource } from "@/services/supabaseFeeds";
  * `PredictionsList` component.
  *
  * The source component targets another codebase (auth/premium, saved picks,
- * Sure Bets and ESPN asset services that have no backend here), so this page
+ * external value-pick feeds and ESPN asset services), so this page
  * keeps its board core and rewires it to this site:
  *
  *   - data      → ESPN pre-match odds (market mapped client-side, date filtered)

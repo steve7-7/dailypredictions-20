@@ -10,7 +10,7 @@
  *      ESPN (Option 1).
  */
 
-import type { Prediction } from "@/components/predictions/PredictionCard";
+import type { Prediction } from "@/lib/prediction";
 import {
   ESPN_SCOREBOARD_BASE,
   LEAGUE_KEY_TO_ESPN_PATH,
@@ -671,7 +671,9 @@ export function espnOddsRowToPrediction(
     is_expired: false,
     market: "espn_odds",
     result: "",
-    last_update_at: fetchedAt,
+    // ESPN's odds row has no source update timestamp. Keep retrieval time in
+    // payload.fetchedAt/manifest.generatedAt instead of mislabelling it here.
+    last_update_at: "",
     homeLogo: row.home_logo ?? undefined,
     awayLogo: row.away_logo ?? undefined,
     homeForm: row.home_form ?? undefined,

@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import oddsApi, { BATCH_SIZE, clearOddsCache, FREE_MATCHES, MAX_MATCHES } from './odds';
-import { dayStamp } from '../../shared/espnOdds';
+import oddsApi, { BATCH_SIZE, clearOddsCache, fetchEspnOddsForPrerender, FREE_MATCHES, MAX_MATCHES } from './odds';
+import { dayStamp, ODDS_LEAGUES } from '../../shared/espnOdds';
 
 function response() {
   return {
@@ -384,5 +384,69 @@ describe('odds aggregator', () => {
     await oddsApi({ method: 'PUT', query: {} }, res);
     expect(res.status).toHaveBeenCalledWith(405);
     expect(res.setHeader).toHaveBeenCalledWith('Allow', 'GET, POST');
+  });
+});
+
+describe('prerender odds feed', () => {
+  it('keeps every league row beyond a warmed API display cache across the ten-day window', async () => {
+    const boards = Object.fromEntries(
+      ODDS_LEAGUES.slice(0, 5).map((league, leagueIndex) => [
+        league.path,
+        board(
+          Array.from({ length: 15 }, (_, matchIndex) =>
+            boardEvent({
+              id: String(500000000 + leagueIndex * 100 + matchIndex),
+              home: `Home ${leagueIndex}-${matchIndex}`,
+              away: `Away ${leagueIndex}-${matchIndex}`,
+            }),
+          ),
+        ),
+      ]),
+    );
+    const fetchMock = stubBoards(boards);
+    const displayResponse = response();
+    await oddsApi(
+      {
+        method: 'GET',
+        query: {
+          leagues: ODDS_LEAGUES.map((league) => league.path).join(','),
+          perLeague: '12',
+          days: '10',
+          limit: String(MAX_MATCHES),
+        },
+      },
+      displayResponse,
+    );
+    expect(payloadOf(displayResponse).matches).toHaveLength(MAX_MATCHES);
+    fetchMock.mockClear();
+
+    const payload = await fetchEspnOddsForPrerender();
+
+    expect(MAX_MATCHES).toBe(48);
+    expect(payload.matches).toHaveLength(75);
+    expect(payload.requestedLeagues).toEqual(ODDS_LEAGUES.map((league) => league.path));
+    const urls = fetchedUrls(fetchMock);
+    expect(urls).toHaveLength(ODDS_LEAGUES.length * 10);
+    expect(urls.some((url) => url.includes(`dates=${dayStamp(9)}`))).toBe(true);
+    for (const league of ODDS_LEAGUES) {
+      expect(urls.filter((url) => url.includes(`/sports/${league.path}/scoreboard`))).toHaveLength(10);
+    }
+  });
+
+  it('retains every failed board beyond the public ten-warning cap', async () => {
+    const boards = Object.fromEntries(
+      ODDS_LEAGUES.map((league) => [
+        league.path,
+        new Response(JSON.stringify({ error: 'unavailable' }), { status: 503 }),
+      ]),
+    );
+    stubBoards(boards);
+
+    const payload = await fetchEspnOddsForPrerender();
+
+    expect(payload.warnings).toHaveLength(ODDS_LEAGUES.length);
+    for (const league of ODDS_LEAGUES) {
+      expect(payload.warnings).toContain(`${league.path}: ESPN scoreboard HTTP 503`);
+    }
   });
 });

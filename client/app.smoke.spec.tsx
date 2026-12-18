@@ -11,6 +11,15 @@
 import { act, cleanup, render, waitFor } from "@testing-library/react";
 import { afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { App } from "@/App";
+import {
+  CALCULATOR_ROUTES,
+  FOCUSED_GUIDES,
+  LEAGUE_HUBS,
+  MATCH_PREVIEWS,
+  focusGuidePath,
+  leagueHubPath,
+  matchPreviewPath,
+} from "@shared/editorial";
 
 const ROUTES = [
   "/",
@@ -29,6 +38,13 @@ const ROUTES = [
   "/news",
   "/definitely-not-a-route",
   "/sports-prediction/123",
+  "/leagues",
+  ...LEAGUE_HUBS.map((hub) => leagueHubPath(hub.slug)),
+  "/calculators",
+  ...CALCULATOR_ROUTES.map((calculator) => calculator.path),
+  ...FOCUSED_GUIDES.map((guide) => focusGuidePath(guide.slug)),
+  "/match-previews",
+  ...MATCH_PREVIEWS.map((preview) => matchPreviewPath(preview.slug)),
 ];
 
 let runtimeErrors: string[];
@@ -98,9 +114,7 @@ beforeAll(() => {
       },
     });
   };
-  HTMLCanvasElement.prototype.getContext = function (
-    this: HTMLCanvasElement,
-  ) {
+  HTMLCanvasElement.prototype.getContext = function (this: HTMLCanvasElement) {
     return makeContext(this) as unknown as CanvasRenderingContext2D;
   } as unknown as typeof HTMLCanvasElement.prototype.getContext;
 

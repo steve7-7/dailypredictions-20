@@ -3,6 +3,10 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { renderToPipeableStream } from "react-dom/server";
 import { StaticRouter } from "react-router-dom/server";
 import { AppContent } from "@/App";
+import type { Prediction } from "@/lib/prediction";
+import { PrerenderPredictionContext } from "@/lib/prerenderPrediction";
+import { PrerenderMatchManifestContext } from "@/lib/prerenderMatchManifest";
+import type { MatchManifest } from "@shared/matchManifest";
 import { CookieConsent } from "@/components/CookieConsent";
 import { ScrollUpButton } from "@/components/ScrollUpButton";
 import { Toaster } from "@/components/ui/toaster";
@@ -20,7 +24,11 @@ export interface PrerenderedRoute {
 }
 
 /** Render one route with the same providers and layout as the browser app. */
-export async function renderRoute(url: string): Promise<PrerenderedRoute> {
+export async function renderRoute(
+  url: string,
+  prediction: Prediction | null = null,
+  matchManifest?: MatchManifest<Prediction>,
+): Promise<PrerenderedRoute> {
   const collector: SEOCollector = { current: null };
   const queryClient = new QueryClient();
   let timeout: ReturnType<typeof setTimeout> | undefined;
@@ -47,11 +55,15 @@ export async function renderRoute(url: string): Promise<PrerenderedRoute> {
             <Toaster />
             <Sonner />
             <SEOCollectorContext.Provider value={collector}>
-              <StaticRouter location={url}>
-                <AppContent />
-                <ScrollUpButton />
-                <CookieConsent />
-              </StaticRouter>
+              <PrerenderMatchManifestContext.Provider value={matchManifest}>
+                <PrerenderPredictionContext.Provider value={prediction}>
+                  <StaticRouter location={url}>
+                    <AppContent />
+                    <ScrollUpButton />
+                    <CookieConsent />
+                  </StaticRouter>
+                </PrerenderPredictionContext.Provider>
+              </PrerenderMatchManifestContext.Provider>
             </SEOCollectorContext.Provider>
           </TooltipProvider>
         </QueryClientProvider>,

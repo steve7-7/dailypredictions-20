@@ -1,4 +1,16 @@
-import { TrendingDown, TrendingUp } from "lucide-react";
+import { ArrowRight, TrendingDown, TrendingUp } from "lucide-react";
+import { useInRouterContext } from "react-router-dom";
+import { PredictionDetailLink } from "@/components/predictions/PredictionDetailLink";
+import type { Prediction } from "@/lib/prediction";
+
+export {
+  predictionCanonicalUrl,
+  predictionDetailPath,
+  readEmbeddedPrediction,
+  readPredictionSnapshot,
+  savePredictionSnapshot,
+} from "@/lib/prediction";
+export type { Prediction } from "@/lib/prediction";
 import {
   confidenceBand,
   confidenceBandLabel,
@@ -19,40 +31,6 @@ import {
  * detail drawer.
  */
 
-export interface Prediction {
-  id: number;
-  start_date: string;
-  home_team: string;
-  away_team: string;
-  prediction: string;
-  status: string;
-  odds: Record<string, number>;
-  competition_name: string;
-  competition_cluster: string;
-  federation: string;
-  season: string;
-  is_expired: boolean;
-  market: string;
-  result: string;
-  last_update_at: string;
-  /** Optional model confidence (0–100) — metrics hide when absent. */
-  confidence?: number;
-  /** ESPN artwork, attached a beat later by `attachPredictionAssets`. */
-  homeLogo?: string;
-  awayLogo?: string;
-  leagueLogo?: string;
-  leagueFlag?: string;
-  /** Optional ESPN pre-match scoreboard metadata (hidden when absent). */
-  homeForm?: string;
-  awayForm?: string;
-  homeRecord?: string;
-  awayRecord?: string;
-  spread?: number | null;
-  overUnder?: number | null;
-  sport?: string;
-  /** ESPN board path (e.g. `soccer/eng.1`), used for league context. */
-  leaguePath?: string;
-}
 
 function renderFormStrip(form?: string) {
   if (!form) return null;
@@ -109,15 +87,19 @@ function formatKickoff(iso: string): string {
   })}`;
 }
 
-/** The pick's own price: the odds entry matching the pick, else the first. */
+/** Only the selected outcome's own price may be presented as its odds. */
 function pickOdd(odds: Record<string, number>, prediction: string): number | null {
-  if (!odds) return null;
-  const direct = odds[prediction];
-  if (typeof direct === "number" && Number.isFinite(direct)) return direct;
-  for (const value of Object.values(odds)) {
-    if (typeof value === "number" && Number.isFinite(value)) return value;
-  }
-  return null;
+  const direct = odds?.[prediction];
+  return typeof direct === "number" && Number.isFinite(direct) && direct > 1
+    ? direct
+    : null;
+}
+
+function formatUpdated(iso: string): string | null {
+  if (!iso) return null;
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return null;
+  return date.toLocaleString([], { dateStyle: "medium", timeStyle: "short" });
 }
 
 function isFinished(pred: Prediction): boolean {
@@ -156,8 +138,10 @@ const METER_FILL: Record<ReturnType<typeof confidenceBand>, string> = {
 };
 
 export function PredictionCard({ prediction }: { prediction: Prediction }) {
+  const inRouter = useInRouterContext();
   const odd = pickOdd(prediction.odds, prediction.prediction);
   const implied = impliedProbability(odd);
+  const updatedAt = formatUpdated(prediction.last_update_at);
 
   const hasConfidence =
     typeof prediction.confidence === "number" &&
@@ -389,13 +373,19 @@ export function PredictionCard({ prediction }: { prediction: Prediction }) {
 
         {/* Footer */}
         <div className="mt-3 flex flex-col items-center gap-2 border-t border-slate-800 pt-3">
-          <p className="text-center text-[11px] text-slate-500">
-            Updated{" "}
-            {new Date(prediction.last_update_at || prediction.start_date).toLocaleString([], {
-              dateStyle: "medium",
-              timeStyle: "short",
-            })}
-          </p>
+          {inRouter ? (
+            <PredictionDetailLink
+              prediction={prediction}
+              className="inline-flex items-center gap-1.5 text-xs font-semibold text-emerald-300 transition-colors hover:text-emerald-200"
+            >
+              View match details <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+            </PredictionDetailLink>
+          ) : null}
+          {updatedAt ? (
+            <p className="text-center text-[11px] text-slate-500">
+              Updated {updatedAt}
+            </p>
+          ) : null}
         </div>
       </div>
     </article>

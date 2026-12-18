@@ -16,15 +16,16 @@ const defaultSlides: Slide[] = [
     id: 1,
     image:
       "https://images.unsplash.com/photo-1461896836934-ffe607ba8211?w=1200&h=500&fit=crop",
-    title: "Accurate predictions",
-    description: "Expert analysis backed by data-driven insights",
+    title: "Odds-based match analysis",
+    description:
+      "Explore ESPN prices, implied probabilities, form and venue context",
   },
   {
     id: 2,
     image:
       "https://images.unsplash.com/photo-1552664730-d307ca884978?w=1200&h=500&fit=crop",
-    title: "Real-time updates",
-    description: "Live match data and instant prediction updates",
+    title: "Current match context",
+    description: "ESPN fixtures, prices, form and venue data",
   },
 ];
 

@@ -28,19 +28,13 @@ export function Breadcrumb() {
 
   const generateBreadcrumbs = (): BreadcrumbItem[] => {
     const paths = location.pathname.split("/").filter(Boolean);
-    const breadcrumbs: BreadcrumbItem[] = [
-      { label: "Home", path: "/" },
-    ];
+    const breadcrumbs: BreadcrumbItem[] = [{ label: "Home", path: "/" }];
 
     let currentPath = "";
-    paths.forEach((path, index) => {
+    paths.forEach((path) => {
       currentPath += `/${path}`;
-      const isPredictionDetail = index === 1 && paths[0] === "sports-prediction";
       const label =
-        pathMap[currentPath] ||
-        (isPredictionDetail
-          ? "Match Details"
-          : path.charAt(0).toUpperCase() + path.slice(1));
+        pathMap[currentPath] || path.charAt(0).toUpperCase() + path.slice(1);
       breadcrumbs.push({ label, path: currentPath });
     });
 

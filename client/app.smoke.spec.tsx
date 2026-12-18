@@ -28,6 +28,7 @@ const ROUTES = [
   "/betting-guides",
   "/news",
   "/definitely-not-a-route",
+  "/sports-prediction/123",
 ];
 
 let runtimeErrors: string[];

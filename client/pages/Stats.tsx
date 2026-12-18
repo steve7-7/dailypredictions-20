@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect } from "react";
 import {
   AlertCircle,
   Loader,
@@ -9,7 +9,6 @@ import {
 } from "lucide-react";
 import { Link } from "react-router-dom";
 import { useSEO } from "@/hooks/useSEO";
-import Chart from "chart.js/auto";
 
 interface PerformanceStat {
   tipster_id: string;
@@ -29,172 +28,6 @@ type SortKey =
   | "total_profit_loss"
   | "total_predictions";
 type SortOrder = "asc" | "desc";
-
-const ChartSection = () => {
-  const winChartRef = useRef<HTMLCanvasElement>(null);
-  const oddsChartRef = useRef<HTMLCanvasElement>(null);
-  const winChartInstance = useRef<Chart | null>(null);
-  const oddsChartInstance = useRef<Chart | null>(null);
-
-  useEffect(() => {
-    if (winChartRef.current) {
-      if (winChartInstance.current) {
-        winChartInstance.current.destroy();
-      }
-      winChartInstance.current = new Chart(winChartRef.current, {
-        type: "line",
-        data: {
-          labels: ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"],
-          datasets: [
-            {
-              label: "Prediction Accuracy",
-              data: [62, 70, 68, 79, 85, 81, 91],
-              borderColor: "#39ff14",
-              backgroundColor: "rgba(57,255,20,0.15)",
-              tension: 0.4,
-              fill: true,
-              pointBackgroundColor: "#39ff14",
-              pointRadius: 5,
-            },
-          ],
-        },
-        options: {
-          responsive: true,
-          maintainAspectRatio: true,
-          plugins: {
-            legend: {
-              labels: {
-                color: "#ffffff",
-              },
-            },
-          },
-          scales: {
-            x: {
-              ticks: {
-                color: "#9ca3af",
-              },
-              grid: {
-                color: "rgba(255,255,255,0.05)",
-              },
-            },
-            y: {
-              ticks: {
-                color: "#9ca3af",
-              },
-              grid: {
-                color: "rgba(255,255,255,0.05)",
-              },
-            },
-          },
-        },
-      });
-    }
-
-    if (oddsChartRef.current) {
-      if (oddsChartInstance.current) {
-        oddsChartInstance.current.destroy();
-      }
-      oddsChartInstance.current = new Chart(oddsChartRef.current, {
-        type: "bar",
-        data: {
-          labels: ["Arsenal", "Chelsea", "Liverpool", "Barcelona", "Madrid"],
-          datasets: [
-            {
-              label: "Odds Trend",
-              data: [1.9, 2.4, 1.6, 2.8, 1.7],
-              backgroundColor: [
-                "#39ff14",
-                "#00bfff",
-                "#ffcc00",
-                "#ff4d4d",
-                "#9b5cff",
-              ],
-              borderRadius: 12,
-            },
-          ],
-        },
-        options: {
-          responsive: true,
-          maintainAspectRatio: true,
-          animation: {
-            duration: 2000,
-            easing: "easeOutBounce",
-          },
-          plugins: {
-            legend: {
-              labels: {
-                color: "#ffffff",
-              },
-            },
-          },
-          scales: {
-            x: {
-              ticks: {
-                color: "#9ca3af",
-              },
-              grid: {
-                color: "rgba(255,255,255,0.05)",
-              },
-            },
-            y: {
-              ticks: {
-                color: "#9ca3af",
-              },
-              grid: {
-                color: "rgba(255,255,255,0.05)",
-              },
-            },
-          },
-        },
-      });
-    }
-
-    return () => {
-      if (winChartInstance.current) {
-        winChartInstance.current.destroy();
-      }
-      if (oddsChartInstance.current) {
-        oddsChartInstance.current.destroy();
-      }
-    };
-  }, []);
-
-  return (
-    <section className="mt-10 grid grid-cols-1 lg:grid-cols-2 gap-6">
-      {/* WIN RATE CHART */}
-      <div className="bg-[#0c1320] rounded-[30px] p-6 border border-slate-700/50">
-        <div className="flex items-center justify-between mb-6">
-          <div>
-            <h3 className="text-2xl font-bold text-white">
-              📈 Win Rate Analytics
-            </h3>
-            <p className="text-white mt-1">
-              Last 7 days prediction performance
-            </p>
-          </div>
-          <div className="bg-green-500/20 text-green-400 px-4 py-2 rounded-full text-sm font-semibold">
-            +18%
-          </div>
-        </div>
-        <canvas ref={winChartRef} height="120"></canvas>
-      </div>
-
-      {/* ODDS MOVEMENT */}
-      <div className="bg-[#0c1320] rounded-[30px] p-6 border border-slate-700/50">
-        <div className="flex items-center justify-between mb-6">
-          <div>
-            <h3 className="text-2xl font-bold text-white">⚡ Odds Movement</h3>
-            <p className="text-white mt-1">Live betting market trends</p>
-          </div>
-          <div className="bg-blue-500/20 text-blue-400 px-4 py-2 rounded-full text-sm font-semibold">
-            Live
-          </div>
-        </div>
-        <canvas ref={oddsChartRef} height="120"></canvas>
-      </div>
-    </section>
-  );
-};
 
 export default function Stats() {
   useSEO({
@@ -350,8 +183,8 @@ export default function Stats() {
           </h1>
           <p className="mt-4 max-w-2xl text-base leading-7 text-white">
             Track accuracy, ROI and win rates across available prediction
-            sources. Use the date range and table below to review performance in
-            context.
+            sources. Read each percentage alongside its prediction count: small
+            samples can be misleading, and no outcome is guaranteed.
           </p>
         </section>
 
@@ -420,13 +253,9 @@ export default function Stats() {
               <p className={`text-xs text-white mt-2`}>Combined returns</p>
             </div>
             <div className="bg-slate-800/50 border border-slate-700 rounded-xl p-6">
-              <div className="text-sm font-medium text-white mb-2">
-                Avg ROI
-              </div>
+              <div className="text-sm font-medium text-white mb-2">Avg ROI</div>
               <div className="text-3xl font-bold text-white">{avgROI}%</div>
-              <p className="text-xs text-white mt-2">
-                Return on investment
-              </p>
+              <p className="text-xs text-white mt-2">Return on investment</p>
             </div>
           </div>
         )}
@@ -584,81 +413,6 @@ export default function Stats() {
               </button>
             </div>
           )}
-
-        {/* Charts Section */}
-        {!loading && Array.isArray(stats) && stats.length > 0 && (
-          <ChartSection />
-        )}
-
-        {/* TEAM PERFORMANCE SECTION */}
-        {!loading && Array.isArray(stats) && stats.length > 0 && (
-          <section className="mt-8">
-            <div className="bg-[#0c1320] rounded-[30px] p-6 border border-slate-700/50">
-              <div className="flex items-center justify-between mb-8">
-                <div>
-                  <h3 className="text-2xl font-bold text-white">
-                    🏆 Team Performance
-                  </h3>
-                  <p className="text-white mt-1">
-                    Top clubs statistics overview
-                  </p>
-                </div>
-                <button className="bg-[#39ff14] hover:bg-[#39ff14]/90 text-black px-5 py-2 rounded-full font-bold transition">
-                  View Full Stats
-                </button>
-              </div>
-
-              {/* PERFORMANCE BARS */}
-              <div className="space-y-6">
-                {/* ARSENAL */}
-                <div>
-                  <div className="flex justify-between mb-2">
-                    <span className="text-white font-semibold">
-                      Arsenal Win Rate
-                    </span>
-                    <span className="text-green-400 font-semibold">82%</span>
-                  </div>
-                  <div className="w-full h-4 bg-[#101826] rounded-full overflow-hidden">
-                    <div
-                      className="h-full rounded-full bg-gradient-to-r from-green-400 to-green-600 animate-pulse"
-                      style={{ width: "82%" }}
-                    />
-                  </div>
-                </div>
-
-                {/* MANCHESTER UNITED */}
-                <div>
-                  <div className="flex justify-between mb-2">
-                    <span className="text-white font-semibold">
-                      Manchester United
-                    </span>
-                    <span className="text-blue-400 font-semibold">67%</span>
-                  </div>
-                  <div className="w-full h-4 bg-[#101826] rounded-full overflow-hidden">
-                    <div
-                      className="h-full rounded-full bg-gradient-to-r from-blue-400 to-blue-600 animate-pulse"
-                      style={{ width: "67%" }}
-                    />
-                  </div>
-                </div>
-
-                {/* CHELSEA */}
-                <div>
-                  <div className="flex justify-between mb-2">
-                    <span className="text-white font-semibold">Chelsea</span>
-                    <span className="text-yellow-400 font-semibold">74%</span>
-                  </div>
-                  <div className="w-full h-4 bg-[#101826] rounded-full overflow-hidden">
-                    <div
-                      className="h-full rounded-full bg-gradient-to-r from-yellow-400 to-yellow-600 animate-pulse"
-                      style={{ width: "74%" }}
-                    />
-                  </div>
-                </div>
-              </div>
-            </div>
-          </section>
-        )}
 
         {!loading &&
           (!Array.isArray(stats) || stats.length === 0) &&

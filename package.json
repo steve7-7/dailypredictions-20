@@ -5,7 +5,10 @@
   "scripts": {
     "dev": "vite",
     "build": "npm run build:client && npm run build:server",
-    "build:client": "vite build",
+    "build:client": "vite build && npm run prerender",
+    "prerender": "tsx scripts/prerender.ts && npm run verify:seo",
+    "verify:seo": "tsx scripts/verify-prerender.ts",
+    "verify:production": "tsx scripts/verify-production.ts",
     "build:server": "vite build --config vite.config.server.ts",
     "start": "node dist/server/node-build.mjs",
     "test": "vitest --run",

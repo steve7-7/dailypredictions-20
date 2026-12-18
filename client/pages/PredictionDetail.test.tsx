@@ -7,6 +7,7 @@ import {
   render,
   screen,
   waitFor,
+  within,
 } from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import type { Prediction } from "@/components/predictions/PredictionCard";
@@ -267,7 +268,7 @@ describe("PredictionDetail (/sports-prediction/:id)", () => {
     expect(screen.getByText("Market favourite")).toBeTruthy();
   });
 
-  it("uses manifest data without a league param instead of scanning the live feed", async () => {
+  it("uses manifest data without a league param and renders soccer standings without scanning the live feed", async () => {
     const fetchMock = vi.fn(async (url: string) => {
       const href = String(url);
       if (href === "/match-manifest.json") {
@@ -276,6 +277,36 @@ describe("PredictionDetail (/sports-prediction/:id)", () => {
       if (href.startsWith("/api/matches/odds")) {
         throw new Error(
           "A generated page must not cold-scan the live odds feed",
+        );
+      }
+      if (
+        href ===
+        "https://site.api.espn.com/apis/v2/sports/soccer/eng.1/standings"
+      ) {
+        return new Response(
+          JSON.stringify({
+            children: [
+              {
+                name: "2026-27 English Premier League",
+                standings: {
+                  name: "overall",
+                  entries: [
+                    {
+                      team: { id: "359", displayName: "Arsenal" },
+                      stats: [
+                        { name: "rank", value: 1, displayValue: "1" },
+                        { name: "wins", displayValue: "10" },
+                        { name: "losses", displayValue: "1" },
+                        { name: "ties", displayValue: "4" },
+                        { name: "points", displayValue: "34" },
+                      ],
+                    },
+                  ],
+                },
+              },
+            ],
+          }),
+          { headers: { "content-type": "application/json" } },
         );
       }
       return new Response("not found", { status: 404 });
@@ -297,6 +328,16 @@ describe("PredictionDetail (/sports-prediction/:id)", () => {
     );
     expect(screen.getAllByText("56%").length).toBeGreaterThanOrEqual(1);
     expect(screen.getAllByText("1.80").length).toBeGreaterThanOrEqual(1);
+
+    const team = await screen.findByRole("rowheader", { name: /Arsenal/ });
+    const row = team.closest("tr");
+    expect(row).not.toBeNull();
+    expect(within(row as HTMLTableRowElement).getByText("34")).toBeTruthy();
+    expect(within(row as HTMLTableRowElement).getByText("4")).toBeTruthy();
+    expect(screen.getByRole("columnheader", { name: "D" })).toBeTruthy();
+    expect(screen.getByRole("columnheader", { name: "PTS" })).toBeTruthy();
+    expect(screen.queryByRole("columnheader", { name: "PCT" })).toBeNull();
+    expect(screen.queryByRole("columnheader", { name: "GB" })).toBeNull();
     expect(
       screen.queryByRole("heading", { name: "Match not found" }),
     ).toBeNull();

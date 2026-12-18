@@ -44,6 +44,12 @@ export function LeagueStandings({
     };
   }, [leaguePath, retry]);
 
+  const showDraws = rows.some((row) => row.draws !== undefined);
+  const showTies = rows.some((row) => row.ties !== undefined);
+  const showPoints = rows.some((row) => row.points !== undefined);
+  const showPct = rows.some((row) => row.pct !== "—");
+  const showGb = rows.some((row) => row.gb !== "—");
+
   return (
     <section
       aria-labelledby={titleId}
@@ -111,12 +117,31 @@ export function LeagueStandings({
                   <th scope="col" className="px-4 py-3 text-right">
                     L
                   </th>
-                  <th scope="col" className="px-4 py-3 text-right">
-                    PCT
-                  </th>
-                  <th scope="col" className="px-4 py-3 text-right">
-                    GB
-                  </th>
+                  {showDraws ? (
+                    <th scope="col" className="px-4 py-3 text-right">
+                      D
+                    </th>
+                  ) : null}
+                  {showTies ? (
+                    <th scope="col" className="px-4 py-3 text-right">
+                      T
+                    </th>
+                  ) : null}
+                  {showPoints ? (
+                    <th scope="col" className="px-4 py-3 text-right">
+                      PTS
+                    </th>
+                  ) : null}
+                  {showPct ? (
+                    <th scope="col" className="px-4 py-3 text-right">
+                      PCT
+                    </th>
+                  ) : null}
+                  {showGb ? (
+                    <th scope="col" className="px-4 py-3 text-right">
+                      GB
+                    </th>
+                  ) : null}
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-800">
@@ -142,12 +167,31 @@ export function LeagueStandings({
                     <td className="px-4 py-3 text-right tabular-nums text-slate-300">
                       {row.losses}
                     </td>
-                    <td className="px-4 py-3 text-right tabular-nums text-slate-300">
-                      {row.pct}
-                    </td>
-                    <td className="px-4 py-3 text-right tabular-nums text-slate-300">
-                      {row.gb}
-                    </td>
+                    {showDraws ? (
+                      <td className="px-4 py-3 text-right tabular-nums text-slate-300">
+                        {row.draws}
+                      </td>
+                    ) : null}
+                    {showTies ? (
+                      <td className="px-4 py-3 text-right tabular-nums text-slate-300">
+                        {row.ties}
+                      </td>
+                    ) : null}
+                    {showPoints ? (
+                      <td className="px-4 py-3 text-right tabular-nums text-slate-300">
+                        {row.points}
+                      </td>
+                    ) : null}
+                    {showPct ? (
+                      <td className="px-4 py-3 text-right tabular-nums text-slate-300">
+                        {row.pct}
+                      </td>
+                    ) : null}
+                    {showGb ? (
+                      <td className="px-4 py-3 text-right tabular-nums text-slate-300">
+                        {row.gb}
+                      </td>
+                    ) : null}
                   </tr>
                 ))}
               </tbody>

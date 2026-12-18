@@ -79,6 +79,67 @@ describe("ESPN standings", () => {
     });
   });
 
+  it("parses current nested standings objects and preserves their parent groups", () => {
+    const basketballRows = parseEspnStandings(
+      {
+        name: "National Basketball Association",
+        children: [
+          {
+            name: "Eastern Conference",
+            standings: {
+              name: "overall",
+              entries: [entry("15", "Milwaukee Bucks")],
+            },
+          },
+        ],
+      },
+      "basketball/nba",
+    );
+    expect(basketballRows[0]).toMatchObject({
+      team: "Milwaukee Bucks",
+      group: "Eastern Conference",
+    });
+    expect(basketballRows[0].points).toBeUndefined();
+    expect(basketballRows[0].draws).toBeUndefined();
+
+    const soccerRows = parseEspnStandings(
+      {
+        children: [
+          {
+            name: "2026-27 English Premier League",
+            standings: {
+              name: "overall",
+              entries: [
+                {
+                  team: { id: "359", displayName: "Arsenal" },
+                  stats: [
+                    { name: "rank", value: 1, displayValue: "1" },
+                    { name: "wins", displayValue: "10" },
+                    { name: "losses", displayValue: "1" },
+                    { name: "ties", displayValue: "4" },
+                    { name: "points", displayValue: "34" },
+                  ],
+                },
+              ],
+            },
+          },
+        ],
+      },
+      "soccer/eng.1",
+    );
+    expect(soccerRows[0]).toMatchObject({
+      team: "Arsenal",
+      group: "2026-27 English Premier League",
+      rank: 1,
+      wins: "10",
+      losses: "1",
+      draws: "4",
+      points: "34",
+      pct: "—",
+      gb: "—",
+    });
+  });
+
   it("does not turn null or invalid win percentages into zero", () => {
     const rows = parseEspnStandings({
       entries: [
@@ -108,7 +169,7 @@ describe("ESPN standings", () => {
       "HTTP 503",
     );
     expect(fetchMock).toHaveBeenCalledWith(
-      "https://site.api.espn.com/apis/site/v2/sports/basketball/nba/standings",
+      "https://site.api.espn.com/apis/v2/sports/basketball/nba/standings",
       expect.objectContaining({ headers: { Accept: "application/json" } }),
     );
   });

@@ -1,7 +1,13 @@
 // @vitest-environment jsdom
 import React from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { cleanup, render, screen, waitFor } from "@testing-library/react";
+import {
+  cleanup,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import LeagueHub from "./LeagueHub";
 import MatchPreviewDetail from "./MatchPreviewDetail";
@@ -159,5 +165,62 @@ describe("editorial page integrations", () => {
         }),
       ).toBeTruthy();
     });
+  });
+
+  it("renders soccer standings from ESPN's current nested response", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (input: unknown) => {
+        const href = String(input);
+        if (href === "/match-manifest.json") return manifestResponse([]);
+        if (href.includes("/standings")) {
+          return new Response(
+            JSON.stringify({
+              children: [
+                {
+                  name: "2026-27 English Premier League",
+                  standings: {
+                    name: "overall",
+                    entries: [
+                      {
+                        team: { id: "359", displayName: "Arsenal" },
+                        stats: [
+                          { name: "rank", value: 1, displayValue: "1" },
+                          { name: "wins", displayValue: "10" },
+                          { name: "losses", displayValue: "1" },
+                          { name: "ties", displayValue: "4" },
+                          { name: "points", displayValue: "34" },
+                        ],
+                      },
+                    ],
+                  },
+                },
+              ],
+            }),
+            { headers: { "content-type": "application/json" } },
+          );
+        }
+        return new Response("not found", { status: 404 });
+      }),
+    );
+
+    render(
+      <MemoryRouter initialEntries={["/leagues/premier-league"]}>
+        <Routes>
+          <Route path="/leagues/:slug" element={<LeagueHub />} />
+        </Routes>
+      </MemoryRouter>,
+    );
+
+    const team = await screen.findByRole("rowheader", { name: /Arsenal/ });
+    const row = team.closest("tr");
+    expect(row).not.toBeNull();
+    expect(within(row as HTMLTableRowElement).getByText("34")).toBeTruthy();
+    expect(within(row as HTMLTableRowElement).getByText("4")).toBeTruthy();
+    expect(screen.getByRole("columnheader", { name: "D" })).toBeTruthy();
+    expect(screen.getByRole("columnheader", { name: "PTS" })).toBeTruthy();
+    expect(screen.queryByRole("columnheader", { name: "PCT" })).toBeNull();
+    expect(screen.queryByRole("columnheader", { name: "GB" })).toBeNull();
+    expect(screen.getByText("2026-27 English Premier League")).toBeTruthy();
   });
 });

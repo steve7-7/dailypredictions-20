@@ -1,4 +1,4 @@
-import { ESPN_SCOREBOARD_BASE } from "@shared/espnOdds";
+const ESPN_STANDINGS_BASE = "https://site.api.espn.com/apis/v2/sports";
 
 export interface EspnStandingRow {
   id: string;
@@ -8,6 +8,9 @@ export interface EspnStandingRow {
   group: string;
   wins: string;
   losses: string;
+  draws?: string;
+  ties?: string;
+  points?: string;
   pct: string;
   gb: string;
   /** Percentage from 0 to 100, or null when ESPN did not supply one. */
@@ -91,7 +94,10 @@ function teamLogo(team: Record<string, unknown>): string | undefined {
 }
 
 /** Flatten ESPN's league/conference children and remove repeated teams. */
-export function parseEspnStandings(payload: unknown): EspnStandingRow[] {
+export function parseEspnStandings(
+  payload: unknown,
+  leaguePath = "",
+): EspnStandingRow[] {
   const rows: EspnStandingRow[] = [];
   const seen = new Set<string>();
 
@@ -102,12 +108,13 @@ export function parseEspnStandings(payload: unknown): EspnStandingRow[] {
     }
     if (!isRecord(node)) return;
 
-    const hasStandings =
-      Array.isArray(node.entries) ||
-      Array.isArray(node.children) ||
-      Array.isArray(node.standings);
+    const hasEntries = Array.isArray(node.entries);
+    const hasGroups = Array.isArray(node.children) || Boolean(node.standings);
     const group =
-      hasStandings && typeof node.name === "string" && node.name.trim()
+      !hasEntries &&
+      hasGroups &&
+      typeof node.name === "string" &&
+      node.name.trim()
         ? node.name.trim()
         : parentGroup;
 
@@ -122,7 +129,7 @@ export function parseEspnStandings(payload: unknown): EspnStandingRow[] {
         seen.add(id);
 
         const rankValue =
-          numericStat(value, "rank") ??
+          numericStat(value, "rank", "playoffSeed") ??
           (typeof value.rank === "number" ? value.rank : null) ??
           (typeof value.seed === "number" ? value.seed : null);
         const winPct = winPercentage(value);
@@ -135,6 +142,15 @@ export function parseEspnStandings(payload: unknown): EspnStandingRow[] {
           group,
           wins: displayStat(value, "wins"),
           losses: displayStat(value, "losses"),
+          draws: leaguePath.startsWith("soccer/")
+            ? displayStat(value, "ties")
+            : undefined,
+          ties: leaguePath.startsWith("football/")
+            ? displayStat(value, "ties")
+            : undefined,
+          points: leaguePath.startsWith("soccer/")
+            ? displayStat(value, "points")
+            : undefined,
           pct:
             displayStat(value, "winPercent", "PCT") !== "—"
               ? displayStat(value, "winPercent", "PCT")
@@ -150,9 +166,7 @@ export function parseEspnStandings(payload: unknown): EspnStandingRow[] {
     if (Array.isArray(node.children)) {
       node.children.forEach((child) => visit(child, group));
     }
-    if (Array.isArray(node.standings)) {
-      node.standings.forEach((child) => visit(child, group));
-    }
+    if (node.standings) visit(node.standings, group);
   };
 
   visit(payload);
@@ -171,11 +185,11 @@ export async function fetchEspnStandings(
     throw new Error("Unsupported ESPN league path");
   }
   const response = await fetch(
-    `${ESPN_SCOREBOARD_BASE}/${leaguePath}/standings`,
+    `${ESPN_STANDINGS_BASE}/${leaguePath}/standings`,
     { headers: { Accept: "application/json" }, signal },
   );
   if (!response.ok) {
     throw new Error(`ESPN standings returned HTTP ${response.status}`);
   }
-  return parseEspnStandings(await response.json());
+  return parseEspnStandings(await response.json(), leaguePath);
 }

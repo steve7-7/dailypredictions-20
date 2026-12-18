@@ -9,17 +9,12 @@ import {
 } from "lucide-react";
 import { Link } from "react-router-dom";
 import { useSEO } from "@/hooks/useSEO";
-
-interface PerformanceStat {
-  tipster_id: string;
-  tipster_name: string;
-  total_predictions: number;
-  correct_predictions: number;
-  accuracy: number;
-  total_profit_loss: number;
-  roi: number;
-  win_rate: number;
-}
+import { PerformanceCharts } from "@/components/stats/PerformanceCharts";
+import { TeamStandingsPanel } from "@/components/stats/TeamStandingsPanel";
+import {
+  parsePerformanceStats,
+  type PerformanceStat,
+} from "@/lib/performanceStats";
 
 type SortKey =
   | "accuracy"
@@ -55,7 +50,6 @@ export default function Stats() {
       setLoading(true);
       setError(null);
 
-      console.log("Fetching performance stats...");
       const response = await fetch("/api/performance-stats?market=classic");
 
       if (!response.ok) {
@@ -63,7 +57,6 @@ export default function Stats() {
         try {
           const errorData = await response.json();
           errorMessage = errorData.error || errorMessage;
-          console.error("API error details:", errorData);
         } catch (_) {
           // Response wasn't JSON
         }
@@ -71,33 +64,13 @@ export default function Stats() {
       }
 
       const result = await response.json();
-      console.log("Performance stats response:", result);
-
-      // Handle different response formats
-      let statsData: PerformanceStat[] = [];
-      if (Array.isArray(result)) {
-        statsData = result;
-      } else if (result.data && Array.isArray(result.data)) {
-        statsData = result.data;
-      } else if (result.tipsters && Array.isArray(result.tipsters)) {
-        statsData = result.tipsters;
-      } else if (typeof result === "object" && result !== null) {
-        // Try to extract array from unknown object structure
-        const values = Object.values(result);
-        if (Array.isArray(values[0])) {
-          statsData = values[0];
-        }
-      }
-
-      console.log("Processed stats data:", statsData);
-      setStats(statsData || []);
+      setStats(parsePerformanceStats(result));
     } catch (err) {
       const errorMessage =
         err instanceof Error
           ? err.message
           : "An error occurred while fetching stats";
       setError(errorMessage);
-      console.error("Error fetching stats:", err);
       setStats([]);
     } finally {
       setLoading(false);
@@ -229,16 +202,16 @@ export default function Stats() {
               <div className="text-3xl font-bold text-white">
                 {stats.length}
               </div>
-              <p className="text-xs text-white mt-2">Active predictors</p>
+              <p className="text-xs text-white mt-2">Valid API rows</p>
             </div>
             <div className="bg-slate-800/50 border border-slate-700 rounded-xl p-6">
               <div className="text-sm font-medium text-white mb-2">
-                Avg Accuracy
+                Mean Accuracy
               </div>
               <div className="text-3xl font-bold text-white">
                 {avgAccuracy}%
               </div>
-              <p className="text-xs text-white mt-2">Across all tipsters</p>
+              <p className="text-xs text-white mt-2">Unweighted tipster mean</p>
             </div>
             <div
               className={`bg-slate-800/50 border border-slate-700 rounded-xl p-6`}
@@ -253,9 +226,11 @@ export default function Stats() {
               <p className={`text-xs text-white mt-2`}>Combined returns</p>
             </div>
             <div className="bg-slate-800/50 border border-slate-700 rounded-xl p-6">
-              <div className="text-sm font-medium text-white mb-2">Avg ROI</div>
+              <div className="text-sm font-medium text-white mb-2">
+                Mean ROI
+              </div>
               <div className="text-3xl font-bold text-white">{avgROI}%</div>
-              <p className="text-xs text-white mt-2">Return on investment</p>
+              <p className="text-xs text-white mt-2">Unweighted tipster mean</p>
             </div>
           </div>
         )}
@@ -392,6 +367,10 @@ export default function Stats() {
           </div>
         )}
 
+        {!loading && filteredAndSortedStats.length > 0 && (
+          <PerformanceCharts stats={filteredAndSortedStats} />
+        )}
+
         {/* Empty State */}
         {!loading &&
           filteredAndSortedStats.length === 0 &&
@@ -434,28 +413,30 @@ export default function Stats() {
             </div>
           )}
 
+        <TeamStandingsPanel />
+
         {/* Info Section */}
         {!loading && Array.isArray(stats) && stats.length > 0 && (
           <div className="mt-12 grid md:grid-cols-3 gap-6">
             <div className="bg-slate-800 border border-slate-700 rounded-xl p-6">
               <h3 className="font-semibold text-white mb-2">Accuracy</h3>
               <p className="text-sm text-white">
-                Percentage of correct predictions. Higher values indicate more
-                reliable tipsters.
+                API-reported percentage of correct predictions. Compare it with
+                the sample count; it does not guarantee future results.
               </p>
             </div>
             <div className="bg-slate-800 border border-slate-700 rounded-xl p-6">
               <h3 className="font-semibold text-white mb-2">ROI</h3>
               <p className="text-sm text-white">
-                Return on Investment as a percentage. Positive ROI indicates
-                profitable predictions.
+                API-reported Return on Investment as a percentage. Positive ROI
+                describes the settled sample, not guaranteed future profit.
               </p>
             </div>
             <div className="bg-slate-800 border border-slate-700 rounded-xl p-6">
               <h3 className="font-semibold text-white mb-2">Profit/Loss</h3>
               <p className="text-sm text-white">
-                Total earnings or losses from all predictions. Combined returns
-                across the platform.
+                Sum of API-reported earnings or losses for these classic-market
+                rows. Units and settlement rules follow the data provider.
               </p>
             </div>
           </div>

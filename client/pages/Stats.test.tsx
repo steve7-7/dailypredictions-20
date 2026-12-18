@@ -1,8 +1,19 @@
 // @vitest-environment jsdom
 import { cleanup, render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import Stats from "./Stats";
+
+beforeEach(() => {
+  vi.stubGlobal(
+    "ResizeObserver",
+    class {
+      observe() {}
+      unobserve() {}
+      disconnect() {}
+    },
+  );
+});
 
 afterEach(() => {
   cleanup();
@@ -11,7 +22,7 @@ afterEach(() => {
 });
 
 describe("prediction performance stats", () => {
-  it("renders fetched figures without fabricated charts or team records", async () => {
+  it("renders API charts and an honest standings empty state without demo figures", async () => {
     const fetchMock = vi.fn().mockResolvedValue({
       ok: true,
       json: async () => ({
@@ -42,6 +53,9 @@ describe("prediction performance stats", () => {
     expect(fetchMock).toHaveBeenCalledWith(
       "/api/performance-stats?market=classic",
     );
+    expect(screen.getByText("Tipster comparison charts")).toBeTruthy();
+    expect(screen.getByText("Accuracy and win rate")).toBeTruthy();
+    expect(await screen.findByText("No standings returned")).toBeTruthy();
     expect(screen.queryByText(/Arsenal Win Rate/)).toBeNull();
     expect(screen.queryByText(/Odds Movement/)).toBeNull();
     expect(screen.queryByText("+18%")).toBeNull();

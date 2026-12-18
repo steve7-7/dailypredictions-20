@@ -1,5 +1,14 @@
 import { Link, useLocation } from "react-router-dom";
 import { ChevronRight, Home } from "lucide-react";
+import {
+  CALCULATOR_ROUTES,
+  FOCUSED_GUIDES,
+  LEAGUE_HUBS,
+  MATCH_PREVIEWS,
+  focusGuidePath,
+  leagueHubPath,
+  matchPreviewPath,
+} from "@shared/editorial";
 
 interface BreadcrumbItem {
   label: string;
@@ -24,6 +33,30 @@ export function Breadcrumb() {
     "/terms": "Terms",
     "/betting-guides": "Betting Guides",
     "/news": "News",
+    "/leagues": "League Hubs",
+    "/calculators": "Calculators",
+    "/match-previews": "Match Previews",
+  };
+
+  const editorialPathMap: Record<string, string> = {
+    ...Object.fromEntries(
+      LEAGUE_HUBS.map((hub) => [leagueHubPath(hub.slug), hub.name]),
+    ),
+    ...Object.fromEntries(
+      FOCUSED_GUIDES.map((guide) => [focusGuidePath(guide.slug), guide.title]),
+    ),
+    ...Object.fromEntries(
+      MATCH_PREVIEWS.map((preview) => [
+        matchPreviewPath(preview.slug),
+        preview.title,
+      ]),
+    ),
+    ...Object.fromEntries(
+      CALCULATOR_ROUTES.map((calculator) => [
+        calculator.path,
+        calculator.title,
+      ]),
+    ),
   };
 
   const generateBreadcrumbs = (): BreadcrumbItem[] => {
@@ -34,7 +67,9 @@ export function Breadcrumb() {
     paths.forEach((path) => {
       currentPath += `/${path}`;
       const label =
-        pathMap[currentPath] || path.charAt(0).toUpperCase() + path.slice(1);
+        pathMap[currentPath] ||
+        editorialPathMap[currentPath] ||
+        path.charAt(0).toUpperCase() + path.slice(1);
       breadcrumbs.push({ label, path: currentPath });
     });
 

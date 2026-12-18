@@ -38,7 +38,7 @@ const FAQ_ITEMS = [
   {
     question: "How often are predictions updated?",
     answer:
-      "The daily board is refreshed as new fixtures and match information become available. Always check the last updated time before using a pick.",
+      "The daily board is refreshed as new fixtures and match information become available. Check the kickoff, current price and latest team news before making a decision.",
   },
   {
     question: "Are these guaranteed bets?",
@@ -101,6 +101,18 @@ function cachePredictions(
 function formatTime(isoString: string): string {
   const date = new Date(isoString);
   return date.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+}
+
+function UpdatedAt({ iso }: { iso: string }) {
+  if (!iso) return null;
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return null;
+  return (
+    <p className="mb-2 text-center text-[11px] text-white">
+      Updated{" "}
+      {date.toLocaleString([], { dateStyle: "medium", timeStyle: "short" })}
+    </p>
+  );
 }
 
 function getPredictionLabel(prediction: string): string {
@@ -660,15 +672,7 @@ export default function Index() {
 
                 {/* Footer */}
                 <div className="border-t border-slate-800 bg-slate-950/40 px-6 py-3">
-                  <p className="mb-2 text-center text-[11px] text-white">
-                    Updated{" "}
-                    {new Date(
-                      match.last_update_at || match.start_date,
-                    ).toLocaleString([], {
-                      dateStyle: "medium",
-                      timeStyle: "short",
-                    })}
-                  </p>
+                  <UpdatedAt iso={match.last_update_at} />
                   <div className="flex items-center gap-2">
                     <button
                       type="button"

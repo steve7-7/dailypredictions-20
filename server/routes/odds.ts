@@ -96,7 +96,8 @@ interface ResolvedRequest {
   days: number;
   limit: number;
   warnings: string[];
-  cacheKey: string;
+  /** Build-only override; public API responses retain MAX_WARNINGS. */
+  warningLimit?: number;
 }
 
 function resolveRequest(params: Record<string, unknown>): ResolvedRequest | { error: string } {
@@ -153,13 +154,17 @@ function resolveRequest(params: Record<string, unknown>): ResolvedRequest | { er
   for (const s of unknownSports) warnings.push(`unknown sport "${s}" ignored`);
   for (const l of unknownLeagues) warnings.push(`unknown league "${l}" ignored`);
 
-  const cacheKey = JSON.stringify({
-    leagues: leagues.map((lg) => lg.path).sort(),
-    perLeague,
-    days,
-    limit,
+  return { leagues, perLeague, days, limit, warnings };
+}
+
+/** Derive the key from the final request so later build-only overrides cannot stale it. */
+function requestCacheKey(resolved: ResolvedRequest): string {
+  return JSON.stringify({
+    leagues: resolved.leagues.map((lg) => lg.path).sort(),
+    perLeague: resolved.perLeague,
+    days: resolved.days,
+    limit: resolved.limit,
   });
-  return { leagues, perLeague, days, limit, warnings, cacheKey };
 }
 
 // ── Response cache + in-flight dedupe (per warm instance) ────────────────────
@@ -189,6 +194,30 @@ function writeCache(key: string, body: EspnOddsPayload): void {
 export function clearOddsCache(): void {
   cache.clear();
   pending.clear();
+}
+
+/**
+ * Build-time feed used for static match pages. It covers every registered
+ * league over ten days without the API's per-league or 48-match display caps,
+ * so strict manifest eligibility never hides a valid row behind an invalid one.
+ */
+export async function fetchEspnOddsForPrerender(): Promise<EspnOddsPayload> {
+  const resolved = resolveRequest({
+    leagues: LEAGUES.map((league) => league.path),
+    perLeague: 12,
+    days: 10,
+    limit: MAX_MATCHES,
+  });
+  if ('error' in resolved) throw new Error(resolved.error);
+  return aggregate({
+    ...resolved,
+    perLeague: 0,
+    days: 10,
+    limit: Number.MAX_SAFE_INTEGER,
+    // Fail-closed validation must see every failed board, not only the first
+    // ten warnings retained for public API responses.
+    warningLimit: Number.MAX_SAFE_INTEGER,
+  });
 }
 
 // ── ESPN payload helpers ─────────────────────────────────────────────────────
@@ -325,8 +354,9 @@ async function aggregate(resolved: ResolvedRequest): Promise<EspnOddsPayload> {
   const warnings = [...resolved.warnings];
   const warnedPaths = new Set<string>();
 
+  const warningLimit = resolved.warningLimit ?? MAX_WARNINGS;
   const warn = (message: string) => {
-    if (warnings.length < MAX_WARNINGS) warnings.push(message);
+    if (warnings.length < warningLimit) warnings.push(message);
   };
 
   for (let offset = 0; offset < days; offset += 1) {
@@ -402,8 +432,10 @@ export default async function oddsApi(req: RequestLike, res: ResponseLike) {
     return res.setHeader('Cache-Control', 'no-store').status(400).json({ error: resolved.error });
   }
 
+  const cacheKey = requestCacheKey(resolved);
+
   try {
-    const cached = readCache(resolved.cacheKey);
+    const cached = readCache(cacheKey);
     if (cached) {
       return res
         .setHeader('Cache-Control', 'public, max-age=60, stale-while-revalidate=30')
@@ -411,13 +443,13 @@ export default async function oddsApi(req: RequestLike, res: ResponseLike) {
         .json(cached);
     }
 
-    let task = pending.get(resolved.cacheKey);
+    let task = pending.get(cacheKey);
     if (!task) {
-      task = aggregate(resolved).finally(() => pending.delete(resolved.cacheKey));
-      pending.set(resolved.cacheKey, task);
+      task = aggregate(resolved).finally(() => pending.delete(cacheKey));
+      pending.set(cacheKey, task);
     }
     const bodyPayload = await task;
-    writeCache(resolved.cacheKey, bodyPayload);
+    writeCache(cacheKey, bodyPayload);
     return res
       .setHeader('Cache-Control', 'public, max-age=60, stale-while-revalidate=30')
       .status(200)

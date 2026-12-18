@@ -3,8 +3,8 @@
  *
  * Ported from the uploaded `PredictionsList.emptyBoard.test.tsx`, re-targeted
  * at this site. The source pinned a three-way decision that involved the other
- * codebase's Sure Bets feed (a Supabase-backed second source this site does
- * not have). The honest-empty contract that carries over is:
+ * codebase's external value-pick feed (a second source this site does not
+ * use). The honest-empty contract that carries over is:
  *
  *   1. empty feed → the empty panel appears with a retry action, never a
  *      blank slot;

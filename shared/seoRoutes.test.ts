@@ -4,6 +4,8 @@ import { describe, expect, it } from "vitest";
 import {
   normalizeCanonicalUrl,
   PRERENDER_ROUTES,
+  predictionCanonicalUrl,
+  predictionDetailPath,
   prerenderOutputPath,
   SITE_URL,
 } from "./seoRoutes";
@@ -24,9 +26,25 @@ describe("SEO route manifest", () => {
     expect(prerenderOutputPath("/about/")).toBe("about/index.html");
   });
 
-  it("normalizes canonical trailing slashes and removes fragments", () => {
-    expect(normalizeCanonicalUrl(`${SITE_URL}/about#details`)).toBe(
-      `${SITE_URL}/about/`,
+  it("normalizes canonicals to clean paths with trailing slashes", () => {
+    expect(
+      normalizeCanonicalUrl(`${SITE_URL}/about/?utm_source=test#details`),
+    ).toBe(`${SITE_URL}/about/`);
+  });
+
+  it("uses the same clean match path for links, files, and canonicals", () => {
+    const identity = { id: 401910117, leaguePath: "basketball/nba" };
+    expect(predictionDetailPath(identity)).toBe(
+      "/sports-prediction/401910117/",
+    );
+    expect(predictionDetailPath({ id: identity.id })).toBe(
+      predictionDetailPath(identity),
+    );
+    expect(prerenderOutputPath(predictionDetailPath(identity))).toBe(
+      "sports-prediction/401910117/index.html",
+    );
+    expect(predictionCanonicalUrl(identity)).toBe(
+      `${SITE_URL}/sports-prediction/401910117/`,
     );
   });
 

@@ -18,6 +18,7 @@ const Accumulators = lazy(() => import("./pages/Accumulators"));
 const SportsPrediction = lazy(() => import("./pages/SportsPrediction"));
 const BasketballPredictions = lazy(() => import("./pages/basketball"));
 const NFLPredictions = lazy(() => import("./pages/nfl"));
+const PredictionDetail = lazy(() => import("./pages/PredictionDetail"));
 const PastPredictions = lazy(() => import("./pages/PastPredictions"));
 const Diagnostics = lazy(() => import("./pages/Diagnostics"));
 const LiveScores = lazy(() => import("./pages/LiveScores"));
@@ -28,6 +29,16 @@ const Terms = lazy(() => import("./pages/Terms"));
 const BettingGuides = lazy(() => import("./pages/BettingGuides"));
 const News = lazy(() => import("./pages/News"));
 const SiteMap = lazy(() => import("./pages/SiteMap"));
+const LeaguesIndex = lazy(() => import("./pages/LeaguesIndex"));
+const LeagueHub = lazy(() => import("./pages/LeagueHub"));
+const CalculatorsIndex = lazy(() => import("./pages/CalculatorsIndex"));
+const OddsConverter = lazy(() => import("./pages/OddsConverter"));
+const AccumulatorCalculator = lazy(
+  () => import("./pages/AccumulatorCalculator"),
+);
+const GuideDetail = lazy(() => import("./pages/GuideDetail"));
+const MatchPreviewsIndex = lazy(() => import("./pages/MatchPreviewsIndex"));
+const MatchPreviewDetail = lazy(() => import("./pages/MatchPreviewDetail"));
 const NotFound = lazy(() => import("./pages/NotFound"));
 
 const queryClient = new QueryClient();
@@ -49,12 +60,30 @@ export const AppContent = () => {
           <Route path="/sports-prediction" element={<SportsPrediction />} />
           <Route path="/basketball" element={<BasketballPredictions />} />
           <Route path="/nfl" element={<NFLPredictions />} />
+          <Route path="/sports-prediction/:id" element={<PredictionDetail />} />
           <Route path="/diagnostics" element={<Diagnostics />} />
           <Route path="/about" element={<About />} />
           <Route path="/contact" element={<Contact />} />
           <Route path="/privacy" element={<Privacy />} />
           <Route path="/terms" element={<Terms />} />
           <Route path="/betting-guides" element={<BettingGuides />} />
+          <Route path="/betting-guides/:slug" element={<GuideDetail />} />
+          <Route path="/leagues" element={<LeaguesIndex />} />
+          <Route path="/leagues/:slug" element={<LeagueHub />} />
+          <Route path="/calculators" element={<CalculatorsIndex />} />
+          <Route
+            path="/calculators/odds-converter"
+            element={<OddsConverter />}
+          />
+          <Route
+            path="/calculators/accumulator-payout"
+            element={<AccumulatorCalculator />}
+          />
+          <Route path="/match-previews" element={<MatchPreviewsIndex />} />
+          <Route
+            path="/match-previews/:slug"
+            element={<MatchPreviewDetail />}
+          />
           <Route path="/news" element={<News />} />
           <Route path="/sitemap" element={<SiteMap />} />
           {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}

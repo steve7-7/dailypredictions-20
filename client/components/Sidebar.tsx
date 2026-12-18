@@ -13,6 +13,9 @@ import {
   Radio,
   Target,
   Trophy,
+  Layers3,
+  Calculator,
+  FileText,
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import {
@@ -40,7 +43,10 @@ const navItems: NavItem[] = [
   { href: "/accumulators", label: "Accumulators", icon: Trophy },
   { href: "/news", label: "Sports news", icon: CalendarDays },
   { href: "/sitemap", label: "Site map", icon: Map },
+  { href: "/leagues", label: "League hubs", icon: Layers3 },
   { href: "/betting-guides", label: "Betting guides", icon: BookOpen },
+  { href: "/calculators", label: "Calculators", icon: Calculator },
+  { href: "/match-previews", label: "Match previews", icon: FileText },
 ];
 
 export function Sidebar() {

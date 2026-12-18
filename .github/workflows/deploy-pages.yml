@@ -1,28 +1,30 @@
-name: Deploy to GitHub Pages
+name: CI and GitHub Pages
 
 on:
   push:
     branches: ["main"]
+  pull_request:
   workflow_dispatch:
 
 permissions:
   contents: read
-  pages: write
-  id-token: write
 
 concurrency:
-  group: pages
-  cancel-in-progress: false
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
-  build:
+  verify:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - name: Checkout
         uses: actions/checkout@v4
 
       - name: Setup pnpm
         uses: pnpm/action-setup@v4
+        with:
+          run_install: false
 
       - name: Setup Node
         uses: actions/setup-node@v4
@@ -33,36 +35,63 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
-      - name: Build client
-        env:
-          VAR_SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL }}
-          VAR_SUPABASE_ANON_KEY: ${{ vars.VITE_SUPABASE_ANON_KEY }}
-        run: |
-          if [ -n "$VAR_SUPABASE_URL" ]; then export VITE_SUPABASE_URL="$VAR_SUPABASE_URL"; fi
-          if [ -n "$VAR_SUPABASE_ANON_KEY" ]; then export VITE_SUPABASE_ANON_KEY="$VAR_SUPABASE_ANON_KEY"; fi
-          pnpm run build:client
+      - name: Typecheck
+        run: pnpm run typecheck
 
-      - name: Prepare GitHub Pages SPA files
+      - name: Test
+        run: pnpm test
+
+      - name: Build
+        env:
+          VITE_SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL }}
+          VITE_SUPABASE_ANON_KEY: ${{ vars.VITE_SUPABASE_ANON_KEY }}
+        run: pnpm run build
+
+      - name: Verify production server
+        run: pnpm run verify:production
+
+      - name: Prepare GitHub Pages files
+        if: ${{ github.event_name != 'pull_request' }}
         run: |
-          cp dist/spa/index.html dist/spa/404.html
+          test -f dist/spa/404.html
           if [ -f CNAME ]; then cp CNAME dist/spa/CNAME; fi
           touch dist/spa/.nojekyll
+
+      - name: Upload build artifact
+        if: ${{ github.event_name != 'pull_request' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: github-pages-build
+          path: dist/spa
+          include-hidden-files: true
+          retention-days: 1
+
+  deploy:
+    if: ${{ github.event_name != 'pull_request' }}
+    needs: verify
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Download build artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: github-pages-build
+          path: dist/spa
 
       - name: Setup Pages
         uses: actions/configure-pages@v5
 
-      - name: Upload artifact
+      - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@v3
         with:
           path: dist/spa
 
-  deploy:
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
-    runs-on: ubuntu-latest
-    needs: build
-    steps:
       - name: Deploy to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@v4

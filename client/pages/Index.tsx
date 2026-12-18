@@ -13,11 +13,7 @@ import {
 } from "lucide-react";
 import { Link } from "react-router-dom";
 import { useSEO } from "@/hooks/useSEO";
-import {
-  predictionDetailPath,
-  savePredictionSnapshot,
-  type Prediction,
-} from "@/components/predictions/PredictionCard";
+import type { Prediction } from "@/components/predictions/PredictionCard";
 import { attachPredictionAssets } from "@/services/espnAssets";
 import {
   espnOddsToPredictions,
@@ -132,7 +128,7 @@ export default function Index() {
     description:
       "Explore free daily football predictions, match analysis, live fixtures and historical results across competitions worldwide.",
     keywords:
-      "free bets, today's predictions, free predictions, todays sure bets, todays fixtures, live matches, today football predictions, daily tips, football odds, expert predictions, sports betting tips today",
+      "football predictions, today's predictions, free predictions, today's fixtures, live matches, today football predictions, daily tips, football odds, match analysis, sports betting tips today",
     canonicalUrl: "https://dailyfreepredictions.hyper.co.ke/",
     faqItems: FAQ_ITEMS,
   });
@@ -688,14 +684,6 @@ export default function Index() {
                         ? "Hide odds"
                         : "View full odds"}
                     </button>
-                    <Link
-                      to={predictionDetailPath(match)}
-                      state={{ prediction: match }}
-                      onClick={() => savePredictionSnapshot(match)}
-                      className="inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-xs font-semibold text-emerald-300 transition-colors hover:bg-slate-800 hover:text-emerald-200"
-                    >
-                      Details <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
-                    </Link>
                     <button
                       type="button"
                       onClick={() => sharePrediction(match)}

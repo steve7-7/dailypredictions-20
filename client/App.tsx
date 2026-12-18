@@ -18,7 +18,6 @@ const Accumulators = lazy(() => import("./pages/Accumulators"));
 const SportsPrediction = lazy(() => import("./pages/SportsPrediction"));
 const BasketballPredictions = lazy(() => import("./pages/basketball"));
 const NFLPredictions = lazy(() => import("./pages/nfl"));
-const PredictionDetail = lazy(() => import("./pages/PredictionDetail"));
 const PastPredictions = lazy(() => import("./pages/PastPredictions"));
 const Diagnostics = lazy(() => import("./pages/Diagnostics"));
 const LiveScores = lazy(() => import("./pages/LiveScores"));
@@ -33,7 +32,7 @@ const NotFound = lazy(() => import("./pages/NotFound"));
 
 const queryClient = new QueryClient();
 
-const AppContent = () => {
+export const AppContent = () => {
   useScrollToTop();
   useGoogleTagManager("GTM-NH77PDSF");
 
@@ -50,7 +49,6 @@ const AppContent = () => {
           <Route path="/sports-prediction" element={<SportsPrediction />} />
           <Route path="/basketball" element={<BasketballPredictions />} />
           <Route path="/nfl" element={<NFLPredictions />} />
-          <Route path="/sports-prediction/:id" element={<PredictionDetail />} />
           <Route path="/diagnostics" element={<Diagnostics />} />
           <Route path="/about" element={<About />} />
           <Route path="/contact" element={<Contact />} />

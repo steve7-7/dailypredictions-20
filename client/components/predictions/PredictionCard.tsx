@@ -1,5 +1,4 @@
-import { ArrowRight, TrendingDown, TrendingUp } from "lucide-react";
-import { Link, useInRouterContext } from "react-router-dom";
+import { TrendingDown, TrendingUp } from "lucide-react";
 import {
   confidenceBand,
   confidenceBandLabel,
@@ -51,61 +50,8 @@ export interface Prediction {
   spread?: number | null;
   overUnder?: number | null;
   sport?: string;
-  /** ESPN board path (e.g. `soccer/eng.1`), used for cold-loading `/sports-prediction/:id`. */
+  /** ESPN board path (e.g. `soccer/eng.1`), used for league context. */
   leaguePath?: string;
-}
-
-const SNAPSHOT_PREFIX = "scorepredicted:prediction:";
-const SNAPSHOT_TTL_MS = 15 * 60 * 1000;
-
-export function predictionDetailPath(
-  prediction: Pick<Prediction, "id" | "leaguePath">,
-): string {
-  const base = `/sports-prediction/${encodeURIComponent(String(prediction.id))}`;
-  return prediction.leaguePath
-    ? `${base}?league=${encodeURIComponent(prediction.leaguePath)}`
-    : base;
-}
-
-export function savePredictionSnapshot(prediction: Prediction): void {
-  try {
-    sessionStorage.setItem(
-      `${SNAPSHOT_PREFIX}${prediction.id}`,
-      JSON.stringify({ savedAt: Date.now(), prediction }),
-    );
-  } catch {
-    // Ignore storage errors (private mode / quota).
-  }
-}
-
-export function readPredictionSnapshot(id: string): Prediction | null {
-  try {
-    const raw = sessionStorage.getItem(`${SNAPSHOT_PREFIX}${id}`);
-    if (raw) {
-      const parsed = JSON.parse(raw) as { savedAt?: number; prediction?: Prediction };
-      if (
-        parsed?.prediction &&
-        typeof parsed.savedAt === "number" &&
-        Date.now() - parsed.savedAt < SNAPSHOT_TTL_MS
-      ) {
-        return parsed.prediction;
-      }
-    }
-    const boardRaw = sessionStorage.getItem("scorepredicted:today-predictions:v2");
-    if (boardRaw) {
-      const board = JSON.parse(boardRaw) as { savedAt?: number; data?: Prediction[] };
-      if (
-        Array.isArray(board?.data) &&
-        typeof board.savedAt === "number" &&
-        Date.now() - board.savedAt < SNAPSHOT_TTL_MS
-      ) {
-        return board.data.find((item) => String(item.id) === id) ?? null;
-      }
-    }
-  } catch {
-    // Ignore malformed storage entries.
-  }
-  return null;
 }
 
 function renderFormStrip(form?: string) {
@@ -210,8 +156,6 @@ const METER_FILL: Record<ReturnType<typeof confidenceBand>, string> = {
 };
 
 export function PredictionCard({ prediction }: { prediction: Prediction }) {
-  const inRouter = useInRouterContext();
-  const detailTo = predictionDetailPath(prediction);
   const odd = pickOdd(prediction.odds, prediction.prediction);
   const implied = impliedProbability(odd);
 
@@ -445,16 +389,6 @@ export function PredictionCard({ prediction }: { prediction: Prediction }) {
 
         {/* Footer */}
         <div className="mt-3 flex flex-col items-center gap-2 border-t border-slate-800 pt-3">
-          {inRouter ? (
-            <Link
-              to={detailTo}
-              state={{ prediction }}
-              onClick={() => savePredictionSnapshot(prediction)}
-              className="inline-flex items-center gap-1.5 text-xs font-semibold text-emerald-300 transition-colors hover:text-emerald-200"
-            >
-              View match details <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
-            </Link>
-          ) : null}
           <p className="text-center text-[11px] text-slate-500">
             Updated{" "}
             {new Date(prediction.last_update_at || prediction.start_date).toLocaleString([], {

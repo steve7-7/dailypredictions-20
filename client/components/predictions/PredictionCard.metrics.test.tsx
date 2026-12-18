@@ -117,4 +117,12 @@ describe("PredictionCard model-vs-market read", () => {
     // The price's own read still stands on its own.
     expect(screen.getByText("Price implies 56%")).toBeTruthy();
   });
+
+  it("does not link to ungenerated dynamic match URLs on the static host", () => {
+    renderCard();
+
+    expect(screen.queryByRole("link")).toBeNull();
+    expect(screen.queryByText(/View match details/i)).toBeNull();
+    expect(screen.getByText("Price implies 56%")).toBeTruthy();
+  });
 });

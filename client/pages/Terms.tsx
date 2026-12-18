@@ -1,6 +1,9 @@
 import { Hero3DSlider } from "@/components/Hero3DSlider";
 import { useSEO } from "@/hooks/useSEO";
 
+// Last editorial revision, rather than a date that changes on every build.
+const LAST_UPDATED = "2026-12-17";
+
 export default function Terms() {
   useSEO({
     title: "Terms of Service | ScorePredicted",
@@ -43,7 +46,8 @@ export default function Terms() {
       <div className="max-w-4xl mx-auto px-4 py-16">
         <h1 className="text-4xl font-bold mb-8">Terms of Service</h1>
         <p className="text-muted-foreground mb-8">
-          Last updated: {new Date().toLocaleDateString()}
+          Last updated:{" "}
+          <time dateTime={LAST_UPDATED}>17 December 2026</time>
         </p>
 
         <div className="space-y-8">

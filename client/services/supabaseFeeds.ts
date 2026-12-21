@@ -4,7 +4,10 @@
  * (`vgofxfjbcaplgrhodxmn`) on static hosts such as GitHub Pages.
  */
 import type { Prediction } from "@/lib/prediction";
-import type { HistoryMatch } from "@/pages/PastPredictions";
+import {
+  getPredictionStatus,
+  type HistoryMatch,
+} from "@/lib/predictionHistory";
 import {
   espnOddsToPredictions,
   fetchEspnOdds,
@@ -18,12 +21,11 @@ import {
   getSupabaseConfig,
 } from "./supabaseClient";
 import {
-  fetchSupabaseBetigoloHistory,
-  fetchSupabaseHistory,
-  fetchSupabasePredictionRows,
+  fetchPublicSupabasePredictionRows,
   splitFixture,
   type SupabasePredictionRow,
 } from "./supabaseHistory";
+import { fetchPredictionHistory } from "./predictionHistory";
 
 export type { LiveFeedMatch };
 export type PredictionsFeedSource =
@@ -169,7 +171,7 @@ export async function fetchPredictionsFeed(
   }
 
   try {
-    const rows = await fetchSupabasePredictionRows(signal);
+    const rows = await fetchPublicSupabasePredictionRows(signal);
     return {
       data: rows.map((row, index) => mapSupabaseRowToPrediction(row, index)),
       source: "supabase-db",
@@ -183,36 +185,15 @@ export async function fetchPredictionsFeed(
   }
 }
 
-/**
- * Loads previous results:
- *   1. `/api/betigolo-history`
- *   2. Supabase `rapidapi` Edge Function (`service=betigoloHistory`)
- *   3. Supabase `public.predictions` table
- */
+/** Settled/void rows from the same public pipeline used by every history view. */
 export async function fetchResultsFeed(
   signal?: AbortSignal,
 ): Promise<HistoryMatch[]> {
-  try {
-    const data = await fetchJsonWithTimeout<unknown>("/api/betigolo-history", {
-      headers: { Accept: "application/json" },
-      timeoutMs: DEFAULT_TIMEOUT_MS,
-      label: "History API",
-      signal,
-    });
-    if (Array.isArray(data)) return data as HistoryMatch[];
-    throw new Error("History API: unexpected payload");
-  } catch (err) {
-    if (signal?.aborted) throw err;
-  }
-
-  try {
-    return await fetchSupabaseBetigoloHistory(signal);
-  } catch (err) {
-    if (signal?.aborted) throw err;
-  }
-
-  const rows = await fetchSupabaseHistory(signal);
-  return rows.filter((row) => row.pending !== true);
+  const { matches } = await fetchPredictionHistory(signal);
+  return matches.filter((match) => {
+    const status = getPredictionStatus(match);
+    return status === "won" || status === "lost" || status === "void";
+  });
 }
 
 interface EspnScoreboardMatch {
@@ -230,7 +211,10 @@ interface EspnScoreboardMatch {
   kickoff?: string;
 }
 
-function mapEspnMatch(match: EspnScoreboardMatch, index: number): LiveFeedMatch {
+function mapEspnMatch(
+  match: EspnScoreboardMatch,
+  index: number,
+): LiveFeedMatch {
   const rawStatus = (match.status ?? "").toLowerCase();
   const isLive = rawStatus === "live" || rawStatus === "halftime";
   const isFinished = rawStatus === "finished";
@@ -259,7 +243,11 @@ function mapEspnMatch(match: EspnScoreboardMatch, index: number): LiveFeedMatch 
     awayScore: { current: awayScore, display: awayScore },
     status: {
       description,
-      type: isLive ? "inprogress" : isFinished ? "finished" : rawStatus || "notstarted",
+      type: isLive
+        ? "inprogress"
+        : isFinished
+          ? "finished"
+          : rawStatus || "notstarted",
     },
     tournament: { name: match.league || "Football" },
     ...(Number.isFinite(kickoffMs)
@@ -359,7 +347,9 @@ export async function fetchNewsFeed(
     throw new Error("Supabase sports news: unexpected payload");
   }
   return (payload.articles as EspnNewsArticle[]).map((article, index) => {
-    const publishedMs = article.published ? Date.parse(article.published) : Number.NaN;
+    const publishedMs = article.published
+      ? Date.parse(article.published)
+      : Number.NaN;
     return {
       id: article.id || `espn-news-${index}`,
       title: article.headline || "Untitled",

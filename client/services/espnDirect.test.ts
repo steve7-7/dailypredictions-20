@@ -1,10 +1,16 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { mapOdds } from "@shared/espnOdds";
+import {
+  mapOdds,
+  type EspnOddsPayload,
+  type EspnOddsRow,
+} from "@shared/espnOdds";
 import {
   clearEspnDirectCaches,
   espnBasketballToLiveMatches,
+  espnOddsRowToPrediction,
   espnOddsToPredictions,
   fetchEspnBasketballMatches,
+  fetchEspnEventSummary,
   fetchEspnOdds,
   fetchEspnScoreboard,
 } from "./espnDirect";
@@ -189,6 +195,146 @@ describe("fetchEspnOdds", () => {
     const urls = fetchMock.mock.calls.map((c) => String(c[0]));
     expect(urls.every((u) => !u.includes("supabase"))).toBe(true);
   });
+});
+
+describe("prediction card eligibility", () => {
+  const row: EspnOddsRow = {
+    event_id: "401910117",
+    competition_id: "401910117",
+    sport: "basketball",
+    league: "NBA",
+    league_path: "basketball/nba",
+    home_team: "Boston Celtics",
+    away_team: "New York Knicks",
+    home_logo: null,
+    away_logo: null,
+    kickoff: "2026-12-20T18:00:00Z",
+    venue: "TD Garden",
+    home_form: null,
+    away_form: null,
+    home_record: null,
+    away_record: null,
+    odds: {
+      home: 1.8,
+      draw: null,
+      away: 2.1,
+      spread: null,
+      over_under: null,
+      over: null,
+      under: null,
+      provider: "ESPN",
+    },
+    is_premium: false,
+  };
+
+  const payload = (matches: EspnOddsRow[]): EspnOddsPayload => ({
+    success: matches.length > 0,
+    bookmaker: "ESPN",
+    provider: "espn",
+    oddsType: "prematch",
+    leagues: ["basketball/nba"],
+    requestedLeagues: ["basketball/nba"],
+    matches,
+    warnings: [],
+    fetchedAt: "2026-12-18T12:00:00Z",
+  });
+
+  it("keeps complete real cards and rejects fallback IDs, dates, teams, and prices", () => {
+    const noPrice: EspnOddsRow = {
+      ...row,
+      event_id: "401910118",
+      odds: {
+        home: null,
+        draw: null,
+        away: null,
+        spread: null,
+        over_under: null,
+        over: null,
+        under: null,
+        provider: "ESPN",
+      },
+    };
+    const result = espnOddsToPredictions(
+      payload([
+        row,
+        { ...row, event_id: "not-an-espn-id" },
+        { ...row, event_id: "401910119", kickoff: null },
+        { ...row, event_id: "401910120", away_team: "Boston Celtics" },
+        noPrice,
+      ]),
+    );
+
+    expect(result.map((match) => match.id)).toEqual([401910117]);
+    expect(result[0].home_team).toBe("Boston Celtics");
+    expect(result[0].away_team).toBe("New York Knicks");
+    expect(() =>
+      espnOddsRowToPrediction(
+        { ...row, event_id: "not-an-espn-id" },
+        "2026-12-18T12:00:00Z",
+      ),
+    ).toThrow(/canonical numeric ESPN event ID/);
+  });
+});
+
+describe("ESPN event summary identity", () => {
+  const eventId = "401910117";
+  const summaryWithId = (
+    location: "raw" | "competition" | "header" | "missing" | "mismatch",
+  ) => ({
+    ...(location === "raw" ? { id: eventId } : {}),
+    ...(location === "mismatch" ? { id: "999999" } : {}),
+    header: {
+      ...(location === "header" ? { id: eventId } : {}),
+      league: { name: "NBA" },
+      competitions: [
+        {
+          ...(location === "competition" ? { id: eventId } : {}),
+          date: "2026-12-20T18:00:00Z",
+          status: { type: { state: "pre", description: "Scheduled" } },
+          competitors: [
+            { homeAway: "home", team: { displayName: "Boston Celtics" } },
+            { homeAway: "away", team: { displayName: "New York Knicks" } },
+          ],
+        },
+      ],
+    },
+  });
+
+  it.each(["raw", "competition", "header"] as const)(
+    "verifies the response event ID from the %s field",
+    async (location) => {
+      vi.stubGlobal(
+        "fetch",
+        vi.fn(
+          async () =>
+            new Response(JSON.stringify(summaryWithId(location)), {
+              headers: { "content-type": "application/json" },
+            }),
+        ),
+      );
+      const result = await fetchEspnEventSummary("basketball/nba", eventId);
+      expect(result?.summary.eventId).toBe(eventId);
+      expect(result?.summary.homeTeam).toBe("Boston Celtics");
+    },
+  );
+
+  it.each(["missing", "mismatch"] as const)(
+    "rejects a summary with a %s response event ID",
+    async (location) => {
+      vi.stubGlobal(
+        "fetch",
+        vi.fn(
+          async () =>
+            new Response(JSON.stringify(summaryWithId(location)), {
+              headers: { "content-type": "application/json" },
+            }),
+        ),
+      );
+      await expect(
+        fetchEspnEventSummary("basketball/nba", eventId),
+      ).resolves.toBeNull();
+    },
+  );
 });
 
 describe("basketball scoreboard conversion & fallback", () => {

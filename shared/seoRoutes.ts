@@ -45,6 +45,7 @@ export const PRERENDER_ROUTES: readonly PrerenderRoute[] = [
     includeInSitemap: true,
   },
   { path: "/stats", changefreq: "weekly", includeInSitemap: true },
+  { path: "/methodology", changefreq: "monthly", includeInSitemap: true },
   {
     path: "/past-predictions",
     changefreq: "daily",
@@ -118,6 +119,19 @@ export function predictionDetailPath(
   prediction: PredictionRouteIdentity,
 ): string {
   return `/sports-prediction/${encodeURIComponent(String(prediction.id))}/`;
+}
+
+/**
+ * Live cards use a league query so a shared/cold URL can verify the event with
+ * ESPN. These client-rendered pages stay noindex; generated pages use the
+ * clean path above and remain the canonical, indexable versions.
+ */
+export function predictionLiveDetailPath(
+  prediction: PredictionRouteIdentity,
+): string {
+  const path = predictionDetailPath(prediction);
+  const leaguePath = prediction.leaguePath?.trim();
+  return leaguePath ? `${path}?league=${encodeURIComponent(leaguePath)}` : path;
 }
 
 export function predictionCanonicalUrl(

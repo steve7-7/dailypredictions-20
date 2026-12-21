@@ -14,6 +14,9 @@ import {
 import { Link } from "react-router-dom";
 import { useSEO } from "@/hooks/useSEO";
 import type { Prediction } from "@/components/predictions/PredictionCard";
+import { PredictionDetailLink } from "@/components/predictions/PredictionDetailLink";
+import { predictionLiveDetailPath } from "@/lib/prediction";
+import { isMatchDetailPrediction } from "@/lib/predictionEligibility";
 import { attachPredictionAssets } from "@/services/espnAssets";
 import {
   espnOddsToPredictions,
@@ -72,9 +75,11 @@ function readCachedPredictions(): {
       oddsSource?: EspnTransport;
     };
     if (Date.now() - cached.savedAt >= PREDICTIONS_CACHE_TTL) return null;
-    if (!Array.isArray(cached.data) || cached.data.length === 0) return null;
+    if (!Array.isArray(cached.data)) return null;
+    const data = cached.data.filter(isMatchDetailPrediction);
+    if (data.length === 0) return null;
     return {
-      data: cached.data,
+      data,
       source: cached.source ?? null,
       oddsSource: cached.oddsSource,
     };
@@ -168,17 +173,19 @@ export default function Index() {
 
   const sharePrediction = async (match: Prediction) => {
     const text = `${match.home_team} vs ${match.away_team}: ${getPredictionLabel(match.prediction)} on ScorePredicted`;
+    const shareUrl = new URL(
+      predictionLiveDetailPath(match),
+      window.location.origin,
+    ).toString();
     try {
       if (navigator.share) {
         await navigator.share({
           title: "Match prediction",
           text,
-          url: window.location.href,
+          url: shareUrl,
         });
       } else {
-        await navigator.clipboard.writeText(
-          `${text} — ${window.location.href}`,
-        );
+        await navigator.clipboard.writeText(`${text} — ${shareUrl}`);
       }
       setSharedPredictionId(match.id);
       window.setTimeout(() => setSharedPredictionId(null), 1800);
@@ -249,7 +256,9 @@ export default function Index() {
             setPredictions([]);
             setFeedSource("espn-odds");
             setOddsTransport(source);
-            setError("Could not reach ESPN odds right now. Please try again shortly.");
+            setError(
+              "Could not reach ESPN odds right now. Please try again shortly.",
+            );
             return;
           }
           setPredictions(espnOddsToPredictions(payload));
@@ -541,6 +550,7 @@ export default function Index() {
             {visiblePredictions.map((match) => (
               <div
                 key={match.id}
+                data-prediction-id={`api-${match.id}`}
                 className="group overflow-hidden rounded-2xl border border-slate-800 bg-slate-900/80 transition-all duration-300 hover:border-emerald-400/40 hover:shadow-[0_12px_30px_rgba(16,185,129,0.08)]"
               >
                 {/* Match Header */}
@@ -673,6 +683,13 @@ export default function Index() {
                 {/* Footer */}
                 <div className="border-t border-slate-800 bg-slate-950/40 px-6 py-3">
                   <UpdatedAt iso={match.last_update_at} />
+                  <PredictionDetailLink
+                    prediction={match}
+                    className="mb-2 inline-flex w-full items-center justify-center gap-1.5 rounded-lg border border-emerald-400/30 bg-emerald-400/10 px-3 py-2 text-sm font-semibold text-emerald-300 transition-colors hover:border-emerald-300 hover:text-emerald-200"
+                  >
+                    View match details
+                    <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+                  </PredictionDetailLink>
                   <div className="flex items-center gap-2">
                     <button
                       type="button"

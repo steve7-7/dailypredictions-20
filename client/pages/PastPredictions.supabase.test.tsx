@@ -80,13 +80,13 @@ describe("PastPredictions Supabase source", () => {
     expect(screen.getByText("Over 2.5 Goals")).toBeTruthy();
 
     // Settled win → Won badge, profit = +(odd − 1)
-    const wonCard = city.closest("div.cursor-pointer") as HTMLElement;
+    const wonCard = city.closest("article") as HTMLElement;
     expect(wonCard).toBeTruthy();
     expect(within(wonCard).getByText("Won")).toBeTruthy();
     expect(within(wonCard).getByText("+1.1u")).toBeTruthy();
 
     // Pending row → Pending badge (not counted as a loss)
-    expect(screen.getByText("Pending")).toBeTruthy();
+    expect(screen.getAllByText("Pending").length).toBeGreaterThan(0);
     // Rows carry no sport → neutral fallback (expanded detail hidden by default)
     expect(screen.getAllByText("—").length).toBeGreaterThanOrEqual(1);
   });
@@ -115,7 +115,7 @@ describe("PastPredictions Supabase source", () => {
     const chelsea = await screen.findByText("Chelsea");
     expect(screen.getByText("Everton")).toBeTruthy();
     expect(screen.getByText("Premier League")).toBeTruthy();
-    const legacyCard = chelsea.closest("div.cursor-pointer") as HTMLElement;
+    const legacyCard = chelsea.closest("article") as HTMLElement;
     expect(within(legacyCard).getByText("Won")).toBeTruthy();
   });
 
@@ -147,6 +147,26 @@ describe("PastPredictions Supabase source", () => {
       await screen.findByText(/Legacy API keys are disabled/),
     ).toBeTruthy();
     expect(screen.getByText(/404 Not Found/)).toBeTruthy();
+  });
+
+  it("labels a missing source date as unavailable", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => ({
+        ok: true,
+        status: 200,
+        statusText: "OK",
+        json: async () => [{ ...supabaseRows[0], created_at: null }],
+      })),
+    );
+
+    renderPage();
+
+    const city = await screen.findByText("Man City");
+    const card = city.closest("article") as HTMLElement;
+    expect(within(card).getByText("Date unavailable")).toBeTruthy();
+    expect(within(card).queryByText("Recorded")).toBeNull();
+    expect(within(card).queryByText("Match date")).toBeNull();
   });
 
   it("renders an explicit empty state when Supabase returns zero rows", async () => {

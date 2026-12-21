@@ -1,5 +1,6 @@
 import { useContext, useEffect, useMemo, useState } from "react";
-import { isPrediction, type Prediction } from "@/lib/prediction";
+import type { Prediction } from "@/lib/prediction";
+import { isMatchDetailPrediction } from "@/lib/predictionEligibility";
 import { PrerenderMatchManifestContext } from "@/lib/prerenderMatchManifest";
 import {
   MATCH_MANIFEST_PATH,
@@ -29,6 +30,7 @@ const UNAVAILABLE_STATE: PrerenderedMatchState = {
 };
 
 let manifestPromise: Promise<PrerenderedMatchManifest | null> | null = null;
+let manifestValue: PrerenderedMatchManifest | null | undefined;
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return Boolean(value) && typeof value === "object" && !Array.isArray(value);
@@ -53,7 +55,7 @@ function parseManifest(value: unknown): PrerenderedMatchManifest | null {
     version: 1,
     generatedAt: value.generatedAt,
     source: value.source,
-    matches: value.matches.filter(isPrediction),
+    matches: value.matches.filter(isMatchDetailPrediction),
     warnings: Array.isArray(value.warnings)
       ? value.warnings.filter(
           (warning): warning is string => typeof warning === "string",
@@ -100,7 +102,14 @@ export function loadPrerenderedMatchManifest(): Promise<PrerenderedMatchManifest
         if (!response.ok) return null;
         return parseManifest(await response.json());
       })
-      .catch(() => null);
+      .then((manifest) => {
+        manifestValue = manifest;
+        return manifest;
+      })
+      .catch(() => {
+        manifestValue = null;
+        return null;
+      });
   }
   return manifestPromise;
 }
@@ -112,7 +121,11 @@ export function usePrerenderedMatches(): PrerenderedMatchState {
     return readEmbeddedManifestState();
   }, [buildManifest]);
   const [state, setState] = useState<PrerenderedMatchState>(
-    () => embeddedState ?? LOADING_STATE,
+    () =>
+      embeddedState ??
+      (manifestValue === undefined
+        ? LOADING_STATE
+        : stateFromManifest(manifestValue)),
   );
 
   useEffect(() => {
@@ -144,4 +157,5 @@ export function useIsPrerenderedMatch(id: string | number): boolean {
 /** Test-only reset for the module-level fetch cache. */
 export function clearPrerenderedMatchManifestCache(): void {
   manifestPromise = null;
+  manifestValue = undefined;
 }

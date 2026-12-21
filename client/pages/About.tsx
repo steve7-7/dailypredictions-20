@@ -82,8 +82,7 @@ export default function About() {
           </h2>
           <p className="mt-3 text-sm leading-7 text-white">
             Every day we publish free predictions across a wide range of
-            competitions. Here is a snapshot of what you can follow on the
-            site.
+            competitions. Here is a snapshot of what you can follow on the site.
           </p>
           <div className="mt-5 grid gap-4 sm:grid-cols-2">
             {[
@@ -109,9 +108,7 @@ export default function About() {
                 className="rounded-2xl border border-slate-800 bg-slate-900/60 p-5"
               >
                 <h3 className="font-semibold text-white">{item.title}</h3>
-                <p className="mt-2 text-sm leading-6 text-white">
-                  {item.body}
-                </p>
+                <p className="mt-2 text-sm leading-6 text-white">{item.body}</p>
               </div>
             ))}
           </div>
@@ -144,6 +141,12 @@ export default function About() {
               className="rounded-xl border border-slate-700 px-4 py-3 text-sm font-semibold text-white hover:border-slate-500"
             >
               Review performance
+            </Link>
+            <Link
+              to="/methodology"
+              className="rounded-xl border border-slate-700 px-4 py-3 text-sm font-semibold text-white hover:border-slate-500"
+            >
+              Methodology & limitations
             </Link>
           </div>
         </section>

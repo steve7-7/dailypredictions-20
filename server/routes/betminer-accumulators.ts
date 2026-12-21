@@ -26,7 +26,9 @@ function getCachedData(): any | null {
 
       // If cache is fresh (less than 4.8 hours old), return it
       if (age < CACHE_DURATION_MS) {
-        console.log(`Using cached data (${Math.round(age / 1000 / 60)} minutes old)`);
+        console.log(
+          `Using cached data (${Math.round(age / 1000 / 60)} minutes old)`,
+        );
         return cache.data;
       }
     }
@@ -50,42 +52,7 @@ function saveCacheData(data: any) {
   }
 }
 
-async function fetchFromBetminer(): Promise<any> {
-  const apiKey = process.env.RAPIDAPI_KEY;
-
-  if (!apiKey) {
-    console.warn("RAPIDAPI_KEY not configured, returning mock accumulator data");
-    // Return mock accumulator data
-    return {
-      accumulators: [
-        {
-          id: 1,
-          name: "Premier League Mega",
-          odds: 12.5,
-          teams: "Man City, Liverpool, Arsenal",
-          description: "Top 3 teams to win this weekend",
-          potential_winnings: "€1,250 from €100 stake"
-        },
-        {
-          id: 2,
-          name: "European Champions",
-          odds: 8.75,
-          teams: "Barcelona, Bayern, PSG",
-          description: "Champions League favorites",
-          potential_winnings: "€875 from €100 stake"
-        },
-        {
-          id: 3,
-          name: "Weekend Warriors",
-          odds: 15.3,
-          teams: "Chelsea, Tottenham, Brighton",
-          description: "Exciting weekend matchups",
-          potential_winnings: "€1,530 from €100 stake"
-        }
-      ]
-    };
-  }
-
+async function fetchFromBetminer(apiKey: string): Promise<any> {
   const date = new Date().toISOString().split("T")[0]; // YYYY-MM-DD format
   const url = `https://betminer.p.rapidapi.com/bm/v3/accumulators/${date}`;
 
@@ -104,7 +71,7 @@ async function fetchFromBetminer(): Promise<any> {
   if (!response.ok) {
     const errorText = await response.text();
     throw new Error(
-      `Betminer API error ${response.status}: ${response.statusText}`
+      `Betminer API error ${response.status}: ${response.statusText}`,
     );
   }
 
@@ -113,6 +80,15 @@ async function fetchFromBetminer(): Promise<any> {
 }
 
 export const handleBetminerAccumulators: RequestHandler = async (req, res) => {
+  const apiKey = process.env.RAPIDAPI_KEY;
+  if (!apiKey) {
+    // Do not serve stale demonstration/cache rows when no real provider exists.
+    return res.status(503).json({
+      error:
+        "Accumulators are temporarily unavailable because the provider is not configured",
+    });
+  }
+
   try {
     // Try to get cached data first
     let data = getCachedData();
@@ -120,7 +96,7 @@ export const handleBetminerAccumulators: RequestHandler = async (req, res) => {
     // If no fresh cache, fetch new data
     if (!data) {
       console.log("Cache expired or not found, fetching new data...");
-      data = await fetchFromBetminer();
+      data = await fetchFromBetminer(apiKey);
       saveCacheData(data);
     }
 

@@ -1,74 +1,13 @@
 import type { Prediction } from "../../client/lib/prediction";
-import type { EspnOddsPayload, EspnOddsRow } from "../../shared/espnOdds";
+import {
+  eligibleMatchPrediction,
+  type OddsRowMapper,
+} from "../../client/lib/predictionEligibility";
+import type { EspnOddsPayload } from "../../shared/espnOdds";
 import type { MatchManifest } from "../../shared/matchManifest";
 
-export type OddsRowMapper = (row: EspnOddsRow, fetchedAt: string) => Prediction;
-
-function validTeam(value: string | null | undefined): value is string {
-  return typeof value === "string" && value.trim().length > 0;
-}
-
-function validPrice(value: unknown): value is number {
-  return typeof value === "number" && Number.isFinite(value) && value > 1;
-}
-
-/**
- * Reject incomplete feed rows instead of allowing the card mapper's display
- * fallbacks (for example "Home" or the fetch time) into static content.
- */
-export function eligibleMatchPrediction(
-  row: EspnOddsRow,
-  fetchedAt: string,
-  mapRow: OddsRowMapper,
-): Prediction | null {
-  const eventId = Number(row.event_id);
-  const kickoff = row.kickoff?.trim() ?? "";
-  const homeTeam = row.home_team?.trim() ?? "";
-  const awayTeam = row.away_team?.trim() ?? "";
-  const competition = row.league?.trim() ?? "";
-  const leaguePath = row.league_path?.trim() ?? "";
-
-  if (
-    !Number.isSafeInteger(eventId) ||
-    eventId <= 0 ||
-    String(eventId) !== row.event_id ||
-    !Number.isFinite(Date.parse(kickoff)) ||
-    !validTeam(homeTeam) ||
-    !validTeam(awayTeam) ||
-    homeTeam.toLocaleLowerCase() === awayTeam.toLocaleLowerCase() ||
-    !competition ||
-    !/^(basketball|football|soccer|baseball|hockey|tennis|mma)\/[a-z0-9][a-z0-9._-]{0,79}$/.test(
-      leaguePath,
-    ) ||
-    !Number.isFinite(Date.parse(fetchedAt))
-  ) {
-    return null;
-  }
-
-  const mapped = mapRow(row, fetchedAt);
-  const pickPrice = mapped.odds?.[mapped.prediction];
-  if (
-    mapped.id !== eventId ||
-    mapped.start_date !== row.kickoff ||
-    mapped.home_team !== row.home_team ||
-    mapped.away_team !== row.away_team ||
-    !validPrice(pickPrice)
-  ) {
-    return null;
-  }
-
-  return {
-    ...mapped,
-    start_date: kickoff,
-    home_team: homeTeam,
-    away_team: awayTeam,
-    competition_name: competition,
-    leaguePath,
-    season: row.venue?.trim() ?? "",
-    // Retrieval time belongs to manifest.generatedAt, not match editorial data.
-    last_update_at: "",
-  };
-}
+export { eligibleMatchPrediction } from "../../client/lib/predictionEligibility";
+export type { OddsRowMapper } from "../../client/lib/predictionEligibility";
 
 export function createMatchManifest(
   payload: EspnOddsPayload,

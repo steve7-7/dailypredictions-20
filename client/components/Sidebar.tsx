@@ -51,6 +51,7 @@ const navItems: NavItem[] = [
 
 export function Sidebar() {
   const location = useLocation();
+  const currentPath = location.pathname.replace(/\/+$/, "") || "/";
 
   return (
     <>
@@ -90,7 +91,7 @@ export function Sidebar() {
           </p>
           <nav className="space-y-1" aria-label="Primary navigation">
             {navItems.map(({ href, label, icon: Icon }) => {
-              const active = location.pathname === href;
+              const active = currentPath === href;
               return (
                 <Link
                   key={href}

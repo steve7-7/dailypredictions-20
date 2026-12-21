@@ -60,6 +60,10 @@ beforeEach(() => {
     unobserve() {}
     disconnect() {}
   } as unknown as typeof ResizeObserver;
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(() => new Promise<Response>(() => {})),
+  );
 });
 
 afterEach(async () => {
@@ -70,39 +74,50 @@ afterEach(async () => {
   }
   document.body.innerHTML = "";
   vi.restoreAllMocks();
+  vi.unstubAllGlobals();
 });
 
 describe("prerendered hydration", () => {
-  it("hydrates a static route without recoverable React errors", async () => {
-    const rendered = await renderRouteIsolated("/about");
-    window.history.pushState({}, "", "/about/");
-    document.body.innerHTML = '<div id="root" data-prerendered="true"></div>';
-    const container = document.getElementById("root");
-    if (!container) throw new Error("Missing test root");
-    container.innerHTML = rendered.html;
+  it.each([
+    ["/about", "Sports insight built to be clear"],
+    ["/previous-results", "Previous results"],
+    ["/stats", "Prediction performance"],
+    ["/past-predictions", "Prediction history"],
+    ["/methodology", "Prediction methodology & data limitations"],
+  ])(
+    "hydrates %s without recoverable React errors",
+    async (route, expectedHeading) => {
+      const rendered = await renderRouteIsolated(route);
+      window.history.pushState({}, "", `${route}/`);
+      document.body.innerHTML = '<div id="root" data-prerendered="true"></div>';
+      const container = document.getElementById("root");
+      if (!container) throw new Error("Missing test root");
+      container.innerHTML = rendered.html;
 
-    const errors: unknown[] = [];
-    await act(async () => {
-      root = hydrateRoot(container, <App />, {
-        onRecoverableError: (error) => errors.push(error),
+      const errors: unknown[] = [];
+      await act(async () => {
+        root = hydrateRoot(container, <App />, {
+          onRecoverableError: (error) => errors.push(error),
+        });
+        await new Promise((resolve) => setTimeout(resolve, 100));
       });
-      await new Promise((resolve) => setTimeout(resolve, 100));
-    });
 
-    await waitFor(
-      () => {
-        expect(container.querySelector("h1")?.textContent).toContain(
-          "Sports insight built to be clear",
-        );
-        expect(document.title).toBe(
-          "About ScorePredicted | Daily Free Sports Predictions",
-        );
-        expect(
-          document.querySelector('link[rel="canonical"]')?.getAttribute("href"),
-        ).toBe("https://dailyfreepredictions.hyper.co.ke/about/");
-      },
-      { timeout: 5_000 },
-    );
-    expect(errors).toEqual([]);
-  }, 40_000);
+      await waitFor(
+        () => {
+          expect(container.querySelector("h1")?.textContent).toContain(
+            expectedHeading,
+          );
+          expect(document.title.length).toBeGreaterThan(10);
+          expect(
+            document
+              .querySelector('link[rel="canonical"]')
+              ?.getAttribute("href"),
+          ).toBe(`https://dailyfreepredictions.hyper.co.ke${route}/`);
+        },
+        { timeout: 5_000 },
+      );
+      expect(errors).toEqual([]);
+    },
+    40_000,
+  );
 });

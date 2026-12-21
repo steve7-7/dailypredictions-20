@@ -1,5 +1,10 @@
 import { useContext, useEffect, useMemo, useState } from "react";
-import { Link, useParams, useSearchParams } from "react-router-dom";
+import {
+  Link,
+  useLocation,
+  useParams,
+  useSearchParams,
+} from "react-router-dom";
 import {
   Activity,
   AlertCircle,
@@ -15,12 +20,14 @@ import {
 } from "lucide-react";
 import { useSEO } from "@/hooks/useSEO";
 import { usePrerenderedMatches } from "@/hooks/usePrerenderedMatches";
-import { SITE_URL } from "@shared/seoRoutes";
 import { PrerenderPredictionContext } from "@/lib/prerenderPrediction";
 import { fetchEspnStandings, type EspnStandingRow } from "@/lib/espnStandings";
+import { isMatchDetailPrediction } from "@/lib/predictionEligibility";
 import {
   predictionCanonicalUrl,
+  predictionLiveDetailPath,
   readEmbeddedPrediction,
+  readPredictionSnapshot,
   savePredictionSnapshot,
   type Prediction,
 } from "@/lib/prediction";
@@ -34,6 +41,7 @@ import {
 } from "@/lib/predictionMetrics";
 import { attachPredictionAssets } from "@/services/espnAssets";
 import {
+  espnSummaryToPrediction,
   fetchEspnEventSummary,
   type EspnEventSummary,
   type EspnTransport,
@@ -181,53 +189,93 @@ function renderFormStrip(form?: string) {
 
 export default function PredictionDetail() {
   const { id = "" } = useParams<{ id: string }>();
+  const location = useLocation();
   const [searchParams] = useSearchParams();
   const queryLeague = (searchParams.get("league") ?? "").trim();
   const buildPrediction = useContext(PrerenderPredictionContext);
-  const embeddedPrediction = useMemo(
-    () =>
+  const embeddedPrediction = useMemo(() => {
+    const candidate =
       buildPrediction && String(buildPrediction.id) === id
         ? buildPrediction
         : id
           ? readEmbeddedPrediction(id)
-          : null,
-    [buildPrediction, id],
-  );
+          : null;
+    return isMatchDetailPrediction(candidate) && String(candidate.id) === id
+      ? candidate
+      : null;
+  }, [buildPrediction, id]);
   const { status: manifestStatus, matches: generatedMatches } =
     usePrerenderedMatches();
   const manifestPrediction = generatedMatches.find(
-    (match) => String(match.id) === id,
+    (match) => String(match.id) === id && isMatchDetailPrediction(match),
   );
+  const routePrediction = useMemo(() => {
+    const candidate = (location.state as { prediction?: unknown } | null)
+      ?.prediction;
+    return isMatchDetailPrediction(candidate) && String(candidate.id) === id
+      ? candidate
+      : null;
+  }, [id, location.state]);
+  const snapshotPrediction = useMemo(
+    () => (id ? readPredictionSnapshot(id) : null),
+    [id, location.key],
+  );
+  const navigationCandidate = routePrediction ?? snapshotPrediction;
+  const navigationPrediction =
+    isMatchDetailPrediction(navigationCandidate) &&
+    String(navigationCandidate.id) === id
+      ? navigationCandidate
+      : null;
   const hasGeneratedProof = Boolean(
     embeddedPrediction || (manifestStatus === "ready" && manifestPrediction),
   );
 
   const initialPrediction = useMemo(() => {
     if (embeddedPrediction) return embeddedPrediction;
-    if (manifestStatus !== "ready" || !manifestPrediction) return null;
-    // The published build record is authoritative. Router state and snapshots
-    // are navigation conveniences only; they cannot replace its teams or odds.
-    return manifestPrediction;
-  }, [embeddedPrediction, manifestPrediction, manifestStatus]);
+    // A published build record is authoritative when one exists. Otherwise a
+    // valid matching card record supports live client-side navigation.
+    if (manifestStatus === "ready" && manifestPrediction) {
+      return manifestPrediction;
+    }
+    return navigationPrediction;
+  }, [
+    embeddedPrediction,
+    manifestPrediction,
+    manifestStatus,
+    navigationPrediction,
+  ]);
 
-  const [prediction, setPrediction] = useState<Prediction | null>(
+  const [predictionState, setPrediction] = useState<Prediction | null>(
     initialPrediction,
   );
+  // Never show the previous route's match while a new ID is loading.
+  const prediction =
+    predictionState &&
+    isMatchDetailPrediction(predictionState) &&
+    String(predictionState.id) === id
+      ? predictionState
+      : null;
   const [summary, setSummary] = useState<EspnEventSummary | null>(null);
   const [summarySource, setSummarySource] = useState<EspnTransport | null>(
     null,
   );
   const [loading, setLoading] = useState(
-    !initialPrediction && manifestStatus !== "unavailable",
+    () =>
+      !initialPrediction &&
+      (manifestStatus === "loading" || Boolean(queryLeague)),
   );
   const [loadingSummary, setLoadingSummary] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
   const [standings, setStandings] = useState<EspnStandingRow[] | null>(null);
+  const hasDetailProof = Boolean(
+    prediction &&
+      (hasGeneratedProof || navigationPrediction || summarySource !== null),
+  );
 
   useEffect(() => {
     const leaguePath = prediction?.leaguePath || queryLeague;
-    if (!hasGeneratedProof || !leaguePath) {
+    if (!hasDetailProof || !leaguePath) {
       setStandings(null);
       return;
     }
@@ -247,28 +295,40 @@ export default function PredictionDetail() {
       active = false;
       controller.abort();
     };
-  }, [prediction?.leaguePath, queryLeague, hasGeneratedProof]);
+  }, [prediction?.leaguePath, queryLeague, hasDetailProof]);
 
   useEffect(() => {
     setPrediction(initialPrediction);
     setSummary(null);
     setSummarySource(null);
     setError(null);
-    setLoading(!initialPrediction);
+    setLoadingSummary(false);
+    setLoading(
+      !initialPrediction &&
+        (manifestStatus === "loading" || Boolean(queryLeague)),
+    );
 
     if (!id) {
       setLoading(false);
       return;
     }
-    if (manifestStatus === "loading" && !embeddedPrediction) {
-      // Wait for the manifest before using navigation state or requesting ESPN.
+    if (
+      manifestStatus === "loading" &&
+      !embeddedPrediction &&
+      !navigationPrediction
+    ) {
+      // Cold URLs wait once for the manifest before provider verification or
+      // a not-found result, avoiding an aborted duplicate summary request.
       return;
     }
 
     let cancelled = false;
     const controller = new AbortController();
 
-    const loadSummary = async (leaguePath: string, current: Prediction) => {
+    const loadSummary = async (
+      leaguePath: string,
+      current: Prediction | null,
+    ): Promise<boolean> => {
       setLoadingSummary(true);
       try {
         const result = await fetchEspnEventSummary(
@@ -276,25 +336,25 @@ export default function PredictionDetail() {
           id,
           controller.signal,
         );
-        if (cancelled) return;
-        if (result) {
-          setSummary(result.summary);
-          setSummarySource(result.source);
-          const merged: Prediction = {
-            ...current,
-            leaguePath: current.leaguePath || leaguePath,
-            leagueLogo: current.leagueLogo || result.summary.leagueLogo,
-            homeLogo: current.homeLogo || result.summary.homeLogo,
-            awayLogo: current.awayLogo || result.summary.awayLogo,
-            homeRecord: current.homeRecord || result.summary.homeRecord,
-            awayRecord: current.awayRecord || result.summary.awayRecord,
-            season: current.season || result.summary.venue || "",
-          };
-          setPrediction(merged);
-          savePredictionSnapshot(merged);
-          return true;
-        }
-        return false;
+        if (cancelled || !result) return false;
+        const merged: Prediction = current
+          ? {
+              ...current,
+              leaguePath: current.leaguePath || leaguePath,
+              leagueLogo: current.leagueLogo || result.summary.leagueLogo,
+              homeLogo: current.homeLogo || result.summary.homeLogo,
+              awayLogo: current.awayLogo || result.summary.awayLogo,
+              homeRecord: current.homeRecord || result.summary.homeRecord,
+              awayRecord: current.awayRecord || result.summary.awayRecord,
+              season: current.season || result.summary.venue || "",
+            }
+          : espnSummaryToPrediction(result.summary);
+        if (String(merged.id) !== id) return false;
+        setSummary(result.summary);
+        setSummarySource(result.source);
+        setPrediction(merged);
+        savePredictionSnapshot(merged);
+        return true;
       } catch {
         return false;
       } finally {
@@ -304,46 +364,43 @@ export default function PredictionDetail() {
 
     const run = async () => {
       try {
-        // Only a manifest entry or embedded build record proves a static page exists.
-        // Storage and router state are navigation conveniences, never page proof.
-        if (
-          manifestStatus === "ready" &&
-          !manifestPrediction &&
-          !embeddedPrediction
-        ) {
-          setPrediction(null);
-          return;
-        }
-        if (manifestStatus === "unavailable" && !embeddedPrediction) {
-          setPrediction(null);
-          return;
-        }
         if (initialPrediction) {
           savePredictionSnapshot(initialPrediction);
           const leaguePath = initialPrediction.leaguePath || queryLeague;
           if (leaguePath) {
+            // Card data remains usable if optional live enrichment is down.
             await loadSummary(leaguePath, initialPrediction);
           } else if (
             initialPrediction.competition_cluster !== "Supabase" &&
             (!initialPrediction.homeLogo || !initialPrediction.awayLogo)
           ) {
-            void attachPredictionAssets([initialPrediction]).then(
-              ([enriched]) => {
+            void attachPredictionAssets([initialPrediction])
+              .then(([enriched]) => {
                 if (!cancelled && enriched) {
                   setPrediction((prev) =>
                     prev === initialPrediction ? enriched : prev,
                   );
                 }
-              },
-            );
+              })
+              .catch(() => undefined);
           }
           return;
         }
 
-        // A proof flag without a usable record is inconsistent; fail closed.
+        // A league-qualified shared URL can establish a cold match from ESPN.
+        // Without that proof, an unknown ID remains a real not-found state.
+        if (queryLeague) {
+          const loaded = await loadSummary(queryLeague, null);
+          if (cancelled) return;
+          if (loaded) return;
+          setError(
+            "We could not verify this match with ESPN. The link may be outdated or the provider may be unavailable.",
+          );
+        }
         setPrediction(null);
       } catch (err) {
         if (cancelled) return;
+        setPrediction(null);
         setError(
           err instanceof Error ? err.message : "Failed to load match details",
         );
@@ -361,7 +418,7 @@ export default function PredictionDetail() {
     id,
     queryLeague,
     initialPrediction,
-    manifestPrediction,
+    navigationPrediction,
     manifestStatus,
     embeddedPrediction,
   ]);
@@ -378,14 +435,22 @@ export default function PredictionDetail() {
   useSEO({
     title,
     description,
-    canonicalUrl: id
-      ? predictionCanonicalUrl({ id })
-      : `${SITE_URL}/sports-prediction/`,
+    // Only a real generated HTML page receives a clean indexable canonical.
+    canonicalUrl:
+      prediction && hasGeneratedProof
+        ? predictionCanonicalUrl({ id })
+        : undefined,
     noIndex: !prediction || !hasGeneratedProof,
   });
 
   const handleShare = async () => {
-    const shareUrl = window.location.href;
+    const shareUrl =
+      prediction && !hasGeneratedProof
+        ? new URL(
+            predictionLiveDetailPath(prediction),
+            window.location.origin,
+          ).toString()
+        : window.location.href;
     const text = prediction
       ? `${prediction.home_team} vs ${prediction.away_team} (${prediction.competition_name}) on ScorePredicted`
       : "Match details on ScorePredicted";
@@ -538,20 +603,25 @@ export default function PredictionDetail() {
   const standingsHaveGb = standings?.some((row) => row.gb !== "—") ?? false;
 
   return (
-    <div className="space-y-8">
+    <div className="min-w-0 space-y-8">
       {/* Top action bar */}
-      <div className="flex flex-wrap items-center justify-between gap-3">
+      <div className="flex min-w-0 items-center justify-between gap-3">
         <Link
           to="/sports-prediction"
-          className="inline-flex items-center gap-2 text-sm font-semibold text-white transition-colors hover:text-emerald-300"
+          className="inline-flex min-w-0 items-center gap-2 text-sm font-semibold text-white transition-colors hover:text-emerald-300"
         >
-          <ArrowLeft className="h-4 w-4" aria-hidden="true" /> Back to
-          prediction board
+          <ArrowLeft className="h-4 w-4 shrink-0" aria-hidden="true" />
+          <span className="min-w-0 text-sm min-[400px]:hidden">
+            Back to board
+          </span>
+          <span className="hidden min-w-0 text-sm min-[400px]:inline">
+            Back to prediction board
+          </span>
         </Link>
         <button
           type="button"
           onClick={handleShare}
-          className="inline-flex items-center gap-2 rounded-lg border border-slate-700 bg-slate-900/70 px-3.5 py-2 text-xs font-semibold text-slate-200 transition-colors hover:border-emerald-400/50 hover:text-white"
+          className="inline-flex shrink-0 items-center gap-2 rounded-lg border border-slate-700 bg-slate-900/70 px-3.5 py-2 text-xs font-semibold text-slate-200 transition-colors hover:border-emerald-400/50 hover:text-white"
         >
           <Share2 className="h-3.5 w-3.5" aria-hidden="true" />
           {copied ? "Link copied" : "Share match"}
@@ -559,13 +629,13 @@ export default function PredictionDetail() {
       </div>
 
       {/* Hero matchup header */}
-      <section className="relative overflow-hidden rounded-3xl border border-slate-800 bg-gradient-to-br from-[#12243a] via-[#0e1b2d] to-[#0b1220] p-6 shadow-2xl sm:p-10">
+      <section className="relative min-w-0 overflow-hidden rounded-3xl border border-slate-800 bg-gradient-to-br from-[#12243a] via-[#0e1b2d] to-[#0b1220] p-4 shadow-2xl min-[380px]:p-6 sm:p-10">
         <div className="pointer-events-none absolute -right-24 -top-32 h-80 w-80 rounded-full bg-emerald-400/10 blur-3xl" />
         <div className="relative">
           {/* Competition & status badges */}
           <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
             <div className="flex flex-wrap items-center gap-2">
-              <span className="inline-flex items-center gap-2 rounded-full border border-slate-700 bg-slate-900/70 px-3 py-1 text-xs font-semibold uppercase tracking-wider text-slate-200">
+              <span className="inline-flex max-w-full items-center gap-2 rounded-full border border-slate-700 bg-slate-900/70 px-3 py-1 text-xs font-semibold uppercase tracking-wider text-slate-200">
                 {prediction.leagueLogo ? (
                   <img
                     src={prediction.leagueLogo}
@@ -623,21 +693,24 @@ export default function PredictionDetail() {
           </h1>
 
           {/* Teams & score/VS */}
-          <div className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-4 py-2 sm:gap-8">
-            <div className="flex min-w-0 flex-col items-center text-center">
+          <div className="grid min-w-0 grid-cols-2 items-center gap-2 py-2 min-[400px]:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] sm:gap-8">
+            <div className="col-start-1 row-start-2 flex min-w-0 flex-col items-center text-center min-[400px]:row-start-1">
               {prediction.homeLogo ? (
                 <img
                   src={prediction.homeLogo}
                   alt=""
-                  className="mb-3 h-16 w-16 object-contain sm:h-20 sm:w-20"
+                  className="mb-2 h-14 w-14 shrink-0 object-contain sm:mb-3 sm:h-20 sm:w-20"
                   onError={hideBrokenImage}
                 />
               ) : (
-                <div className="mb-3 flex h-16 w-16 items-center justify-center rounded-full border border-slate-700 bg-slate-800 font-display text-2xl font-bold text-slate-200 sm:h-20 sm:w-20">
+                <div className="mb-2 flex h-14 w-14 shrink-0 items-center justify-center rounded-full border border-slate-700 bg-slate-800 font-display text-xl font-bold text-slate-200 sm:mb-3 sm:h-20 sm:w-20 sm:text-2xl">
                   {teamInitial(prediction.home_team)}
                 </div>
               )}
-              <p className="font-display text-lg font-bold text-white sm:text-2xl">
+              <p
+                data-testid="matchup-home-name"
+                className="w-full min-w-0 break-words font-display text-base font-bold leading-tight text-white [word-break:normal] [hyphens:auto] sm:text-2xl"
+              >
                 {prediction.home_team}
               </p>
               <span className="mt-1 text-[11px] uppercase tracking-wider text-white">
@@ -651,36 +724,42 @@ export default function PredictionDetail() {
               {renderFormStrip(prediction.homeForm)}
             </div>
 
-            <div className="flex flex-col items-center text-center">
+            <div
+              data-testid="matchup-center"
+              className="col-span-2 row-start-1 flex min-w-0 flex-col items-center text-center min-[400px]:col-span-1 min-[400px]:col-start-2"
+            >
               {showScore ? (
-                <p className="font-display text-3xl font-bold tabular-nums text-white sm:text-5xl">
+                <p className="whitespace-nowrap font-display text-3xl font-bold tabular-nums text-white [word-break:normal] min-[400px]:text-xl sm:text-5xl">
                   {summary.homeScore} – {summary.awayScore}
                 </p>
               ) : prediction.result ? (
-                <p className="font-display text-2xl font-bold text-emerald-300 sm:text-3xl">
+                <p className="whitespace-nowrap font-display text-2xl font-bold text-emerald-300 [word-break:normal] min-[400px]:text-xl sm:text-3xl">
                   {prediction.result}
                 </p>
               ) : (
-                <span className="rounded-2xl border border-slate-700 bg-slate-900/70 px-4 py-2 font-display text-lg font-bold text-white">
+                <span className="rounded-xl border border-slate-700 bg-slate-900/70 px-3 py-1.5 font-display text-sm font-bold text-white sm:rounded-2xl sm:px-4 sm:py-2 sm:text-lg">
                   VS
                 </span>
               )}
             </div>
 
-            <div className="flex min-w-0 flex-col items-center text-center">
+            <div className="col-start-2 row-start-2 flex min-w-0 flex-col items-center text-center min-[400px]:col-start-3 min-[400px]:row-start-1">
               {prediction.awayLogo ? (
                 <img
                   src={prediction.awayLogo}
                   alt=""
-                  className="mb-3 h-16 w-16 object-contain sm:h-20 sm:w-20"
+                  className="mb-2 h-14 w-14 shrink-0 object-contain sm:mb-3 sm:h-20 sm:w-20"
                   onError={hideBrokenImage}
                 />
               ) : (
-                <div className="mb-3 flex h-16 w-16 items-center justify-center rounded-full border border-slate-700 bg-slate-800 font-display text-2xl font-bold text-slate-200 sm:h-20 sm:w-20">
+                <div className="mb-2 flex h-14 w-14 shrink-0 items-center justify-center rounded-full border border-slate-700 bg-slate-800 font-display text-xl font-bold text-slate-200 sm:mb-3 sm:h-20 sm:w-20 sm:text-2xl">
                   {teamInitial(prediction.away_team)}
                 </div>
               )}
-              <p className="font-display text-lg font-bold text-white sm:text-2xl">
+              <p
+                data-testid="matchup-away-name"
+                className="w-full min-w-0 break-words font-display text-base font-bold leading-tight text-white [word-break:normal] [hyphens:auto] sm:text-2xl"
+              >
                 {prediction.away_team}
               </p>
               <span className="mt-1 text-[11px] uppercase tracking-wider text-white">
@@ -697,22 +776,28 @@ export default function PredictionDetail() {
 
           {/* Kickoff & venue metadata */}
           <div className="mt-6 flex flex-wrap items-center justify-center gap-x-6 gap-y-2 border-t border-slate-800 pt-5 text-xs text-white sm:text-sm">
-            <span className="inline-flex items-center gap-1.5">
+            <span className="inline-flex max-w-full items-start gap-1.5">
               <Calendar
-                className="h-4 w-4 text-emerald-300"
+                className="mt-0.5 h-4 w-4 shrink-0 text-emerald-300"
                 aria-hidden="true"
               />
               {formatKickoffFull(prediction.start_date)}
             </span>
             {venueLine ? (
-              <span className="inline-flex items-center gap-1.5">
-                <MapPin className="h-4 w-4 text-sky-300" aria-hidden="true" />
+              <span className="inline-flex max-w-full items-start gap-1.5">
+                <MapPin
+                  className="mt-0.5 h-4 w-4 shrink-0 text-sky-300"
+                  aria-hidden="true"
+                />
                 {venueLine}
               </span>
             ) : null}
             {summary?.attendance ? (
-              <span className="inline-flex items-center gap-1.5 tabular-nums">
-                <Users className="h-4 w-4 text-amber-300" aria-hidden="true" />
+              <span className="inline-flex max-w-full items-center gap-1.5 tabular-nums">
+                <Users
+                  className="h-4 w-4 shrink-0 text-amber-300"
+                  aria-hidden="true"
+                />
                 {summary.attendance.toLocaleString()} attendance
               </span>
             ) : null}
@@ -721,44 +806,46 @@ export default function PredictionDetail() {
       </section>
 
       {/* Core pick + odds breakdown */}
-      <div className="grid gap-6 lg:grid-cols-2">
+      <div className="grid min-w-0 gap-6 lg:grid-cols-2">
         {/* Pick / Market favourite */}
-        <section className="rounded-2xl border border-slate-800 bg-slate-900/70 p-6">
+        <section className="min-w-0 rounded-2xl border border-slate-800 bg-slate-900/70 p-4 min-[380px]:p-6">
           <div className="mb-4 flex items-center gap-2 text-xs font-bold uppercase tracking-[0.14em] text-emerald-300">
             <Target className="h-4 w-4" aria-hidden="true" />
             {marketHeading}
           </div>
 
-          <div className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-emerald-400/30 bg-emerald-400/10 p-4">
-            <div>
+          <div className="flex min-w-0 items-center justify-between gap-3 rounded-xl border border-emerald-400/30 bg-emerald-400/10 p-4">
+            <div className="min-w-0">
               <p className="text-xs text-white">
                 {isEspnOdds ? "Lowest-priced outcome" : "Selected outcome"}
               </p>
-              <p className="font-display mt-1 text-2xl font-bold text-emerald-300">
+              <p className="break-words font-display mt-1 text-xl font-bold text-emerald-300 [word-break:normal] [hyphens:auto] min-[400px]:text-2xl">
                 {pickText}
               </p>
             </div>
-            <div className="text-right">
-              <p className="text-xs text-white">Decimal odds</p>
-              <p className="font-display mt-1 text-2xl font-bold tabular-nums text-white">
+            <div className="shrink-0 text-right">
+              <p className="whitespace-nowrap text-xs text-white [word-break:normal]">
+                Decimal odds
+              </p>
+              <p className="whitespace-nowrap font-display mt-1 text-2xl font-bold tabular-nums text-white [word-break:normal]">
                 {odd != null ? odd.toFixed(2) : "—"}
               </p>
             </div>
           </div>
 
           <div className="mt-5 space-y-3">
-            <div className="flex items-center justify-between text-sm">
-              <span className="text-white">Implied probability</span>
-              <span className="font-semibold tabular-nums text-white">
+            <div className="flex items-center justify-between gap-3 text-sm">
+              <span className="min-w-0 text-white">Implied probability</span>
+              <span className="shrink-0 whitespace-nowrap font-semibold tabular-nums text-white [word-break:normal]">
                 {implied != null ? `${implied}%` : "Unavailable"}
               </span>
             </div>
 
             {hasConfidence ? (
               <div className="space-y-2 border-t border-slate-800 pt-3">
-                <div className="flex items-center justify-between text-sm">
-                  <span className="text-white">Model confidence</span>
-                  <span className="font-semibold tabular-nums text-emerald-300">
+                <div className="flex items-center justify-between gap-3 text-sm">
+                  <span className="min-w-0 text-white">Model confidence</span>
+                  <span className="shrink-0 whitespace-nowrap font-semibold tabular-nums text-emerald-300 [word-break:normal]">
                     {confidenceValue}% · {confidenceBandLabel(band)}
                   </span>
                 </div>
@@ -824,8 +911,8 @@ export default function PredictionDetail() {
         </section>
 
         {/* Full odds table */}
-        <section className="rounded-2xl border border-slate-800 bg-slate-900/70 p-6">
-          <div className="mb-4 flex items-center justify-between gap-2">
+        <section className="min-w-0 rounded-2xl border border-slate-800 bg-slate-900/70 p-4 min-[380px]:p-6">
+          <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
             <h2 className="text-xs font-bold uppercase tracking-[0.14em] text-sky-300">
               Available odds &amp; probabilities
             </h2>
@@ -844,27 +931,30 @@ export default function PredictionDetail() {
                 return (
                   <div
                     key={key}
-                    className={`flex items-center justify-between gap-4 px-4 py-3 text-sm ${
+                    className={`flex min-w-0 items-center justify-between gap-2 px-3 py-3 text-sm sm:gap-4 sm:px-4 ${
                       selected ? "bg-emerald-400/[0.07]" : ""
                     }`}
                   >
                     <span
-                      className={`font-medium ${
+                      className={`min-w-0 break-words font-medium [word-break:normal] [hyphens:auto] ${
                         selected ? "text-emerald-300" : "text-slate-200"
                       }`}
                     >
                       {getOutcomeLabel(key)}
                       {selected ? (
-                        <span className="ml-2 rounded bg-emerald-400/20 px-1.5 py-0.5 text-[10px] font-bold uppercase text-emerald-300">
+                        <span className="ml-1 inline-block whitespace-nowrap rounded bg-emerald-400/20 px-1.5 py-0.5 text-[10px] font-bold uppercase text-emerald-300 [word-break:normal] sm:ml-2">
                           {isEspnOdds ? "Fav" : "Pick"}
                         </span>
                       ) : null}
                     </span>
-                    <div className="flex items-center gap-4 tabular-nums">
-                      <span className="text-xs text-white">
+                    <div className="flex shrink-0 items-center gap-2 tabular-nums sm:gap-4">
+                      <span
+                        data-testid="odd-probability"
+                        className="whitespace-nowrap text-xs text-white [word-break:normal]"
+                      >
                         {pct != null ? `${pct}%` : "—"}
                       </span>
-                      <span className="min-w-[3.5rem] text-right font-display text-base font-bold text-white">
+                      <span className="min-w-[3.5rem] whitespace-nowrap text-right font-display text-base font-bold text-white [word-break:normal]">
                         {price.toFixed(2)}
                       </span>
                     </div>
@@ -882,12 +972,18 @@ export default function PredictionDetail() {
 
       {/* Slim enrichment loader while ESPN summary resolves */}
       {loadingSummary && !summary && (
-        <div className="h-24 animate-pulse rounded-2xl border border-slate-800 bg-slate-900/60" />
+        <div
+          role="status"
+          aria-label="Loading match context"
+          className="h-24 animate-pulse rounded-2xl border border-slate-800 bg-slate-900/60"
+        >
+          <span className="sr-only">Loading match context…</span>
+        </div>
       )}
 
       {/* ESPN Matchup Predictor */}
       {summary?.predictor && (
-        <section className="rounded-2xl border border-slate-800 bg-slate-900/70 p-6">
+        <section className="min-w-0 rounded-2xl border border-slate-800 bg-slate-900/70 p-4 min-[380px]:p-6">
           <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
             <h2 className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-[0.14em] text-emerald-300">
               <Activity className="h-4 w-4" aria-hidden="true" />
@@ -897,16 +993,16 @@ export default function PredictionDetail() {
               Pre-game win probability
             </span>
           </div>
-          <div className="mb-2 flex items-center justify-between text-sm font-semibold tabular-nums">
-            <span className="text-emerald-300">
+          <div className="mb-3 grid min-w-0 gap-2 text-center text-sm font-semibold tabular-nums md:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] md:items-center">
+            <span className="min-w-0 break-words text-emerald-300 [word-break:normal] [hyphens:auto] md:text-left">
               {prediction.home_team} · {summary.predictor.homePct}%
             </span>
             {summary.predictor.drawPct ? (
-              <span className="text-white">
+              <span className="whitespace-nowrap text-white [word-break:normal]">
                 Draw · {summary.predictor.drawPct}%
               </span>
             ) : null}
-            <span className="text-sky-300">
+            <span className="min-w-0 break-words text-sky-300 [word-break:normal] [hyphens:auto] md:col-start-3 md:text-right">
               {summary.predictor.awayPct}% · {prediction.away_team}
             </span>
           </div>
@@ -930,8 +1026,11 @@ export default function PredictionDetail() {
       )}
 
       {standings && standings.length > 0 && (
-        <section className="space-y-4" aria-labelledby="standings-heading">
-          <div className="flex items-end justify-between gap-3">
+        <section
+          className="min-w-0 space-y-4"
+          aria-labelledby="standings-heading"
+        >
+          <div className="flex min-w-0 flex-col gap-2 sm:flex-row sm:items-end sm:justify-between sm:gap-3">
             <div>
               <p className="text-xs font-bold uppercase tracking-[0.16em] text-emerald-300">
                 League table
@@ -943,9 +1042,20 @@ export default function PredictionDetail() {
                 Team standings
               </h2>
             </div>
-            <span className="text-xs text-white">Current season · ESPN</span>
+            <span className="text-xs text-white sm:shrink-0">
+              Current season · ESPN
+            </span>
           </div>
-          <div className="overflow-x-auto rounded-2xl border border-slate-800 bg-slate-900/70">
+          <p className="text-xs text-white sm:hidden">
+            Scroll the table horizontally to see every column.
+          </p>
+          <div
+            role="region"
+            aria-label="Team standings; scroll horizontally on small screens"
+            data-testid="standings-scroll"
+            tabIndex={0}
+            className="w-full min-w-0 max-w-full overflow-x-auto rounded-2xl border border-slate-800 bg-slate-900/70"
+          >
             <table className="w-full min-w-[680px] text-left text-sm">
               <thead className="bg-slate-800/60 text-[11px] uppercase tracking-wider text-white">
                 <tr>
@@ -1053,34 +1163,37 @@ export default function PredictionDetail() {
 
       {/* Last 5 games */}
       {summary && summary.lastFive.length > 0 && (
-        <section className="space-y-4">
+        <section className="min-w-0 space-y-4">
           <h2 className="font-display text-xl font-bold text-white">
             Last 5 games
           </h2>
-          <div className="grid gap-6 lg:grid-cols-2">
+          <div className="grid min-w-0 gap-6 lg:grid-cols-2">
             {summary.lastFive.map((group) => (
               <div
                 key={group.team}
-                className="rounded-2xl border border-slate-800 bg-slate-900/70 p-5"
+                data-testid="recent-game-card"
+                className="min-w-0 rounded-2xl border border-slate-800 bg-slate-900/70 p-4 min-[380px]:p-5"
               >
                 <div className="mb-3 flex items-center gap-2.5 border-b border-slate-800 pb-3">
                   {group.teamLogo ? (
                     <img
                       src={group.teamLogo}
                       alt=""
-                      className="h-6 w-6 object-contain"
+                      className="h-6 w-6 shrink-0 object-contain"
                       onError={hideBrokenImage}
                     />
                   ) : null}
-                  <h3 className="text-sm font-bold text-white">{group.team}</h3>
+                  <h3 className="min-w-0 break-words text-sm font-bold text-white [word-break:normal] [hyphens:auto]">
+                    {group.team}
+                  </h3>
                 </div>
                 <ul className="divide-y divide-slate-800/80 text-sm">
                   {group.games.map((game) => (
                     <li
                       key={game.id}
-                      className="flex items-center justify-between gap-3 py-2.5"
+                      className="flex min-w-0 flex-wrap items-center justify-between gap-x-2 gap-y-1 py-2.5 sm:gap-x-3"
                     >
-                      <div className="flex min-w-0 items-center gap-2.5">
+                      <div className="flex min-w-0 grow basis-48 items-center gap-2 sm:gap-2.5">
                         <span
                           className={`inline-flex h-6 w-6 shrink-0 items-center justify-center rounded border text-xs font-bold ${formBadgeClass(game.result)}`}
                         >
@@ -1097,15 +1210,18 @@ export default function PredictionDetail() {
                             onError={hideBrokenImage}
                           />
                         ) : null}
-                        <span className="truncate text-slate-200">
+                        <span
+                          data-testid="recent-opponent"
+                          className="min-w-0 break-words text-slate-200 [word-break:normal] [hyphens:auto]"
+                        >
                           {game.opponent}
                         </span>
                       </div>
-                      <div className="flex shrink-0 items-center gap-3 tabular-nums">
-                        <span className="font-semibold text-white">
+                      <div className="ml-auto flex shrink-0 items-center gap-2 tabular-nums sm:gap-3">
+                        <span className="whitespace-nowrap font-semibold text-white [word-break:normal]">
                           {game.score}
                         </span>
-                        <span className="text-xs text-white">
+                        <span className="whitespace-nowrap text-xs text-white [word-break:normal]">
                           {formatShortDate(game.date)}
                         </span>
                       </div>
@@ -1120,21 +1236,21 @@ export default function PredictionDetail() {
 
       {/* Injury report */}
       {summary && summary.injuries.length > 0 && (
-        <section className="space-y-4">
-          <h2 className="inline-flex items-center gap-2 font-display text-xl font-bold text-white">
+        <section className="min-w-0 space-y-4">
+          <h2 className="inline-flex max-w-full items-center gap-2 font-display text-xl font-bold text-white">
             <ShieldAlert
               className="h-5 w-5 text-amber-300"
               aria-hidden="true"
             />
             Injury report
           </h2>
-          <div className="grid gap-6 lg:grid-cols-2">
+          <div className="grid min-w-0 gap-6 lg:grid-cols-2">
             {summary.injuries.map((group) => (
               <div
                 key={group.team}
-                className="rounded-2xl border border-slate-800 bg-slate-900/70 p-5"
+                className="min-w-0 rounded-2xl border border-slate-800 bg-slate-900/70 p-4 min-[380px]:p-5"
               >
-                <h3 className="mb-3 border-b border-slate-800 pb-2 text-sm font-bold text-white">
+                <h3 className="mb-3 break-words border-b border-slate-800 pb-2 text-sm font-bold text-white [word-break:normal] [hyphens:auto]">
                   {group.team}
                 </h3>
                 <ul className="divide-y divide-slate-800/80 text-sm">
@@ -1143,18 +1259,18 @@ export default function PredictionDetail() {
                       key={`${item.player}-${idx}`}
                       className="flex items-start justify-between gap-3 py-2.5"
                     >
-                      <div className="min-w-0">
-                        <p className="font-medium text-slate-100">
+                      <div className="min-w-0 flex-1">
+                        <p className="break-words font-medium text-slate-100 [word-break:normal] [hyphens:auto]">
                           {item.player}
                         </p>
                         {item.detail ? (
-                          <p className="mt-0.5 text-xs text-white">
+                          <p className="mt-0.5 break-words text-xs text-white [word-break:normal] [hyphens:auto]">
                             {item.detail}
                           </p>
                         ) : null}
                       </div>
                       <span
-                        className={`shrink-0 rounded-full border px-2.5 py-0.5 text-[11px] font-semibold ${injuryBadgeClass(item.status)}`}
+                        className={`max-w-[45%] shrink-0 break-words rounded-full border px-2.5 py-0.5 text-center text-[11px] font-semibold [word-break:normal] [hyphens:auto] ${injuryBadgeClass(item.status)}`}
                       >
                         {item.status}
                       </span>

@@ -14,6 +14,7 @@ export const handlePages: RequestHandler = (_req, res) => {
     { path: "/", title: "Home" },
     { path: "/previous-results", title: "Previous Results" },
     { path: "/stats", title: "Stats" },
+    { path: "/methodology", title: "Methodology" },
     { path: "/past-predictions", title: "Past Predictions" },
     { path: "/live", title: "Live Scores" },
     { path: "/diagnostics", title: "Diagnostics" },

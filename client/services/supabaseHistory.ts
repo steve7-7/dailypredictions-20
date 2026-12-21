@@ -1,15 +1,11 @@
-/**
- * Supabase prediction-history reader (frontend only).
- *
- * Reads the existing `public.predictions` table of the connected Supabase
- * project ("Live Score Dashboard", ref vgofxfjbcaplgrhodxmn) over PostgREST.
- * Uses `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` via `supabaseClient.ts`.
- *
- * This module is strictly READ-ONLY: it only GETs rows. Nothing on the
- * Supabase side (tables, policies, functions, migrations) is created or
- * modified.
- */
-import type { HistoryMatch } from "@/pages/PastPredictions";
+/** Read-only Supabase prediction-history readers for browser/static hosting. */
+import {
+  decimalOdds,
+  normalizePredictionStatus,
+  parseLegacyHistory,
+  withPredictionStatus,
+  type HistoryMatch,
+} from "@/lib/predictionHistory";
 import {
   DEFAULT_TIMEOUT_MS,
   fetchJsonWithTimeout,
@@ -41,44 +37,54 @@ export function splitFixture(fixture: string): { home: string; away: string } {
   return { home: (fixture ?? "").trim(), away: "" };
 }
 
-/**
- * Maps one `public.predictions` row onto the history page's `HistoryMatch`.
- * Fields the table does not carry (sport/country/league/fair odd) fall back
- * to neutral values; the page renders them as "—"/omitted.
- */
+/** Map only stored fields; unavailable scores and fair prices stay null/empty. */
 export function mapSupabaseRow(row: SupabasePredictionRow): HistoryMatch {
-  const status = (row.status ?? "").toLowerCase().trim();
-  const odd = Number(row.odd_value ?? 0) || 0;
-  const won = status === "win";
-  const settled = won || status === "loss";
+  const status = normalizePredictionStatus(row.status);
+  const odd = decimalOdds(row.odd_value);
+  const settled = status === "won" || status === "lost";
   const { home, away } = splitFixture(row.fixture_name ?? "");
+  const recordedAt =
+    typeof row.created_at === "string" ? row.created_at.trim() : "";
+  const profit =
+    status === "won"
+      ? odd !== null
+        ? odd - 1
+        : null
+      : status === "lost"
+        ? -1
+        : status === "void"
+          ? 0
+          : null;
 
-  return {
-    match_dat: row.created_at ?? "",
-    sport: "", // not stored in public.predictions — page shows a fallback
+  return withPredictionStatus({
+    id: row.id,
+    match_dat: recordedAt,
+    date_kind: recordedAt ? "recorded" : "unavailable",
+    sport: "",
     country: "",
     league: "",
     home_team: home,
     away_team: away,
     tip: row.prediction_type,
-    // No fair price in the source table: fair = tip keeps Value Edge neutral.
-    fair_odd: odd,
+    fair_odd: null,
     tip_odd: odd,
-    result: status ? status.toUpperCase() : "",
-    tip_successful: won,
-    // 1-unit stake: win → +(odd − 1), loss → −1, pending → 0.
-    tip_profit: settled ? (won ? odd - 1 : -1) : 0,
-    pending: status === "pending",
-  };
+    result: "",
+    tip_successful: status === "won" ? true : status === "lost" ? false : null,
+    tip_profit: profit,
+    // Public performance uses a disclosed flat one-unit staking assumption.
+    stake_units: settled ? 1 : status === "void" ? 0 : null,
+    status,
+    source: "supabase-table",
+  });
 }
 
-/** Fetches raw `public.predictions` rows over PostgREST (anon role). */
-export async function fetchSupabasePredictionRows(
+async function requestPredictionRows(
+  query: string,
   signal?: AbortSignal,
-): Promise<SupabasePredictionRow[]> {
+): Promise<unknown[]> {
   const { url, anonKey } = getSupabaseConfig();
   const rows = await fetchJsonWithTimeout<unknown>(
-    `${url}/rest/v1/predictions?select=*&order=created_at.desc`,
+    `${url}/rest/v1/predictions?${query}`,
     {
       headers: getSupabaseRestHeaders(anonKey),
       timeoutMs: DEFAULT_TIMEOUT_MS,
@@ -89,24 +95,52 @@ export async function fetchSupabasePredictionRows(
   if (!Array.isArray(rows)) {
     throw new Error("Supabase: unexpected payload (expected an array)");
   }
-  return rows as SupabasePredictionRow[];
+  return rows;
+}
+
+function publicRow(value: unknown, index: number): SupabasePredictionRow {
+  if (!value || typeof value !== "object" || Array.isArray(value)) {
+    throw new Error(`Supabase public row ${index + 1} is not an object`);
+  }
+  const row = value as Record<string, unknown>;
+  if (row.access_level !== "free") {
+    throw new Error(
+      `Supabase public row ${index + 1} is not explicitly marked free`,
+    );
+  }
+  for (const field of ["fixture_name", "prediction_type"] as const) {
+    if (typeof row[field] !== "string" || !row[field].trim()) {
+      throw new Error(`Supabase public row ${index + 1} has no ${field}`);
+    }
+  }
+  if (typeof row.odd_value !== "number" && typeof row.odd_value !== "string") {
+    throw new Error(`Supabase public row ${index + 1} has invalid odds`);
+  }
+  return value as SupabasePredictionRow;
 }
 
 /**
- * Fetches prediction history from Supabase (PostgREST, anon role).
- * Throws on network/HTTP/payload errors so callers can fall back.
+ * Public history is restricted to free rows in both the query and mapper.
+ * This defense-in-depth check prevents premium rows appearing if RLS is wrong.
  */
+export async function fetchPublicSupabasePredictionRows(
+  signal?: AbortSignal,
+): Promise<SupabasePredictionRow[]> {
+  const rows = await requestPredictionRows(
+    "select=*&access_level=eq.free&order=created_at.desc",
+    signal,
+  );
+  return rows.map(publicRow);
+}
+
 export async function fetchSupabaseHistory(
   signal?: AbortSignal,
 ): Promise<HistoryMatch[]> {
-  const rows = await fetchSupabasePredictionRows(signal);
+  const rows = await fetchPublicSupabasePredictionRows(signal);
   return rows.map(mapSupabaseRow);
 }
 
-/**
- * Fetches Betigolo history via the Supabase `rapidapi` Edge Function (used on
- * static hosting such as GitHub Pages where `/api/betigolo-history` does not exist).
- */
+/** Fetch and validate legacy history through the Supabase Edge Function. */
 export async function fetchSupabaseBetigoloHistory(
   signal?: AbortSignal,
 ): Promise<HistoryMatch[]> {
@@ -120,8 +154,5 @@ export async function fetchSupabaseBetigoloHistory(
       signal,
     },
   );
-  if (!Array.isArray(rows)) {
-    throw new Error("Supabase rapidapi: unexpected history payload");
-  }
-  return rows as HistoryMatch[];
+  return parseLegacyHistory(rows, "supabase-edge");
 }

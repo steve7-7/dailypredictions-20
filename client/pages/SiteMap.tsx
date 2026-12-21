@@ -28,6 +28,7 @@ const pages = [
   ["Previous results", "/previous-results"],
   ["Prediction history", "/past-predictions"],
   ["Performance statistics", "/stats"],
+  ["Methodology & data limitations", "/methodology"],
   ["Live scores", "/live"],
   ["Accumulators", "/accumulators"],
   ["Sports news", "/news"],

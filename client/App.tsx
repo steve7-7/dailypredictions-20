@@ -23,6 +23,7 @@ const PastPredictions = lazy(() => import("./pages/PastPredictions"));
 const Diagnostics = lazy(() => import("./pages/Diagnostics"));
 const LiveScores = lazy(() => import("./pages/LiveScores"));
 const About = lazy(() => import("./pages/About"));
+const Methodology = lazy(() => import("./pages/Methodology"));
 const Contact = lazy(() => import("./pages/Contact"));
 const Privacy = lazy(() => import("./pages/Privacy"));
 const Terms = lazy(() => import("./pages/Terms"));
@@ -63,6 +64,7 @@ export const AppContent = () => {
           <Route path="/sports-prediction/:id" element={<PredictionDetail />} />
           <Route path="/diagnostics" element={<Diagnostics />} />
           <Route path="/about" element={<About />} />
+          <Route path="/methodology" element={<Methodology />} />
           <Route path="/contact" element={<Contact />} />
           <Route path="/privacy" element={<Privacy />} />
           <Route path="/terms" element={<Terms />} />

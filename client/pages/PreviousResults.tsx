@@ -1,668 +1,359 @@
-import { useState, useEffect } from "react";
-import {
-  TrendingUp,
-  AlertCircle,
-  Loader,
-  Trophy,
-  CheckCircle2,
-  XCircle,
-  TrendingDown,
-  Globe,
-  Calendar,
-  Target,
-  DollarSign,
-  ChevronDown,
-  ChevronUp,
-} from "lucide-react";
+import { useEffect, useMemo, useState } from "react";
+import { AlertCircle, Loader, Trophy } from "lucide-react";
 import { Link } from "react-router-dom";
 import { useSEO } from "@/hooks/useSEO";
-import { fetchResultsFeed } from "@/services/supabaseFeeds";
+import {
+  getPredictionStatus,
+  HISTORY_SOURCE_LABELS,
+  sortHistoryNewest,
+  summarizePredictionHistory,
+  type PredictionStatus,
+} from "@/lib/predictionHistory";
+import {
+  fetchPredictionHistory,
+  type PredictionHistoryResult,
+} from "@/services/predictionHistory";
 
-interface HistoryMatch {
-  match_dat: string;
-  sport: string;
-  country: string;
-  league: string;
-  home_team: string;
-  away_team: string;
-  tip: string;
-  fair_odd: number;
-  tip_odd: number;
-  result: string;
-  tip_successful: boolean | string | number;
-  tip_profit: number;
+type ResultFilter = "all" | "won" | "lost" | "void";
+
+function percent(value: number | null, signed = false): string {
+  if (value === null || !Number.isFinite(value)) return "—";
+  return `${signed && value > 0 ? "+" : ""}${value.toFixed(1)}%`;
 }
 
-type FilterStatus = "all" | "won" | "lost";
-
-function formatDate(dateStr: string): string {
-  try {
-    const d = new Date(dateStr);
-    return d.toLocaleDateString([], {
-      day: "numeric",
-      month: "short",
-      year: "numeric",
-    });
-  } catch {
-    return dateStr;
-  }
+function profit(value: number | null): string {
+  return value !== null && Number.isFinite(value)
+    ? `${value > 0 ? "+" : ""}${value.toFixed(1)}u`
+    : "—";
 }
 
-function formatTime(dateStr: string): string {
-  try {
-    const d = new Date(dateStr);
-    return d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
-  } catch {
-    return "";
-  }
+function date(value: string): string {
+  const parsed = new Date(value);
+  return !value || Number.isNaN(parsed.getTime())
+    ? "Date unavailable"
+    : parsed.toLocaleDateString([], {
+        day: "numeric",
+        month: "short",
+        year: "numeric",
+      });
 }
 
 export default function PreviousResults() {
   useSEO({
-    title: "Prediction Results - ScorePredicted | Win/Loss Tracker",
+    title: "Previous Prediction Results | ScorePredicted",
     description:
-      "View all previous football prediction results on ScorePredicted. Track wins, losses, and overall success rate with our transparent prediction history.",
+      "Review settled ScorePredicted prediction rows with explicit won, lost, and void statuses, settled-sample win rate, and stake-aware ROI coverage.",
     keywords:
-      "prediction results, football tips results, sports betting results, prediction history, win rate tracker",
+      "prediction results, football tips results, settled predictions, win rate tracker",
     canonicalUrl: "https://dailyfreepredictions.hyper.co.ke/previous-results",
   });
 
-  const [matches, setMatches] = useState<HistoryMatch[]>([]);
+  const [record, setRecord] = useState<PredictionHistoryResult | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [filter, setFilter] = useState<FilterStatus>("all");
-  const [expanded, setExpanded] = useState<number | null>(null);
-
-  const fetchHistory = async () => {
-    try {
-      setLoading(true);
-      setError(null);
-      const data: HistoryMatch[] = await fetchResultsFeed();
-      // newest first
-      const sorted = [...data].sort(
-        (a, b) =>
-          new Date(b.match_dat).getTime() - new Date(a.match_dat).getTime(),
-      );
-      setMatches(sorted);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed to fetch history");
-    } finally {
-      setLoading(false);
-    }
-  };
+  const [retry, setRetry] = useState(0);
+  const [filter, setFilter] = useState<ResultFilter>("all");
 
   useEffect(() => {
-    fetchHistory();
-  }, []);
+    const controller = new AbortController();
+    let active = true;
+    setLoading(true);
+    setError(null);
+    setRecord(null);
+    fetchPredictionHistory(controller.signal)
+      .then((result) => {
+        if (active) setRecord(result);
+      })
+      .catch((reason: unknown) => {
+        if (!active || controller.signal.aborted) return;
+        setError(
+          reason instanceof Error ? reason.message : "Failed to fetch results",
+        );
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+      controller.abort();
+    };
+  }, [retry]);
 
-  const filtered = matches.filter((m) => {
-    if (filter === "won") return m.tip_successful === true;
-    if (filter === "lost") return m.tip_successful === false;
-    return true;
-  });
-
-  const won = matches.filter((m) => m.tip_successful === true).length;
-  const lost = matches.filter((m) => m.tip_successful === false).length;
-  const winRate =
-    won + lost > 0 ? ((won / (won + lost)) * 100).toFixed(1) : "0";
-  const totalProfit = matches.reduce((s, m) => s + (m.tip_profit ?? 0), 0);
-  const totalStaked = matches.length;
-  const roi =
-    totalStaked > 0 ? ((totalProfit / totalStaked) * 100).toFixed(1) : "0";
-
-  // Calculate current streak
-  const getCurrentStreak = () => {
-    let streak = 0;
-    let streakType = "none";
-    for (const match of matches) {
-      const matchWon = match.tip_successful === true;
-      if (streak === 0) {
-        streakType = matchWon ? "won" : "lost";
-        streak = 1;
-      } else if (
-        (matchWon && streakType === "won") ||
-        (!matchWon && streakType === "lost")
-      ) {
-        streak++;
-      } else {
-        break;
-      }
-    }
-    return { streak, type: streakType };
-  };
-  const currentStreak = getCurrentStreak();
-
-  // Per-league stats
-  const leagueStats = matches.reduce(
-    (acc, m) => {
-      if (!acc[m.league]) {
-        acc[m.league] = { won: 0, total: 0 };
-      }
-      acc[m.league].total++;
-      if (m.tip_successful === true) acc[m.league].won++;
-      return acc;
-    },
-    {} as Record<string, { won: number; total: number }>,
+  const allMatches = useMemo(
+    () => sortHistoryNewest(record?.matches ?? []),
+    [record],
+  );
+  const allSummary = useMemo(
+    () => summarizePredictionHistory(allMatches),
+    [allMatches],
+  );
+  const matches = useMemo(
+    () =>
+      allMatches.filter((match) => {
+        const status = getPredictionStatus(match);
+        return status === "won" || status === "lost" || status === "void";
+      }),
+    [allMatches],
+  );
+  const summary = useMemo(() => summarizePredictionHistory(matches), [matches]);
+  const filtered = useMemo(
+    () =>
+      filter === "all"
+        ? matches
+        : matches.filter((match) => getPredictionStatus(match) === filter),
+    [matches, filter],
   );
 
   return (
-    <div className="min-h-screen bg-gradient-to-b from-slate-950 via-slate-900 to-slate-950">
-      {/* Header */}
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-        <section
-          className="mb-10 rounded-3xl border border-slate-800 bg-gradient-to-br from-[#12243a] to-[#0b1220] p-7 sm:p-10"
-          aria-labelledby="page-title"
+    <div className="mx-auto max-w-7xl pb-10">
+      <section
+        className="mb-8 rounded-3xl border border-slate-800 bg-gradient-to-br from-[#12243a] to-[#0b1220] p-7 sm:p-10"
+        aria-labelledby="page-title"
+      >
+        <p className="mb-3 text-xs font-bold uppercase tracking-[0.16em] text-emerald-300">
+          Settled results archive
+        </p>
+        <h1
+          id="page-title"
+          className="font-display text-3xl font-bold tracking-tight text-white sm:text-5xl"
         >
-          <p className="mb-3 text-xs font-bold uppercase tracking-[0.16em] text-emerald-300">
-            Results archive
-          </p>
-          <h1
-            id="page-title"
-            className="font-display text-3xl font-bold tracking-tight text-white sm:text-5xl"
+          Previous results
+        </h1>
+        <p className="mt-4 max-w-3xl text-base leading-7 text-slate-200">
+          Won, lost, and void rows from the same public record used by Stats and
+          Prediction History. Pending and unknown rows stay in the full history
+          rather than being counted as losses.
+        </p>
+        <div className="mt-5 flex flex-wrap gap-4 text-sm font-semibold">
+          <Link
+            to="/past-predictions"
+            className="text-emerald-300 hover:underline"
           >
-            Previous results
-          </h1>
-          <p className="mt-4 max-w-2xl text-base leading-7 text-white">
-            Review completed matches and compare outcomes across competitions
-            and markets.
-          </p>
-        </section>
+            Open full history ({allSummary.pending} pending ·{" "}
+            {allSummary.unknown} unknown)
+          </Link>
+          <Link to="/methodology" className="text-emerald-300 hover:underline">
+            Methodology & limitations
+          </Link>
+        </div>
+      </section>
 
-        {/* Loading */}
-        {loading && (
-          <div className="flex items-center justify-center py-20">
-            <Loader className="w-8 h-8 text-primary animate-spin mr-3" />
-            <p className="text-white">Loading results…</p>
-          </div>
-        )}
+      {loading && (
+        <div
+          className="flex items-center justify-center gap-3 py-20 text-white"
+          role="status"
+        >
+          <Loader className="h-8 w-8 animate-spin text-emerald-400" /> Loading
+          results…
+        </div>
+      )}
 
-        {/* Error */}
-        {error && !loading && (
-          <div className="p-4 rounded-lg border border-red-700/50 bg-red-900/20 mb-8 flex items-start gap-3">
-            <AlertCircle className="w-5 h-5 text-red-400 flex-shrink-0 mt-0.5" />
-            <div>
-              <p className="font-semibold text-red-300">
-                Error loading results
-              </p>
-              <p className="text-sm text-red-400/70 mt-1">{error}</p>
-              <button
-                onClick={fetchHistory}
-                className="text-sm text-red-400 underline mt-2"
-              >
-                Try Again
-              </button>
-            </div>
-          </div>
-        )}
-
-        {!loading && !error && matches.length === 0 && (
-          <div className="text-center py-16">
-            <Trophy className="w-12 h-12 text-white mx-auto mb-4" />
-            <h3 className="font-semibold text-white mb-2">
-              No previous results yet
-            </h3>
-            <p className="text-white text-sm mb-4">
-              Settled predictions will appear here once recorded.
-            </p>
+      {error && !loading && (
+        <div className="mb-8 flex items-start gap-3 rounded-xl border border-red-800 bg-red-950/30 p-5">
+          <AlertCircle className="mt-0.5 h-5 w-5 shrink-0 text-red-400" />
+          <div>
+            <h2 className="font-semibold text-red-200">
+              Error loading results
+            </h2>
+            <p className="mt-1 text-sm leading-6 text-red-300">{error}</p>
             <button
-              onClick={fetchHistory}
-              className="px-4 py-2 bg-green-400 text-slate-900 rounded-lg text-sm font-semibold hover:bg-green-300 transition-colors"
+              type="button"
+              onClick={() => setRetry((value) => value + 1)}
+              className="mt-3 text-sm text-red-300 underline"
             >
-              Refresh
+              Try again
             </button>
           </div>
-        )}
-
-        {!loading && !error && matches.length > 0 && (
-          <>
-            {/* Stats Cards - Top Row */}
-            <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-8">
-              <div className="bg-slate-800/50 border border-slate-700 rounded-xl p-5 hover:border-green-400/30 transition-colors">
-                <div className="flex items-center gap-2 mb-2">
-                  <Target className="w-4 h-4 text-green-400" />
-                  <span className="text-xs font-medium text-white uppercase tracking-wide">
-                    Total
-                  </span>
-                </div>
-                <div className="text-3xl font-bold text-white">
-                  {matches.length}
-                </div>
-                <p className="text-xs text-white mt-1">
-                  All-time predictions
-                </p>
-              </div>
-
-              <div className="bg-green-900/20 border border-green-700/50 rounded-xl p-5 hover:border-green-500 transition-colors">
-                <div className="flex items-center gap-2 mb-2">
-                  <CheckCircle2 className="w-4 h-4 text-green-400" />
-                  <span className="text-xs font-medium text-green-400 uppercase tracking-wide">
-                    Won
-                  </span>
-                </div>
-                <div className="text-3xl font-bold text-green-300">{won}</div>
-                <p className="text-xs text-green-400/70 mt-1">
-                  {winRate}% win rate
-                </p>
-              </div>
-
-              <div className="bg-red-900/20 border border-red-700/50 rounded-xl p-5 hover:border-red-500 transition-colors">
-                <div className="flex items-center gap-2 mb-2">
-                  <XCircle className="w-4 h-4 text-red-400" />
-                  <span className="text-xs font-medium text-red-400 uppercase tracking-wide">
-                    Lost
-                  </span>
-                </div>
-                <div className="text-3xl font-bold text-red-300">{lost}</div>
-                <p className="text-xs text-red-400/70 mt-1">Failed tips</p>
-              </div>
-
-              <div
-                className={`${totalProfit >= 0 ? "bg-emerald-900/20 border-emerald-700/50 hover:border-emerald-500" : "bg-red-900/20 border-red-700/50 hover:border-red-500"} border rounded-xl p-5 transition-colors`}
-              >
-                <div className="flex items-center gap-2 mb-2">
-                  <DollarSign
-                    className={`w-4 h-4 ${totalProfit >= 0 ? "text-emerald-400" : "text-red-400"}`}
-                  />
-                  <span
-                    className={`text-xs font-medium uppercase tracking-wide ${totalProfit >= 0 ? "text-emerald-400" : "text-red-400"}`}
-                  >
-                    Profit
-                  </span>
-                </div>
-                <div
-                  className={`text-3xl font-bold ${totalProfit >= 0 ? "text-emerald-300" : "text-red-300"}`}
-                >
-                  {totalProfit >= 0 ? "+" : ""}
-                  {totalProfit.toFixed(1)}u
-                </div>
-                <p
-                  className={`text-xs mt-1 ${totalProfit >= 0 ? "text-emerald-400/70" : "text-red-400/70"}`}
-                >
-                  Total units
-                </p>
-              </div>
-            </div>
-
-            {/* Stats Cards - Bottom Row */}
-            <div className="grid grid-cols-2 md:grid-cols-3 gap-4 mb-8">
-              <div className="bg-slate-800/50 border border-slate-700 rounded-xl p-5 hover:border-blue-400/30 transition-colors">
-                <div className="flex items-center gap-2 mb-2">
-                  <TrendingUp className="w-4 h-4 text-blue-400" />
-                  <span className="text-xs font-medium text-white uppercase tracking-wide">
-                    ROI
-                  </span>
-                </div>
-                <div
-                  className={`text-3xl font-bold ${parseFloat(roi) >= 0 ? "text-blue-300" : "text-red-300"}`}
-                >
-                  {parseFloat(roi) >= 0 ? "+" : ""}
-                  {roi}%
-                </div>
-                <p className="text-xs text-white mt-1">
-                  Return on investment
-                </p>
-              </div>
-
-              <div
-                className={`${currentStreak.type === "won" ? "bg-green-900/20 border-green-700/50" : "bg-red-900/20 border-red-700/50"} border rounded-xl p-5 transition-colors`}
-              >
-                <div className="flex items-center gap-2 mb-2">
-                  <TrendingUp
-                    className={`w-4 h-4 ${currentStreak.type === "won" ? "text-green-400" : "text-red-400"}`}
-                  />
-                  <span
-                    className={`text-xs font-medium uppercase tracking-wide ${currentStreak.type === "won" ? "text-green-400" : "text-red-400"}`}
-                  >
-                    Current Streak
-                  </span>
-                </div>
-                <div
-                  className={`text-3xl font-bold ${currentStreak.type === "won" ? "text-green-300" : "text-red-300"}`}
-                >
-                  {currentStreak.streak}{" "}
-                  {currentStreak.type === "won" ? "W" : "L"}
-                </div>
-                <p
-                  className={`text-xs mt-1 ${currentStreak.type === "won" ? "text-green-400/70" : "text-red-400/70"}`}
-                >
-                  {currentStreak.type} streak
-                </p>
-              </div>
-
-              <div className="bg-slate-800/50 border border-slate-700 rounded-xl p-5 hover:border-purple-400/30 transition-colors">
-                <div className="flex items-center gap-2 mb-2">
-                  <Trophy className="w-4 h-4 text-purple-400" />
-                  <span className="text-xs font-medium text-white uppercase tracking-wide">
-                    Avg Odds
-                  </span>
-                </div>
-                <div className="text-3xl font-bold text-purple-300">
-                  {(
-                    matches.reduce((s, m) => s + (m.tip_odd ?? 0), 0) /
-                    matches.length
-                  ).toFixed(2)}
-                </div>
-                <p className="text-xs text-white mt-1">
-                  Average odds offered
-                </p>
-              </div>
-            </div>
-
-            {/* Win-rate bar */}
-            <div className="bg-slate-800/50 border border-slate-700 rounded-xl p-5 mb-8">
-              <div className="flex items-center justify-between mb-2">
-                <span className="text-sm font-medium text-white">
-                  Overall Win Rate
-                </span>
-                <span className="text-sm font-bold text-green-400">
-                  {winRate}%
-                </span>
-              </div>
-              <div className="h-3 bg-slate-700 rounded-full overflow-hidden">
-                <div
-                  className="h-full bg-gradient-to-r from-green-400 to-emerald-500 rounded-full transition-all duration-700"
-                  style={{ width: `${winRate}%` }}
-                />
-              </div>
-              <div className="flex justify-between text-xs text-white mt-1">
-                <span>{won} won</span>
-                <span>{lost} lost</span>
-              </div>
-            </div>
-
-            {/* Filters */}
-            <div className="flex flex-wrap gap-2 mb-6">
-              {(["all", "won", "lost"] as FilterStatus[]).map((f) => (
-                <button
-                  key={f}
-                  onClick={() => setFilter(f)}
-                  className={`px-4 py-2 rounded-lg text-sm font-medium transition-colors capitalize ${
-                    filter === f
-                      ? "bg-green-400 text-slate-900 shadow-sm"
-                      : "bg-slate-800 border border-slate-700 text-white hover:border-green-400/50"
-                  }`}
-                >
-                  {f === "all"
-                    ? `All (${matches.length})`
-                    : f === "won"
-                      ? `Won (${won})`
-                      : `Lost (${lost})`}
-                </button>
-              ))}
-            </div>
-
-            {/* Match Cards */}
-            <div className="space-y-3">
-              {filtered.map((match, idx) => (
-                <div
-                  key={idx}
-                  className={`cursor-pointer rounded-xl border overflow-hidden transition-all ${
-                    match.tip_successful
-                      ? "bg-green-900/20 border-green-700/50 hover:border-green-500"
-                      : "bg-red-900/20 border-red-700/50 hover:border-red-500"
-                  }`}
-                  onClick={() => setExpanded(expanded === idx ? null : idx)}
-                >
-                  <div className="p-5">
-                    <div className="flex items-start justify-between gap-4">
-                      <div className="flex-1 min-w-0">
-                        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 mb-3">
-                          {(match.country || match.league) && (
-                            <div className="flex items-center gap-1.5 text-xs font-semibold text-white uppercase tracking-wide">
-                              <Globe className="w-3.5 h-3.5" />
-                              {[match.country, match.league]
-                                .filter(Boolean)
-                                .join(" · ")}
-                            </div>
-                          )}
-                          <div className="flex items-center gap-1 text-xs text-white">
-                            <Calendar className="w-3 h-3" />
-                            {formatDate(match.match_dat)}{" "}
-                            {formatTime(match.match_dat)}
-                          </div>
-                        </div>
-
-                        <div className="flex items-center gap-3">
-                          <span className="text-base font-bold text-white truncate">
-                            {match.home_team}
-                          </span>
-                          <span className="text-xs font-semibold text-white flex-shrink-0">
-                            vs
-                          </span>
-                          <span className="text-base font-bold text-white truncate">
-                            {match.away_team}
-                          </span>
-                        </div>
-                      </div>
-
-                      <div className="flex-shrink-0 flex items-center gap-2">
-                        {match.tip_successful ? (
-                          <div className="flex items-center gap-1.5 px-3 py-1.5 bg-green-500/20 text-green-300 rounded-full border border-green-500/30">
-                            <CheckCircle2 className="w-4 h-4" />
-                            <span className="text-xs font-bold">Won</span>
-                          </div>
-                        ) : (
-                          <div className="flex items-center gap-1.5 px-3 py-1.5 bg-red-500/20 text-red-300 rounded-full border border-red-500/30">
-                            <XCircle className="w-4 h-4" />
-                            <span className="text-xs font-bold">Lost</span>
-                          </div>
-                        )}
-                        {expanded === idx ? (
-                          <ChevronUp className="w-4 h-4 text-white" />
-                        ) : (
-                          <ChevronDown className="w-4 h-4 text-white" />
-                        )}
-                      </div>
-                    </div>
-
-                    <div className="mt-4 pt-4 border-t border-slate-700/50 grid grid-cols-2 sm:grid-cols-4 gap-3">
-                      <div className="bg-slate-800/50 rounded-lg p-3 border border-slate-700">
-                        <p className="text-xs text-white mb-1">Tip</p>
-                        <p className="text-sm font-bold text-green-400 leading-tight">
-                          {match.tip}
-                        </p>
-                      </div>
-                      <div className="bg-slate-800/50 rounded-lg p-3 border border-slate-700">
-                        <p className="text-xs text-white mb-1">Tip Odds</p>
-                        <p className="text-sm font-bold text-white">
-                          {match.tip_odd?.toFixed(2)}
-                        </p>
-                      </div>
-                      <div className="bg-slate-800/50 rounded-lg p-3 border border-slate-700">
-                        <p className="text-xs text-white mb-1">Score</p>
-                        <p className="text-sm font-bold text-white">
-                          {match.result}
-                        </p>
-                      </div>
-                      <div
-                        className={`rounded-lg p-3 border ${match.tip_profit >= 0 ? "bg-green-900/20 border-green-700/50" : "bg-red-900/20 border-red-700/50"}`}
-                      >
-                        <p className="text-xs text-white mb-1">Profit</p>
-                        <div className="flex items-center gap-1">
-                          {match.tip_profit >= 0 ? (
-                            <TrendingUp className="w-3.5 h-3.5 text-green-400" />
-                          ) : (
-                            <TrendingDown className="w-3.5 h-3.5 text-red-400" />
-                          )}
-                          <p
-                            className={`text-sm font-bold ${match.tip_profit >= 0 ? "text-green-300" : "text-red-300"}`}
-                          >
-                            {match.tip_profit >= 0 ? "+" : ""}
-                            {match.tip_profit?.toFixed(1)}u
-                          </p>
-                        </div>
-                      </div>
-                    </div>
-
-                    {expanded === idx && (
-                      <div className="mt-4 pt-4 border-t border-slate-700/50 animate-in fade-in duration-200">
-                        <div className="grid sm:grid-cols-2 gap-3 text-sm">
-                          <div className="flex justify-between">
-                            <span className="text-white">Sport</span>
-                            <span className="font-medium text-white">
-                              {match.sport}
-                            </span>
-                          </div>
-                          <div className="flex justify-between">
-                            <span className="text-white">Fair Odd</span>
-                            <span className="font-medium text-white">
-                              {match.fair_odd?.toFixed(2)}
-                            </span>
-                          </div>
-                          <div className="flex justify-between">
-                            <span className="text-white">Country</span>
-                            <span className="font-medium text-white">
-                              {match.country}
-                            </span>
-                          </div>
-                          <div className="flex justify-between">
-                            <span className="text-white">League</span>
-                            <span className="font-medium text-white">
-                              {match.league}
-                            </span>
-                          </div>
-                        </div>
-                        <p className="text-xs text-white mt-3 text-center">
-                          Click card to collapse
-                        </p>
-                      </div>
-                    )}
-                  </div>
-                </div>
-              ))}
-            </div>
-
-            {filtered.length === 0 && (
-              <div className="text-center py-16">
-                <Trophy className="w-12 h-12 text-white mx-auto mb-4" />
-                <h3 className="font-semibold text-white mb-2">
-                  No {filter} results
-                </h3>
-                <button
-                  onClick={() => setFilter("all")}
-                  className="px-4 py-2 bg-green-400 text-slate-900 rounded-lg text-sm mt-2 font-semibold hover:bg-green-300 transition-colors"
-                >
-                  View All
-                </button>
-              </div>
-            )}
-          </>
-        )}
-      </div>
-
-      {/* Footer */}
-      <footer className="border-t border-slate-800 bg-slate-900 mt-16">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-8 mb-8">
-            <div>
-              <h4 className="font-semibold text-white mb-4">Product</h4>
-              <ul className="space-y-2 text-sm text-white">
-                <li>
-                  <Link
-                    to="/"
-                    className="hover:text-green-400 transition-colors"
-                  >
-                    Results
-                  </Link>
-                </li>
-                <li>
-                  <Link
-                    to="/"
-                    className="hover:text-green-400 transition-colors"
-                  >
-                    Today's Picks
-                  </Link>
-                </li>
-                <li>
-                  <Link
-                    to="/stats"
-                    className="hover:text-green-400 transition-colors"
-                  >
-                    Stats
-                  </Link>
-                </li>
-                <li>
-                  <Link
-                    to="/betting-guides"
-                    className="hover:text-green-400 transition-colors"
-                  >
-                    Betting Guides
-                  </Link>
-                </li>
-              </ul>
-            </div>
-            <div>
-              <h4 className="font-semibold text-white mb-4">Company</h4>
-              <ul className="space-y-2 text-sm text-white">
-                <li>
-                  <Link
-                    to="/about"
-                    className="hover:text-green-400 transition-colors"
-                  >
-                    About
-                  </Link>
-                </li>
-                <li>
-                  <Link
-                    to="/contact"
-                    className="hover:text-green-400 transition-colors"
-                  >
-                    Contact
-                  </Link>
-                </li>
-              </ul>
-            </div>
-            <div>
-              <h4 className="font-semibold text-white mb-4">Legal</h4>
-              <ul className="space-y-2 text-sm text-white">
-                <li>
-                  <Link
-                    to="/privacy"
-                    className="hover:text-green-400 transition-colors"
-                  >
-                    Privacy
-                  </Link>
-                </li>
-                <li>
-                  <Link
-                    to="/terms"
-                    className="hover:text-green-400 transition-colors"
-                  >
-                    Terms
-                  </Link>
-                </li>
-              </ul>
-            </div>
-            <div>
-              <h4 className="font-semibold text-white mb-4">Follow</h4>
-              <ul className="space-y-2 text-sm text-white">
-                <li>
-                  <a
-                    href="/news"
-                    className="hover:text-green-400 transition-colors"
-                  >
-                    Twitter
-                  </a>
-                </li>
-                <li>
-                  <a
-                    href="/contact"
-                    className="hover:text-green-400 transition-colors"
-                  >
-                    Discord
-                  </a>
-                </li>
-              </ul>
-            </div>
-          </div>
-          <div className="border-t border-slate-800 pt-8">
-            <div className="text-center text-sm text-white space-y-2">
-              <p>© 2026 Daily Free Predictions. All rights reserved.</p>
-              <p>18+ Gamble Responsibly.</p>
-            </div>
-          </div>
         </div>
-      </footer>
+      )}
+
+      {!loading && !error && record && matches.length === 0 && (
+        <div className="rounded-2xl border border-dashed border-slate-700 py-16 text-center">
+          <Trophy className="mx-auto mb-4 h-12 w-12 text-slate-400" />
+          <h2 className="font-semibold text-white">No settled results yet</h2>
+          <p className="mt-2 text-sm text-slate-300">
+            {HISTORY_SOURCE_LABELS[record.source]} returned no won, lost, or
+            void rows.
+          </p>
+        </div>
+      )}
+
+      {!loading && !error && record && matches.length > 0 && (
+        <>
+          <section className="mb-6 rounded-xl border border-slate-700 bg-slate-900/70 p-4 text-sm leading-6 text-slate-300">
+            Source:{" "}
+            <strong className="text-white">
+              {HISTORY_SOURCE_LABELS[record.source]}
+            </strong>
+            . These are available source rows, not a verified complete archive.
+            {record.warnings.length > 0 && (
+              <details className="mt-2 text-amber-200">
+                <summary className="cursor-pointer font-semibold">
+                  Fallback diagnostics
+                </summary>
+                <ul className="mt-2 list-disc pl-5 text-xs">
+                  {record.warnings.map((warning) => (
+                    <li key={warning}>{warning}</li>
+                  ))}
+                </ul>
+              </details>
+            )}
+          </section>
+
+          <section
+            className="mb-6 grid grid-cols-2 gap-3 lg:grid-cols-3"
+            aria-label="Settled result summary"
+          >
+            {[
+              ["Won", summary.won.toLocaleString(), "Successful settled rows"],
+              [
+                "Lost",
+                summary.lost.toLocaleString(),
+                "Unsuccessful settled rows",
+              ],
+              [
+                "Void",
+                summary.void.toLocaleString(),
+                "Excluded from win rate and ROI",
+              ],
+              [
+                "Win rate",
+                percent(summary.winRate),
+                `${summary.won}/${summary.settled} settled win/loss rows`,
+              ],
+              [
+                "Recorded profit",
+                profit(summary.totalProfit),
+                `${summary.profitSamples}/${summary.settled} rows with profit`,
+              ],
+              [
+                "Flat-stake ROI",
+                percent(summary.roi, true),
+                `${summary.roiSamples}/${summary.roiEligible} rows with profit and stake`,
+              ],
+            ].map(([label, value, note]) => (
+              <div
+                key={label}
+                className="rounded-xl border border-slate-700 bg-slate-800/60 p-4"
+              >
+                <p className="text-xs uppercase tracking-wide text-slate-400">
+                  {label}
+                </p>
+                <p className="mt-2 text-2xl font-bold tabular-nums text-white">
+                  {value}
+                </p>
+                <p className="mt-1 text-xs leading-5 text-slate-400">{note}</p>
+              </div>
+            ))}
+          </section>
+
+          <div
+            className="mb-5 flex flex-wrap gap-2"
+            aria-label="Result filters"
+          >
+            {(["all", "won", "lost", "void"] as ResultFilter[]).map((value) => {
+              const count: Record<ResultFilter, number> = {
+                all: matches.length,
+                won: summary.won,
+                lost: summary.lost,
+                void: summary.void,
+              };
+              return (
+                <button
+                  key={value}
+                  type="button"
+                  aria-pressed={filter === value}
+                  onClick={() => setFilter(value)}
+                  className={`rounded-lg px-4 py-2 text-sm font-medium capitalize ${filter === value ? "bg-emerald-400 text-slate-950" : "bg-slate-800 text-white"}`}
+                >
+                  {value} ({count[value]})
+                </button>
+              );
+            })}
+          </div>
+
+          <section
+            className="overflow-hidden rounded-2xl border border-slate-700 bg-slate-800/50"
+            aria-label="Settled prediction rows"
+          >
+            <div className="overflow-x-auto">
+              <table className="w-full min-w-[850px] text-left text-sm">
+                <thead className="bg-slate-900 text-xs uppercase tracking-wide text-slate-300">
+                  <tr>
+                    <th className="px-4 py-3">Date</th>
+                    <th className="px-4 py-3">Match</th>
+                    <th className="px-4 py-3">Pick/market</th>
+                    <th className="px-4 py-3">Odds</th>
+                    <th className="px-4 py-3">Score/result</th>
+                    <th className="px-4 py-3">Status</th>
+                    <th className="px-4 py-3">Profit</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-700">
+                  {filtered.map((match, index) => {
+                    const status = getPredictionStatus(
+                      match,
+                    ) as PredictionStatus;
+                    return (
+                      <tr
+                        key={
+                          match.id ??
+                          `${match.match_dat}-${match.home_team}-${match.away_team}-${index}`
+                        }
+                      >
+                        <td className="px-4 py-4 text-slate-300">
+                          {match.date_kind === "unavailable" ||
+                          !match.match_dat ? (
+                            "Date unavailable"
+                          ) : (
+                            <>
+                              {match.date_kind === "recorded"
+                                ? "Recorded"
+                                : "Match"}
+                              <br />
+                              {date(match.match_dat)}
+                            </>
+                          )}
+                        </td>
+                        <td className="px-4 py-4 font-semibold text-white">
+                          {match.home_team} vs {match.away_team || "—"}
+                          <span className="block text-xs font-normal text-slate-400">
+                            {[match.country, match.league]
+                              .filter(Boolean)
+                              .join(" · ") || "League unavailable"}
+                          </span>
+                        </td>
+                        <td className="px-4 py-4 text-emerald-300">
+                          {match.tip}
+                        </td>
+                        <td className="px-4 py-4 tabular-nums text-white">
+                          {match.tip_odd !== null && match.tip_odd > 1
+                            ? match.tip_odd.toFixed(2)
+                            : "—"}
+                        </td>
+                        <td className="px-4 py-4 text-white">
+                          {match.result || "—"}
+                        </td>
+                        <td className="px-4 py-4 capitalize text-white">
+                          {status}
+                        </td>
+                        <td className="px-4 py-4 tabular-nums text-white">
+                          {profit(match.tip_profit)}
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+            {filtered.length === 0 && (
+              <p className="p-10 text-center text-sm text-slate-300">
+                No {filter} rows in this source record.
+              </p>
+            )}
+          </section>
+        </>
+      )}
     </div>
   );
 }

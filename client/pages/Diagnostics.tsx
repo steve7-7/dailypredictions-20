@@ -6,7 +6,7 @@ import {
   getSupabaseConfig,
   isJwtKey,
 } from "@/services/supabaseClient";
-import { fetchSupabasePredictionRows } from "@/services/supabaseHistory";
+import { fetchPublicSupabasePredictionRows } from "@/services/supabaseHistory";
 
 interface DiagnosticResult {
   name: string;
@@ -54,7 +54,7 @@ export default function Diagnostics() {
 
     // Test 2: Supabase PostgREST read (public.predictions)
     try {
-      const rows = await fetchSupabasePredictionRows();
+      const rows = await fetchPublicSupabasePredictionRows();
       diagnostics.push({
         name: "Supabase REST (public.predictions)",
         status: "success",
@@ -211,12 +211,11 @@ export default function Diagnostics() {
                   • If &ldquo;Supabase REST&rdquo; returns 401 while &ldquo;Edge
                   Functions&rdquo; succeeds, check whether legacy JWT API keys
                   are disabled in Supabase → Project Settings → API Keys (or set
-                  the publishable key in{" "}
-                  <code>VITE_SUPABASE_ANON_KEY</code>).
+                  the publishable key in <code>VITE_SUPABASE_ANON_KEY</code>).
                 </li>
                 <li>
-                  • On GitHub Pages, configure optional overrides under
-                  Settings → Secrets and variables → Actions → Variables (
+                  • On GitHub Pages, configure optional overrides under Settings
+                  → Secrets and variables → Actions → Variables (
                   <code>VITE_SUPABASE_URL</code>,{" "}
                   <code>VITE_SUPABASE_ANON_KEY</code>).
                 </li>

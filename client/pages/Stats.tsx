@@ -1,152 +1,116 @@
-import { useState, useEffect } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
   AlertCircle,
-  Loader,
   BarChart3,
-  ArrowUp,
-  ArrowDown,
-  ArrowUpDown,
+  Database,
+  Loader,
+  RefreshCw,
 } from "lucide-react";
 import { Link } from "react-router-dom";
 import { useSEO } from "@/hooks/useSEO";
-import { PerformanceCharts } from "@/components/stats/PerformanceCharts";
 import { TeamStandingsPanel } from "@/components/stats/TeamStandingsPanel";
 import {
-  parsePerformanceStats,
-  type PerformanceStat,
-} from "@/lib/performanceStats";
+  HISTORY_SOURCE_LABELS,
+  summarizeByMarket,
+  summarizePredictionHistory,
+} from "@/lib/predictionHistory";
+import {
+  fetchPredictionHistory,
+  type PredictionHistoryResult,
+} from "@/services/predictionHistory";
 
-type SortKey =
-  | "accuracy"
-  | "roi"
-  | "win_rate"
-  | "total_profit_loss"
-  | "total_predictions";
-type SortOrder = "asc" | "desc";
+function percent(value: number | null, signed = false): string {
+  if (value === null || !Number.isFinite(value)) return "—";
+  return `${signed && value > 0 ? "+" : ""}${value.toFixed(1)}%`;
+}
+
+function units(value: number | null): string {
+  if (value === null || !Number.isFinite(value)) return "—";
+  return `${value > 0 ? "+" : ""}${value.toFixed(1)}u`;
+}
+
+function timestamp(value: string | null): string {
+  if (!value) return "No dated source rows";
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return "Invalid source timestamp";
+  return `${date.toISOString().slice(0, 16).replace("T", " ")} UTC`;
+}
+
+function SummaryCard({
+  label,
+  value,
+  note,
+}: {
+  label: string;
+  value: string;
+  note: string;
+}) {
+  return (
+    <div className="rounded-xl border border-slate-700 bg-slate-800/50 p-5">
+      <p className="text-sm font-medium text-slate-300">{label}</p>
+      <p className="mt-2 text-3xl font-bold tabular-nums text-white">{value}</p>
+      <p className="mt-2 text-xs leading-5 text-slate-400">{note}</p>
+    </div>
+  );
+}
 
 export default function Stats() {
   useSEO({
-    title: "Prediction Performance Stats - ScorePredicted | Accuracy & ROI",
+    title: "Prediction Record & Performance Stats | ScorePredicted",
     description:
-      "Analyze tipster performance with accuracy rates, ROI, win rates, and profit/loss data. Make informed decisions with detailed sports prediction analytics.",
+      "Review the available ScorePredicted prediction record with settled samples, pending picks, win rate, recorded profit, ROI coverage, sources, and methodology.",
     keywords:
-      "prediction statistics, tipster accuracy, betting ROI, win rate analytics, sports prediction performance",
+      "prediction statistics, prediction history, win rate sample, betting ROI, sports prediction record",
     canonicalUrl: "https://dailyfreepredictions.hyper.co.ke/stats",
   });
 
-  const [stats, setStats] = useState<PerformanceStat[]>([]);
+  const [record, setRecord] = useState<PredictionHistoryResult | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [sortKey, setSortKey] = useState<SortKey>("accuracy");
-  const [sortOrder, setSortOrder] = useState<SortOrder>("desc");
-  const [minAccuracy, setMinAccuracy] = useState(0);
+  const [retry, setRetry] = useState(0);
 
   useEffect(() => {
-    fetchStats();
-  }, []);
+    const controller = new AbortController();
+    let active = true;
+    setLoading(true);
+    setError(null);
+    setRecord(null);
 
-  const fetchStats = async () => {
-    try {
-      setLoading(true);
-      setError(null);
+    fetchPredictionHistory(controller.signal)
+      .then((result) => {
+        if (active) setRecord(result);
+      })
+      .catch((reason: unknown) => {
+        if (!active || controller.signal.aborted) return;
+        setError(
+          reason instanceof Error
+            ? reason.message
+            : "Prediction performance could not be loaded",
+        );
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
 
-      const response = await fetch("/api/performance-stats?market=classic");
+    return () => {
+      active = false;
+      controller.abort();
+    };
+  }, [retry]);
 
-      if (!response.ok) {
-        let errorMessage = `Failed to fetch: ${response.status} ${response.statusText}`;
-        try {
-          const errorData = await response.json();
-          errorMessage = errorData.error || errorMessage;
-        } catch (_) {
-          // Response wasn't JSON
-        }
-        throw new Error(errorMessage);
-      }
-
-      const result = await response.json();
-      setStats(parsePerformanceStats(result));
-    } catch (err) {
-      const errorMessage =
-        err instanceof Error
-          ? err.message
-          : "An error occurred while fetching stats";
-      setError(errorMessage);
-      setStats([]);
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const handleSort = (key: SortKey) => {
-    if (sortKey === key) {
-      setSortOrder(sortOrder === "asc" ? "desc" : "asc");
-    } else {
-      setSortKey(key);
-      setSortOrder("desc");
-    }
-  };
-
-  const filteredAndSortedStats = Array.isArray(stats)
-    ? stats
-        .filter((stat) => stat.accuracy >= minAccuracy)
-        .sort((a, b) => {
-          const aVal = a[sortKey];
-          const bVal = b[sortKey];
-          const comparison = aVal > bVal ? 1 : aVal < bVal ? -1 : 0;
-          return sortOrder === "asc" ? comparison : -comparison;
-        })
-    : [];
-
-  const avgAccuracy =
-    Array.isArray(stats) && stats.length > 0
-      ? (stats.reduce((sum, s) => sum + s.accuracy, 0) / stats.length).toFixed(
-          1,
-        )
-      : 0;
-
-  const totalProfit = Array.isArray(stats)
-    ? stats.reduce((sum, s) => sum + s.total_profit_loss, 0)
-    : 0;
-  const avgROI =
-    Array.isArray(stats) && stats.length > 0
-      ? (stats.reduce((sum, s) => sum + s.roi, 0) / stats.length).toFixed(1)
-      : 0;
-
-  const SortHeader = ({
-    label,
-    sortKeyVal,
-  }: {
-    label: string;
-    sortKeyVal: SortKey;
-  }) => (
-    <th
-      onClick={() => handleSort(sortKeyVal)}
-      className="px-6 py-4 text-left text-sm font-semibold text-white cursor-pointer hover:bg-slate-700/50 transition-colors"
-    >
-      <div className="flex items-center gap-2">
-        {label}
-        {sortKey === sortKeyVal && (
-          <ArrowUpDown
-            className={`w-4 h-4 text-blue-400 transition-transform ${
-              sortOrder === "asc" ? "rotate-180" : ""
-            }`}
-          />
-        )}
-      </div>
-    </th>
-  );
+  const matches = useMemo(() => record?.matches ?? [], [record]);
+  const summary = useMemo(() => summarizePredictionHistory(matches), [matches]);
+  const markets = useMemo(() => summarizeByMarket(matches), [matches]);
 
   return (
-    <div className="min-h-screen bg-gradient-to-b from-slate-950 via-slate-900 to-slate-950">
-      {/* Header */}
-      {/* Main Content */}
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+    <main className="min-h-screen bg-gradient-to-b from-slate-950 via-slate-900 to-slate-950">
+      <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
         <section
-          className="mb-10 rounded-3xl border border-slate-800 bg-gradient-to-br from-[#12243a] to-[#0b1220] p-7 sm:p-10"
+          className="mb-8 rounded-3xl border border-slate-800 bg-gradient-to-br from-[#12243a] to-[#0b1220] p-7 sm:p-10"
           aria-labelledby="stats-title"
         >
           <p className="mb-3 text-xs font-bold uppercase tracking-[0.16em] text-blue-300">
-            Performance analytics
+            Public prediction record
           </p>
           <h1
             id="stats-title"
@@ -154,400 +118,285 @@ export default function Stats() {
           >
             Prediction performance
           </h1>
-          <p className="mt-4 max-w-2xl text-base leading-7 text-white">
-            Track accuracy, ROI and win rates across available prediction
-            sources. Read each percentage alongside its prediction count: small
-            samples can be misleading, and no outcome is guaranteed.
+          <p className="mt-4 max-w-3xl text-base leading-7 text-slate-200">
+            Review the available stored picks alongside their settled sample,
+            pending states, source coverage, and staking assumptions. Missing
+            data is shown as unavailable—not zero—and past performance never
+            guarantees a future result.
           </p>
+          <div className="mt-6 flex flex-wrap gap-3">
+            <Link
+              to="/past-predictions"
+              className="rounded-xl bg-blue-400 px-4 py-2.5 text-sm font-bold text-slate-950 hover:bg-blue-300"
+            >
+              Inspect individual picks
+            </Link>
+            <Link
+              to="/methodology"
+              className="rounded-xl border border-slate-600 px-4 py-2.5 text-sm font-semibold text-white hover:border-slate-400"
+            >
+              Read methodology & limitations
+            </Link>
+          </div>
         </section>
 
-        {/* Loading State */}
         {loading && (
-          <div className="flex items-center justify-center py-16">
-            <div className="text-center">
-              <Loader className="w-8 h-8 text-blue-400 animate-spin mx-auto mb-3" />
-              <p className="text-white">Loading performance stats...</p>
-            </div>
+          <div
+            className="flex items-center justify-center gap-3 py-16 text-white"
+            role="status"
+            aria-live="polite"
+          >
+            <Loader className="h-7 w-7 animate-spin text-blue-400" />
+            <span>Loading the public prediction record…</span>
           </div>
         )}
 
-        {/* Error State */}
-        {error && (
-          <div className="p-4 rounded-lg border border-red-900/50 bg-red-950/30 mb-8">
+        {error && !loading && (
+          <div className="mb-8 rounded-xl border border-red-900/60 bg-red-950/30 p-5">
             <div className="flex items-start gap-3">
-              <AlertCircle className="w-5 h-5 text-red-400 flex-shrink-0 mt-0.5" />
+              <AlertCircle className="mt-0.5 h-5 w-5 shrink-0 text-red-400" />
               <div>
-                <h3 className="font-semibold text-red-200">
-                  Error Loading Stats
-                </h3>
-                <p className="text-sm text-red-300 mt-1">{error}</p>
+                <h2 className="font-semibold text-red-200">
+                  Performance record unavailable
+                </h2>
+                <p className="mt-1 text-sm leading-6 text-red-300">{error}</p>
                 <button
-                  onClick={fetchStats}
-                  className="text-sm font-medium text-red-400 hover:text-red-300 mt-2 underline"
+                  type="button"
+                  onClick={() => setRetry((value) => value + 1)}
+                  className="mt-3 inline-flex items-center gap-2 text-sm font-medium text-red-300 underline"
                 >
-                  Try Again
+                  <RefreshCw className="h-4 w-4" /> Try again
                 </button>
               </div>
             </div>
           </div>
         )}
 
-        {/* Stats Summary Cards */}
-        {!loading && Array.isArray(stats) && stats.length > 0 && (
-          <div className="grid md:grid-cols-4 gap-4 mb-8">
-            <div className="bg-slate-800/50 border border-slate-700 rounded-xl p-6">
-              <div className="text-sm font-medium text-white mb-2">
-                Total Tipsters
-              </div>
-              <div className="text-3xl font-bold text-white">
-                {stats.length}
-              </div>
-              <p className="text-xs text-white mt-2">Valid API rows</p>
-            </div>
-            <div className="bg-slate-800/50 border border-slate-700 rounded-xl p-6">
-              <div className="text-sm font-medium text-white mb-2">
-                Mean Accuracy
-              </div>
-              <div className="text-3xl font-bold text-white">
-                {avgAccuracy}%
-              </div>
-              <p className="text-xs text-white mt-2">Unweighted tipster mean</p>
-            </div>
-            <div
-              className={`bg-slate-800/50 border border-slate-700 rounded-xl p-6`}
+        {!loading && !error && record && matches.length === 0 && (
+          <div className="rounded-2xl border border-dashed border-slate-700 py-16 text-center">
+            <BarChart3 className="mx-auto mb-4 h-12 w-12 text-slate-400" />
+            <h2 className="text-lg font-semibold text-white">
+              No public prediction rows yet
+            </h2>
+            <p className="mx-auto mt-2 max-w-xl text-sm leading-6 text-slate-300">
+              {HISTORY_SOURCE_LABELS[record.source]} returned an empty record.
+              No demonstration figures have been substituted.
+            </p>
+            <button
+              type="button"
+              onClick={() => setRetry((value) => value + 1)}
+              className="mt-5 rounded-lg bg-blue-600 px-4 py-2 text-sm text-white hover:bg-blue-700"
             >
-              <div className={`text-sm font-medium text-white mb-2`}>
-                Total Profit/Loss
-              </div>
-              <div className={`text-3xl font-bold text-white`}>
-                {totalProfit >= 0 ? "+" : ""}
-                {totalProfit.toFixed(2)}
-              </div>
-              <p className={`text-xs text-white mt-2`}>Combined returns</p>
-            </div>
-            <div className="bg-slate-800/50 border border-slate-700 rounded-xl p-6">
-              <div className="text-sm font-medium text-white mb-2">
-                Mean ROI
-              </div>
-              <div className="text-3xl font-bold text-white">{avgROI}%</div>
-              <p className="text-xs text-white mt-2">Unweighted tipster mean</p>
-            </div>
+              Refresh
+            </button>
           </div>
         )}
 
-        {/* Filters */}
-        {!loading && Array.isArray(stats) && stats.length > 0 && (
-          <div className="mb-6 bg-slate-800 border border-slate-700 rounded-lg p-4">
-            <label className="block text-sm font-medium text-white mb-2">
-              Filter by minimum accuracy: {minAccuracy}%
-            </label>
-            <input
-              type="range"
-              min="0"
-              max="100"
-              value={minAccuracy}
-              onChange={(e) => setMinAccuracy(Number(e.target.value))}
-              className="w-full h-2 bg-slate-700 rounded-lg appearance-none cursor-pointer accent-blue-400"
-            />
-            <div className="flex justify-between text-xs text-white mt-2">
-              <span>0%</span>
-              <span>50%</span>
-              <span>100%</span>
-            </div>
-          </div>
-        )}
+        {!loading && !error && record && matches.length > 0 && (
+          <>
+            <section
+              className="mb-6 rounded-2xl border border-slate-700 bg-slate-900/70 p-5"
+              aria-labelledby="source-coverage-title"
+            >
+              <div className="flex items-start gap-3">
+                <Database className="mt-1 h-5 w-5 shrink-0 text-emerald-300" />
+                <div>
+                  <h2
+                    id="source-coverage-title"
+                    className="font-semibold text-white"
+                  >
+                    Source and coverage
+                  </h2>
+                  <p className="mt-1 text-sm leading-6 text-slate-300">
+                    <strong className="text-white">
+                      {HISTORY_SOURCE_LABELS[record.source]}
+                    </strong>{" "}
+                    · {summary.total} stored public row
+                    {summary.total === 1 ? "" : "s"} · Latest source timestamp:{" "}
+                    {timestamp(summary.latestTimestamp)}
+                  </p>
+                  <p className="mt-2 text-sm leading-6 text-amber-200">
+                    This is the available source record, not a verified complete
+                    all-time archive.
+                    {record.source === "supabase-table" &&
+                      " Only rows explicitly marked free are read from the public Supabase table."}
+                  </p>
+                  {record.warnings.length > 0 && (
+                    <details className="mt-3 text-sm text-amber-200">
+                      <summary className="cursor-pointer font-semibold">
+                        Fallback diagnostics ({record.warnings.length})
+                      </summary>
+                      <ul className="mt-2 list-disc space-y-1 pl-5 text-xs leading-5">
+                        {record.warnings.map((warning) => (
+                          <li key={warning}>{warning}</li>
+                        ))}
+                      </ul>
+                    </details>
+                  )}
+                </div>
+              </div>
+            </section>
 
-        {/* Stats Table */}
-        {!loading && filteredAndSortedStats.length > 0 && (
-          <div className="bg-slate-800 rounded-xl border border-slate-700 overflow-hidden shadow-sm">
-            <div className="overflow-x-auto">
-              <table className="w-full">
-                <thead>
-                  <tr className="border-b border-slate-700 bg-slate-900">
-                    <th className="px-6 py-4 text-left text-sm font-semibold text-white">
-                      Rank & Tipster
-                    </th>
-                    <SortHeader
-                      label="Predictions"
-                      sortKeyVal="total_predictions"
-                    />
-                    <SortHeader label="Accuracy" sortKeyVal="accuracy" />
-                    <SortHeader label="Win Rate" sortKeyVal="win_rate" />
-                    <SortHeader
-                      label="Profit/Loss"
-                      sortKeyVal="total_profit_loss"
-                    />
-                    <SortHeader label="ROI" sortKeyVal="roi" />
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-700">
-                  {filteredAndSortedStats.map((stat, index) => (
-                    <tr
-                      key={stat.tipster_id}
-                      className="hover:bg-slate-700/50 transition-colors"
-                    >
-                      <td className="px-6 py-4">
-                        <div>
-                          <div className="flex items-center gap-3">
-                            <div className="w-8 h-8 rounded-full bg-gradient-to-br from-blue-400 to-blue-600 flex items-center justify-center text-slate-900 text-xs font-bold">
-                              {index + 1}
-                            </div>
-                            <div>
-                              <p className="font-medium text-white">
-                                {stat.tipster_name}
-                              </p>
-                              <p className="text-xs text-white">
-                                {stat.tipster_id}
-                              </p>
-                            </div>
-                          </div>
-                        </div>
-                      </td>
-                      <td className="px-6 py-4">
-                        <p className="text-sm text-white font-medium">
-                          {stat.total_predictions}
-                        </p>
-                      </td>
-                      <td className="px-6 py-4">
-                        <div className="flex items-center gap-2">
-                          <div className="w-16 h-2 bg-slate-700 rounded-full overflow-hidden">
-                            <div
-                              className="h-full bg-gradient-to-r from-blue-400 to-blue-600"
-                              style={{
-                                width: `${Math.min(stat.accuracy, 100)}%`,
-                              }}
-                            />
-                          </div>
-                          <span className="text-sm font-medium text-white w-12">
-                            {stat.accuracy.toFixed(1)}%
-                          </span>
-                        </div>
-                      </td>
-                      <td className="px-6 py-4">
-                        <p className="text-sm text-white font-medium">
-                          {stat.win_rate.toFixed(1)}%
-                        </p>
-                      </td>
-                      <td className="px-6 py-4">
-                        <div className="flex items-center gap-2">
-                          {stat.total_profit_loss >= 0 ? (
-                            <>
-                              <ArrowUp className="w-4 h-4 text-green-400" />
-                              <span className="text-sm font-medium text-green-400">
-                                +{stat.total_profit_loss.toFixed(2)}
-                              </span>
-                            </>
-                          ) : (
-                            <>
-                              <ArrowDown className="w-4 h-4 text-red-400" />
-                              <span className="text-sm font-medium text-red-400">
-                                {stat.total_profit_loss.toFixed(2)}
-                              </span>
-                            </>
-                          )}
-                        </div>
-                      </td>
-                      <td className="px-6 py-4">
-                        <span
-                          className={`text-sm font-semibold px-3 py-1 rounded-lg ${
-                            stat.roi >= 0
-                              ? "bg-green-950/50 text-green-400"
-                              : "bg-red-950/50 text-red-400"
-                          }`}
-                        >
-                          {stat.roi >= 0 ? "+" : ""}
-                          {stat.roi.toFixed(1)}%
-                        </span>
-                      </td>
+            <section aria-label="Prediction record summary">
+              <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                <SummaryCard
+                  label="Stored public picks"
+                  value={summary.total.toLocaleString()}
+                  note="Every row returned by the selected source"
+                />
+                <SummaryCard
+                  label="Settled win/loss sample"
+                  value={summary.settled.toLocaleString()}
+                  note={`${summary.won} won · ${summary.lost} lost`}
+                />
+                <SummaryCard
+                  label="Win rate"
+                  value={percent(summary.winRate)}
+                  note={
+                    summary.settled > 0
+                      ? `${summary.won} wins ÷ ${summary.settled} settled picks; pending, void and unknown excluded`
+                      : "No settled win/loss rows"
+                  }
+                />
+                <SummaryCard
+                  label="Unresolved / other states"
+                  value={(
+                    summary.pending +
+                    summary.void +
+                    summary.unknown
+                  ).toLocaleString()}
+                  note={`${summary.pending} pending · ${summary.void} void · ${summary.unknown} unknown`}
+                />
+                <SummaryCard
+                  label="Recorded profit"
+                  value={units(summary.totalProfit)}
+                  note={`${summary.profitSamples} of ${summary.settled} settled rows have profit data`}
+                />
+                <SummaryCard
+                  label="Flat-stake ROI"
+                  value={percent(summary.roi, true)}
+                  note={
+                    summary.roiSamples > 0
+                      ? `${summary.roiSamples} of ${summary.roiEligible} settled rows · ${summary.totalStaked.toFixed(1)} units staked in this sample`
+                      : "No settled rows with both profit and stake data"
+                  }
+                />
+              </div>
+              {summary.settled < 30 && (
+                <p className="mt-4 rounded-xl border border-amber-800/60 bg-amber-950/20 p-4 text-sm leading-6 text-amber-200">
+                  Only {summary.settled} settled win/loss pick
+                  {summary.settled === 1 ? " is" : "s are"} available. This
+                  sample is too small to support a reliable long-term accuracy
+                  or profitability conclusion.
+                </p>
+              )}
+            </section>
+
+            <section
+              className="mt-8 overflow-hidden rounded-2xl border border-slate-700 bg-slate-800/50"
+              aria-labelledby="market-record-title"
+            >
+              <div className="border-b border-slate-700 p-5">
+                <h2
+                  id="market-record-title"
+                  className="text-xl font-bold text-white"
+                >
+                  Record by stored pick/market label
+                </h2>
+                <p className="mt-1 text-sm leading-6 text-slate-300">
+                  The current public table does not separate market from
+                  selection, so these groups use its prediction label exactly as
+                  stored.
+                </p>
+              </div>
+              <div className="overflow-x-auto">
+                <table className="w-full min-w-[850px] text-left text-sm">
+                  <thead className="bg-slate-900 text-xs uppercase tracking-wide text-slate-300">
+                    <tr>
+                      <th className="px-5 py-3">Pick/market</th>
+                      <th className="px-4 py-3">Stored</th>
+                      <th className="px-4 py-3">Won</th>
+                      <th className="px-4 py-3">Lost</th>
+                      <th className="px-4 py-3">Pending</th>
+                      <th className="px-4 py-3">Void / unknown</th>
+                      <th className="px-4 py-3">Win rate</th>
+                      <th className="px-5 py-3">ROI sample</th>
                     </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          </div>
+                  </thead>
+                  <tbody className="divide-y divide-slate-700">
+                    {markets.map(({ label, summary: market }) => (
+                      <tr key={label} className="text-slate-200">
+                        <th className="px-5 py-4 font-semibold text-white">
+                          {label}
+                        </th>
+                        <td className="px-4 py-4 tabular-nums">
+                          {market.total}
+                        </td>
+                        <td className="px-4 py-4 tabular-nums text-emerald-300">
+                          {market.won}
+                        </td>
+                        <td className="px-4 py-4 tabular-nums text-red-300">
+                          {market.lost}
+                        </td>
+                        <td className="px-4 py-4 tabular-nums text-amber-300">
+                          {market.pending}
+                        </td>
+                        <td className="px-4 py-4 tabular-nums">
+                          {market.void} / {market.unknown}
+                        </td>
+                        <td className="px-4 py-4 tabular-nums">
+                          {percent(market.winRate)}
+                          <span className="block text-xs text-slate-400">
+                            n={market.settled}
+                          </span>
+                        </td>
+                        <td className="px-5 py-4 tabular-nums">
+                          {percent(market.roi, true)}
+                          <span className="block text-xs text-slate-400">
+                            {market.roiSamples}/{market.roiEligible} with stake
+                          </span>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </section>
+
+            <section
+              className="mt-8 grid gap-4 md:grid-cols-3"
+              aria-label="How to read these statistics"
+            >
+              {[
+                {
+                  title: "Win rate",
+                  body: "Wins divided by settled win/loss rows only. Pending, void, and unknown outcomes remain visible but never count as losses.",
+                },
+                {
+                  title: "Profit and ROI",
+                  body: "Supabase rows use a disclosed one-unit stake. ROI includes only rows with both profit and stake data; its sample is shown beside the percentage.",
+                },
+                {
+                  title: "Unavailable data",
+                  body: "Missing odds, scores, fair prices, timestamps, or results are not estimated. Review the methodology before comparing these figures with other sites.",
+                },
+              ].map((item) => (
+                <div
+                  key={item.title}
+                  className="rounded-xl border border-slate-700 bg-slate-800/50 p-5"
+                >
+                  <h2 className="font-semibold text-white">{item.title}</h2>
+                  <p className="mt-2 text-sm leading-6 text-slate-300">
+                    {item.body}
+                  </p>
+                </div>
+              ))}
+            </section>
+          </>
         )}
-
-        {!loading && filteredAndSortedStats.length > 0 && (
-          <PerformanceCharts stats={filteredAndSortedStats} />
-        )}
-
-        {/* Empty State */}
-        {!loading &&
-          filteredAndSortedStats.length === 0 &&
-          Array.isArray(stats) &&
-          stats.length > 0 && (
-            <div className="text-center py-16">
-              <BarChart3 className="w-12 h-12 text-white mx-auto mb-4" />
-              <h3 className="text-lg font-semibold text-white mb-2">
-                No Tipsters Match Criteria
-              </h3>
-              <p className="text-white mb-6">
-                Try adjusting the accuracy filter
-              </p>
-              <button
-                onClick={() => setMinAccuracy(0)}
-                className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors"
-              >
-                Reset Filter
-              </button>
-            </div>
-          )}
-
-        {!loading &&
-          (!Array.isArray(stats) || stats.length === 0) &&
-          !error && (
-            <div className="text-center py-16">
-              <BarChart3 className="w-12 h-12 text-white mx-auto mb-4" />
-              <h3 className="text-lg font-semibold text-white mb-2">
-                No Stats Available
-              </h3>
-              <p className="text-white mb-6">
-                Check back later for performance data
-              </p>
-              <button
-                onClick={fetchStats}
-                className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors"
-              >
-                Refresh
-              </button>
-            </div>
-          )}
 
         <TeamStandingsPanel />
-
-        {/* Info Section */}
-        {!loading && Array.isArray(stats) && stats.length > 0 && (
-          <div className="mt-12 grid md:grid-cols-3 gap-6">
-            <div className="bg-slate-800 border border-slate-700 rounded-xl p-6">
-              <h3 className="font-semibold text-white mb-2">Accuracy</h3>
-              <p className="text-sm text-white">
-                API-reported percentage of correct predictions. Compare it with
-                the sample count; it does not guarantee future results.
-              </p>
-            </div>
-            <div className="bg-slate-800 border border-slate-700 rounded-xl p-6">
-              <h3 className="font-semibold text-white mb-2">ROI</h3>
-              <p className="text-sm text-white">
-                API-reported Return on Investment as a percentage. Positive ROI
-                describes the settled sample, not guaranteed future profit.
-              </p>
-            </div>
-            <div className="bg-slate-800 border border-slate-700 rounded-xl p-6">
-              <h3 className="font-semibold text-white mb-2">Profit/Loss</h3>
-              <p className="text-sm text-white">
-                Sum of API-reported earnings or losses for these classic-market
-                rows. Units and settlement rules follow the data provider.
-              </p>
-            </div>
-          </div>
-        )}
       </div>
-
-      {/* Footer */}
-      <footer className="border-t border-slate-800 bg-slate-900 mt-16">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-8 mb-8">
-            <div>
-              <h4 className="font-semibold text-white mb-4">Product</h4>
-              <ul className="space-y-2 text-sm text-white">
-                <li>
-                  <Link
-                    to="/"
-                    className="hover:text-blue-400 transition-colors"
-                  >
-                    Predictions
-                  </Link>
-                </li>
-                <li>
-                  <Link
-                    to="/stats"
-                    className="hover:text-blue-400 transition-colors"
-                  >
-                    Stats
-                  </Link>
-                </li>
-                <li>
-                  <Link
-                    to="/betting-guides"
-                    className="hover:text-blue-400 transition-colors"
-                  >
-                    Betting Guides
-                  </Link>
-                </li>
-              </ul>
-            </div>
-            <div>
-              <h4 className="font-semibold text-white mb-4">Company</h4>
-              <ul className="space-y-2 text-sm text-white">
-                <li>
-                  <Link
-                    to="/about"
-                    className="hover:text-blue-400 transition-colors"
-                  >
-                    About
-                  </Link>
-                </li>
-                <li>
-                  <Link
-                    to="/contact"
-                    className="hover:text-blue-400 transition-colors"
-                  >
-                    Contact
-                  </Link>
-                </li>
-              </ul>
-            </div>
-            <div>
-              <h4 className="font-semibold text-white mb-4">Legal</h4>
-              <ul className="space-y-2 text-sm text-white">
-                <li>
-                  <Link
-                    to="/privacy"
-                    className="hover:text-blue-400 transition-colors"
-                  >
-                    Privacy
-                  </Link>
-                </li>
-                <li>
-                  <Link
-                    to="/terms"
-                    className="hover:text-blue-400 transition-colors"
-                  >
-                    Terms
-                  </Link>
-                </li>
-              </ul>
-            </div>
-            <div>
-              <h4 className="font-semibold text-white mb-4">Follow</h4>
-              <ul className="space-y-2 text-sm text-white">
-                <li>
-                  <a
-                    href="/news"
-                    className="hover:text-blue-400 transition-colors"
-                  >
-                    Twitter
-                  </a>
-                </li>
-                <li>
-                  <a
-                    href="/contact"
-                    className="hover:text-blue-400 transition-colors"
-                  >
-                    Discord
-                  </a>
-                </li>
-              </ul>
-            </div>
-          </div>
-          <div className="border-t border-slate-800 pt-8">
-            <div className="text-center text-sm text-white space-y-2">
-              <p>© 2026 Daily Free Predictions. All rights reserved.</p>
-              <p>18+ Gamble Responsibly.</p>
-            </div>
-          </div>
-        </div>
-      </footer>
-    </div>
+    </main>
   );
 }

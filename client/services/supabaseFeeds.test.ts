@@ -80,7 +80,10 @@ describe("fetchPredictionsFeed", () => {
     });
     vi.stubGlobal("fetch", fetchMock);
 
-    const result = await fetchPredictionsFeed({ market: "classic", isoDate: "2026-12-16" });
+    const result = await fetchPredictionsFeed({
+      market: "classic",
+      isoDate: "2026-12-16",
+    });
 
     expect(result).toEqual({ data: [], source: "api" });
     expect(fetchMock).toHaveBeenCalledTimes(1);
@@ -103,7 +106,10 @@ describe("fetchPredictionsFeed", () => {
 
     expect(result.source).toBe("supabase-edge");
     expect(result.data).toHaveLength(1);
-    const [edgeUrl, edgeInit] = fetchMock.mock.calls[1] as unknown as [string, RequestInit];
+    const [edgeUrl, edgeInit] = fetchMock.mock.calls[1] as unknown as [
+      string,
+      RequestInit,
+    ];
     expect(String(edgeUrl)).toContain("service=predictions");
     const headers = edgeInit.headers as Record<string, string>;
     expect(headers.Authorization).toMatch(/^Bearer eyJ/);
@@ -216,6 +222,7 @@ describe("fetchPredictionsFeed", () => {
               prediction_type: "Over 2.5 Goals",
               odd_value: 2.1,
               status: "win",
+              access_level: "free",
               created_at: "2026-06-15T15:11:18Z",
             },
           ],
@@ -247,12 +254,14 @@ describe("fetchResultsFeed", () => {
                 prediction_type: "Over 2.5 Goals",
                 odd_value: 2.1,
                 status: "win",
+                access_level: "free",
               },
               {
                 fixture_name: "Lakers vs Warriors",
                 prediction_type: "Home Win",
                 odd_value: 1.85,
                 status: "pending",
+                access_level: "free",
               },
             ],
           };
@@ -296,8 +305,14 @@ describe("fetchLiveMatchesFeed and fetchNewsFeed", () => {
     const matches = await fetchLiveMatchesFeed();
     expect(matches).toHaveLength(1);
     expect(matches[0].homeTeam.name).toBe("Arsenal");
-    expect(matches[0].status).toEqual({ description: "67'", type: "inprogress" });
-    const liveCall = fetchMock.mock.calls[1] as unknown as [string, RequestInit];
+    expect(matches[0].status).toEqual({
+      description: "67'",
+      type: "inprogress",
+    });
+    const liveCall = fetchMock.mock.calls[1] as unknown as [
+      string,
+      RequestInit,
+    ];
     const headers = liveCall[1].headers as Record<string, string>;
     expect(headers.Authorization).toBeUndefined();
     expect(headers.apikey).toBeUndefined();

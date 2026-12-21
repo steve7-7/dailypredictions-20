@@ -22,6 +22,7 @@ export function Breadcrumb() {
     "/": "Home",
     "/sports-prediction": "Sports Prediction",
     "/stats": "Stats",
+    "/methodology": "Methodology",
     "/past-predictions": "History",
     "/previous-results": "Results",
     "/live": "Live Matches",
@@ -84,30 +85,51 @@ export function Breadcrumb() {
   }
 
   return (
-    <nav className="mb-6 flex items-center gap-2 text-sm">
+    <nav
+      aria-label="Breadcrumb"
+      className="mb-6 flex min-w-0 max-w-full items-center gap-1.5 overflow-hidden text-sm sm:gap-2"
+    >
       <Link
         to="/"
-        className="flex items-center gap-1 text-slate-400 hover:text-emerald-300 transition-colors"
+        className="flex shrink-0 items-center gap-1 text-xs text-slate-400 transition-colors hover:text-emerald-300 sm:text-sm"
       >
-        <Home className="w-4 h-4" />
-        <span>Home</span>
+        <Home className="h-4 w-4 shrink-0" aria-hidden="true" />
+        <span className="hidden whitespace-nowrap text-xs min-[360px]:inline sm:text-sm">
+          Home
+        </span>
       </Link>
 
-      {breadcrumbs.slice(1).map((item, index) => (
-        <div key={item.path} className="flex items-center gap-2">
-          <ChevronRight className="w-4 h-4 text-slate-600" />
-          {index === breadcrumbs.length - 2 ? (
-            <span className="text-emerald-300 font-semibold">{item.label}</span>
-          ) : (
-            <Link
-              to={item.path}
-              className="text-slate-400 hover:text-emerald-300 transition-colors"
-            >
-              {item.label}
-            </Link>
-          )}
-        </div>
-      ))}
+      {breadcrumbs.slice(1).map((item, index) => {
+        const current = index === breadcrumbs.length - 2;
+        return (
+          <div
+            key={item.path}
+            className={`flex items-center gap-1.5 sm:gap-2 ${
+              current ? "min-w-0 flex-1" : "shrink-0"
+            }`}
+          >
+            <ChevronRight
+              className="h-4 w-4 shrink-0 text-slate-600"
+              aria-hidden="true"
+            />
+            {current ? (
+              <span
+                title={item.label}
+                className="min-w-0 truncate text-xs font-semibold text-emerald-300 sm:text-sm"
+              >
+                {item.label}
+              </span>
+            ) : (
+              <Link
+                to={item.path}
+                className="whitespace-nowrap text-xs text-slate-400 transition-colors hover:text-emerald-300 sm:text-sm"
+              >
+                {item.label}
+              </Link>
+            )}
+          </div>
+        );
+      })}
     </nav>
   );
 }

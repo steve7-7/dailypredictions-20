@@ -45,7 +45,7 @@ describe("splitFixture", () => {
 });
 
 describe("mapSupabaseRow", () => {
-  it("maps a settled win onto the history page shape", () => {
+  it("maps a settled win without inventing a score or fair price", () => {
     const match = mapSupabaseRow(baseRow);
 
     expect(match.match_dat).toBe("2026-06-15T00:00:00.000Z");
@@ -53,12 +53,14 @@ describe("mapSupabaseRow", () => {
     expect(match.away_team).toBe("Arsenal");
     expect(match.tip).toBe("Over 2.5 Goals");
     expect(match.tip_odd).toBe(2.1);
-    expect(match.fair_odd).toBe(2.1); // no fair price in source → neutral edge
-    expect(match.result).toBe("WIN");
+    expect(match.fair_odd).toBeNull();
+    expect(match.result).toBe("");
     expect(match.tip_successful).toBe(true);
-    expect(match.tip_profit).toBeCloseTo(1.1); // +(odd − 1)
+    expect(match.tip_profit).toBeCloseTo(1.1);
+    expect(match.stake_units).toBe(1);
+    expect(match.status).toBe("won");
+    expect(match.date_kind).toBe("recorded");
     expect(match.pending).toBe(false);
-    // Fields the table does not carry stay empty for page fallbacks.
     expect(match.sport).toBe("");
     expect(match.country).toBe("");
     expect(match.league).toBe("");
@@ -67,22 +69,26 @@ describe("mapSupabaseRow", () => {
   it("maps a loss to an unsuccessful tip with −1 unit", () => {
     const match = mapSupabaseRow({ ...baseRow, status: "loss" });
 
-    expect(match.result).toBe("LOSS");
+    expect(match.result).toBe("");
     expect(match.tip_successful).toBe(false);
     expect(match.tip_profit).toBe(-1);
+    expect(match.stake_units).toBe(1);
+    expect(match.status).toBe("lost");
     expect(match.pending).toBe(false);
   });
 
-  it("marks pending rows as unsettled with zero profit", () => {
+  it("marks pending rows as unsettled with unavailable profit", () => {
     const match = mapSupabaseRow({ ...baseRow, status: "pending" });
 
-    expect(match.result).toBe("PENDING");
-    expect(match.tip_successful).toBe(false);
-    expect(match.tip_profit).toBe(0);
+    expect(match.result).toBe("");
+    expect(match.tip_successful).toBeNull();
+    expect(match.tip_profit).toBeNull();
+    expect(match.stake_units).toBeNull();
+    expect(match.status).toBe("pending");
     expect(match.pending).toBe(true);
   });
 
-  it("coerces string odds and tolerates a missing status", () => {
+  it("coerces string odds and leaves a missing status unknown", () => {
     const match = mapSupabaseRow({
       ...baseRow,
       odd_value: "1.65",
@@ -91,8 +97,30 @@ describe("mapSupabaseRow", () => {
 
     expect(match.tip_odd).toBe(1.65);
     expect(match.result).toBe("");
-    expect(match.tip_successful).toBe(false);
+    expect(match.tip_successful).toBeNull();
+    expect(match.status).toBe("unknown");
     expect(match.pending).toBe(false);
+  });
+
+  it("does not turn invalid winning odds into a negative profit", () => {
+    const match = mapSupabaseRow({ ...baseRow, odd_value: "not-a-price" });
+    expect(match.tip_odd).toBeNull();
+    expect(match.tip_profit).toBeNull();
+    expect(match.stake_units).toBe(1);
+  });
+
+  it("keeps void rows outside the settled staking sample", () => {
+    const match = mapSupabaseRow({ ...baseRow, status: "void" });
+    expect(match.status).toBe("void");
+    expect(match.tip_successful).toBeNull();
+    expect(match.tip_profit).toBe(0);
+    expect(match.stake_units).toBe(0);
+  });
+
+  it("leaves a missing source timestamp unavailable", () => {
+    const match = mapSupabaseRow({ ...baseRow, created_at: null });
+    expect(match.match_dat).toBe("");
+    expect(match.date_kind).toBe("unavailable");
   });
 });
 
@@ -113,6 +141,7 @@ describe("fetchSupabaseHistory", () => {
     expect(String(url)).toContain(
       "https://vgofxfjbcaplgrhodxmn.supabase.co/rest/v1/predictions",
     );
+    expect(String(url)).toContain("access_level=eq.free");
     expect(String(url)).toContain("order=created_at.desc");
     const headers = init.headers as Record<string, string>;
     expect(headers.apikey).toBeTruthy();
@@ -121,6 +150,22 @@ describe("fetchSupabaseHistory", () => {
     expect(rows).toHaveLength(1);
     expect(rows[0].home_team).toBe("Man City");
     expect(rows[0].tip_successful).toBe(true);
+  });
+
+  it("rejects premium or malformed rows even if the free filter is ignored", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValue({
+        ok: true,
+        status: 200,
+        statusText: "OK",
+        json: async () => [{ ...baseRow, access_level: "premium" }],
+      }),
+    );
+
+    await expect(fetchSupabaseHistory()).rejects.toThrow(
+      "not explicitly marked free",
+    );
   });
 
   it("throws on a non-2xx response so callers can fall back", async () => {
@@ -150,9 +195,7 @@ describe("fetchSupabaseHistory", () => {
       }),
     );
 
-    await expect(fetchSupabaseHistory()).rejects.toThrow(
-      "unexpected payload",
-    );
+    await expect(fetchSupabaseHistory()).rejects.toThrow("unexpected payload");
   });
 
   it("uses VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY when set (and omits Bearer for publishable keys)", async () => {
@@ -185,7 +228,8 @@ describe("fetchSupabaseHistory", () => {
         ok: false,
         status: 401,
         statusText: "Unauthorized",
-        text: async () => JSON.stringify({ message: "Legacy API keys are disabled" }),
+        text: async () =>
+          JSON.stringify({ message: "Legacy API keys are disabled" }),
       }),
     );
 

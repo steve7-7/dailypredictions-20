@@ -25,6 +25,7 @@ const ROUTES = [
   "/",
   "/previous-results",
   "/stats",
+  "/methodology",
   "/past-predictions",
   "/live",
   "/accumulators",

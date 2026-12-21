@@ -13,7 +13,7 @@ export function Layout({ children }: LayoutProps) {
     <SidebarProvider>
       {/* Flex row so the sidebar's in-flow spacer sits beside <main> instead of
           pushing all page content below a full-viewport-height block. */}
-      <div className="flex min-h-screen bg-[#070d18] text-slate-100">
+      <div className="flex min-h-screen min-w-0 flex-1 bg-[#070d18] text-slate-100">
         <Sidebar />
         <main className="min-h-screen min-w-0 flex-1 overflow-x-hidden">
           <header className="sticky top-0 z-30 border-b border-slate-800/80 bg-[#070d18]/90 backdrop-blur-xl">

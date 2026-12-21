@@ -11,6 +11,10 @@ import {
 } from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import type { Prediction } from "@/components/predictions/PredictionCard";
+import {
+  predictionLiveDetailPath,
+  savePredictionSnapshot,
+} from "@/lib/prediction";
 import { clearEspnDirectCaches } from "@/services/espnDirect";
 import { clearPrerenderedMatchManifestCache } from "@/hooks/usePrerenderedMatches";
 import type { EspnOddsRow } from "@shared/espnOdds";
@@ -20,6 +24,7 @@ const { default: SportsPrediction } = await import("./SportsPrediction");
 
 const SAMPLE_ESPN_SUMMARY = {
   header: {
+    id: "401910117",
     league: {
       name: "National Basketball Association",
       logos: [{ href: "https://a.espncdn.com/nba.png" }],
@@ -372,7 +377,117 @@ describe("PredictionDetail (/sports-prediction/:id)", () => {
     ).toBeTruthy();
   });
 
-  it("does not treat router state as proof when the manifest omits the ID", async () => {
+  it("uses matching router state for a live card omitted from the manifest", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (url: string) =>
+        String(url) === "/match-manifest.json"
+          ? manifestResponse([])
+          : new Response("not found", { status: 404 }),
+      ),
+    );
+    render(
+      <MemoryRouter
+        initialEntries={[
+          {
+            pathname: "/sports-prediction/401910117",
+            state: { prediction: STATE_PREDICTION },
+          },
+        ]}
+      >
+        <Routes>
+          <Route path="/sports-prediction/:id" element={<PredictionDetail />} />
+        </Routes>
+      </MemoryRouter>,
+    );
+
+    await waitFor(() =>
+      expect(
+        screen.getByRole("heading", {
+          name: "Boston Celtics vs Washington Wizards",
+        }),
+      ).toBeTruthy(),
+    );
+    expect(
+      screen.queryByRole("heading", { name: "Match not found" }),
+    ).toBeNull();
+    expect(
+      document.querySelector('meta[name="robots"]')?.getAttribute("content"),
+    ).toBe("noindex, nofollow");
+    expect(document.querySelector('link[rel="canonical"]')).toBeNull();
+  });
+
+  it("uses the saved card record when a live details page is reloaded", async () => {
+    savePredictionSnapshot(STATE_PREDICTION);
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (url: string) =>
+        String(url) === "/match-manifest.json"
+          ? manifestResponse([])
+          : new Response("not found", { status: 404 }),
+      ),
+    );
+    render(
+      <MemoryRouter initialEntries={["/sports-prediction/401910117"]}>
+        <Routes>
+          <Route path="/sports-prediction/:id" element={<PredictionDetail />} />
+        </Routes>
+      </MemoryRouter>,
+    );
+
+    await waitFor(() =>
+      expect(
+        screen.getByRole("heading", {
+          name: "Boston Celtics vs Washington Wizards",
+        }),
+      ).toBeTruthy(),
+    );
+  });
+
+  it("cold-loads a league-qualified shared URL from a verified ESPN summary", async () => {
+    const fetchMock = vi.fn(async (url: string) => {
+      const href = String(url);
+      if (href === "/match-manifest.json") return manifestResponse([]);
+      if (href.startsWith("/api/matches/summary")) {
+        return new Response(
+          JSON.stringify({
+            ...SAMPLE_ESPN_SUMMARY,
+            header: { ...SAMPLE_ESPN_SUMMARY.header, id: "401910117" },
+          }),
+          { headers: { "content-type": "application/json" } },
+        );
+      }
+      return new Response("not found", { status: 404 });
+    });
+    vi.stubGlobal("fetch", fetchMock);
+    render(
+      <MemoryRouter
+        initialEntries={[
+          "/sports-prediction/401910117?league=basketball%2Fnba",
+        ]}
+      >
+        <Routes>
+          <Route path="/sports-prediction/:id" element={<PredictionDetail />} />
+        </Routes>
+      </MemoryRouter>,
+    );
+
+    await waitFor(() =>
+      expect(
+        screen.getByRole("heading", {
+          name: "Boston Celtics vs Washington Wizards",
+        }),
+      ).toBeTruthy(),
+    );
+    expect(screen.getAllByText("1.18").length).toBeGreaterThanOrEqual(1);
+    expect(
+      fetchMock.mock.calls.some((call) =>
+        String(call[0]).startsWith("/api/matches/summary"),
+      ),
+    ).toBe(true);
+  });
+
+  it("rejects router state whose ID does not match the requested route", async () => {
     vi.stubGlobal(
       "fetch",
       vi.fn(async () => manifestResponse([])),
@@ -381,7 +496,7 @@ describe("PredictionDetail (/sports-prediction/:id)", () => {
       <MemoryRouter
         initialEntries={[
           {
-            pathname: "/sports-prediction/401910117",
+            pathname: "/sports-prediction/999999",
             state: { prediction: STATE_PREDICTION },
           },
         ]}
@@ -404,7 +519,109 @@ describe("PredictionDetail (/sports-prediction/:id)", () => {
     ).toBeNull();
   });
 
-  it("navigates from SportsPrediction card to /sports-prediction/:id", async () => {
+  it("fails closed when a cold shared URL cannot be verified", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (url: string) =>
+        String(url) === "/match-manifest.json"
+          ? manifestResponse([])
+          : new Response("not found", { status: 404 }),
+      ),
+    );
+    render(
+      <MemoryRouter
+        initialEntries={["/sports-prediction/999999?league=basketball%2Fnba"]}
+      >
+        <Routes>
+          <Route path="/sports-prediction/:id" element={<PredictionDetail />} />
+        </Routes>
+      </MemoryRouter>,
+    );
+
+    await waitFor(() =>
+      expect(
+        screen.getByRole("heading", { name: "Match not found" }),
+      ).toBeTruthy(),
+    );
+    expect(
+      screen.getByText(/could not verify this match with ESPN/i),
+    ).toBeTruthy();
+    expect(
+      screen.queryByRole("heading", {
+        name: "Boston Celtics vs Washington Wizards",
+      }),
+    ).toBeNull();
+  });
+
+  it("rejects a matching-ID snapshot that lacks canonical match proof", async () => {
+    savePredictionSnapshot({ ...STATE_PREDICTION, leaguePath: undefined });
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => manifestResponse([])),
+    );
+    render(
+      <MemoryRouter initialEntries={["/sports-prediction/401910117"]}>
+        <Routes>
+          <Route path="/sports-prediction/:id" element={<PredictionDetail />} />
+        </Routes>
+      </MemoryRouter>,
+    );
+
+    expect(
+      await screen.findByRole("heading", { name: "Match not found" }),
+    ).toBeTruthy();
+    expect(
+      screen.queryByRole("heading", {
+        name: "Boston Celtics vs Washington Wizards",
+      }),
+    ).toBeNull();
+  });
+
+  it("shares a live detail page with its league-qualified cold-load URL", async () => {
+    const share = vi.fn().mockResolvedValue(undefined);
+    vi.stubGlobal("navigator", { ...window.navigator, share });
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (url: string) =>
+        String(url) === "/match-manifest.json"
+          ? manifestResponse([])
+          : new Response("not found", { status: 404 }),
+      ),
+    );
+    render(
+      <MemoryRouter
+        initialEntries={[
+          {
+            pathname: "/sports-prediction/401910117",
+            state: { prediction: STATE_PREDICTION },
+          },
+        ]}
+      >
+        <Routes>
+          <Route path="/sports-prediction/:id" element={<PredictionDetail />} />
+        </Routes>
+      </MemoryRouter>,
+    );
+
+    expect(
+      await screen.findByRole("heading", {
+        name: "Boston Celtics vs Washington Wizards",
+      }),
+    ).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Share match" }));
+    await waitFor(() =>
+      expect(share).toHaveBeenCalledWith({
+        title: expect.any(String),
+        text: expect.any(String),
+        url: new URL(
+          predictionLiveDetailPath(STATE_PREDICTION),
+          window.location.origin,
+        ).toString(),
+      }),
+    );
+  });
+
+  it("navigates from a live SportsPrediction card omitted from the manifest", async () => {
     // The board reads ESPN pre-match odds, so `/api/matches/odds` is the
     // seam; `/api/matches/summary` still enriches the detail page.
     const boardRow: EspnOddsRow = {
@@ -439,7 +656,7 @@ describe("PredictionDetail (/sports-prediction/:id)", () => {
       "fetch",
       vi.fn(async (url: string) => {
         if (String(url) === "/match-manifest.json") {
-          return manifestResponse([STATE_PREDICTION]);
+          return manifestResponse([]);
         }
         if (String(url).startsWith("/api/matches/odds")) {
           return new Response(

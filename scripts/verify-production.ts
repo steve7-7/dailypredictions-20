@@ -17,6 +17,8 @@ import {
   leagueHubPath,
   matchPreviewPath,
 } from "../shared/editorial";
+import { verifyHistoryBrowser } from "./lib/verifyHistoryBrowser";
+import { verifyPredictionDetailsBrowser } from "./lib/verifyPredictionDetailsBrowser";
 
 const rootDir = path.resolve(
   path.dirname(fileURLToPath(import.meta.url)),
@@ -143,6 +145,45 @@ async function main() {
       about.body.includes("Sports insight built to be clear"),
       "/about/ lacks prerendered content",
     );
+
+    const recordRoutes = [
+      "/stats",
+      "/past-predictions",
+      "/previous-results",
+      "/methodology",
+    ];
+    for (const routePath of recordRoutes) {
+      const requestPath = `${routePath}/`;
+      const page = await request(requestPath);
+      assert(
+        page.response.status === 200,
+        `${requestPath} returned ${page.response.status}`,
+      );
+      assert(
+        page.body.includes('data-prerendered="true"'),
+        `${requestPath} is not prerendered`,
+      );
+      const doc = new JSDOM(page.body).window.document;
+      assert(
+        (doc.querySelector("#root h1")?.textContent ?? "").trim().length > 5,
+        `${requestPath} has no substantive H1`,
+      );
+      if (routePath !== "/methodology") {
+        assert(
+          doc.querySelector('a[href="/methodology"]'),
+          `${requestPath} does not link to its methodology`,
+        );
+      }
+      if (routePath === "/methodology") {
+        const text = doc.getElementById("root")?.textContent ?? "";
+        assert(
+          text.includes("Win-rate formula") &&
+            text.includes("Current record limitations") &&
+            text.includes("not claimed as already completed"),
+          "Methodology omitted its formulas or explicit limitations",
+        );
+      }
+    }
 
     const board = await request("/sports-prediction/");
     assert(
@@ -324,8 +365,15 @@ async function main() {
     );
     assert((await image.arrayBuffer()).byteLength > 1_000, "OG image is empty");
 
+    const origin = `http://127.0.0.1:${port}`;
+    const historyScenarios = await verifyHistoryBrowser(origin);
+    const predictionDetailScenarios = await verifyPredictionDetailsBrowser(
+      origin,
+      manifest,
+    );
+    const browserScenarios = historyScenarios + predictionDetailScenarios;
     console.log(
-      `Production smoke test passed for static, ${editorialRoutes.length} editorial, ${generated ? "generated-match" : "empty-manifest"}, unknown-match/hub, 404, API and image responses.`,
+      `Production smoke test passed for static, ${editorialRoutes.length} editorial, ${generated ? "generated-match" : "empty-manifest"}, unknown-match/hub, 404, API and image responses, plus ${browserScenarios} compiled-app Chromium scenarios (${historyScenarios} history, ${predictionDetailScenarios} prediction-details).`,
     );
   } finally {
     await stop(child);

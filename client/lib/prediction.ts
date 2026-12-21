@@ -1,6 +1,7 @@
 export {
   predictionCanonicalUrl,
   predictionDetailPath,
+  predictionLiveDetailPath,
 } from "@shared/seoRoutes";
 import { PRERENDERED_PREDICTION_ID } from "@shared/matchManifest";
 

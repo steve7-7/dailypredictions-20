@@ -9,11 +9,7 @@ import {
   clearPrerenderedMatchManifestCache,
   usePrerenderedMatches,
 } from "@/hooks/usePrerenderedMatches";
-import {
-  readPredictionSnapshot,
-  savePredictionSnapshot,
-  type Prediction,
-} from "@/lib/prediction";
+import { readPredictionSnapshot, type Prediction } from "@/lib/prediction";
 
 const PREDICTION: Prediction = {
   id: 44,
@@ -66,7 +62,7 @@ afterEach(() => {
 });
 
 describe("PredictionDetailLink", () => {
-  it("links only to the clean generated path and saves the clicked real match", async () => {
+  it("uses the clean generated path and saves the clicked real match", async () => {
     const fetchMock = vi.fn(async () => manifest([PREDICTION]));
     vi.stubGlobal("fetch", fetchMock);
     render(
@@ -98,8 +94,7 @@ describe("PredictionDetailLink", () => {
     expect(readPredictionSnapshot("44")?.home_team).toBe("Arsenal");
   });
 
-  it("does not link an ungenerated ID even when session storage has it", async () => {
-    savePredictionSnapshot(PREDICTION);
+  it("links a live ID omitted from the manifest with its cold-load league query", async () => {
     vi.stubGlobal(
       "fetch",
       vi.fn(async () => manifest([])),
@@ -114,9 +109,12 @@ describe("PredictionDetailLink", () => {
     );
 
     expect(await screen.findByText("ready")).toBeTruthy();
-    expect(
-      screen.queryByRole("link", { name: "View match details" }),
-    ).toBeNull();
+    const link = screen.getByRole("link", { name: "View match details" });
+    expect(link.getAttribute("href")).toBe(
+      "/sports-prediction/44/?league=soccer%2Feng.1",
+    );
+    fireEvent.click(link);
+    expect(readPredictionSnapshot("44")?.home_team).toBe("Arsenal");
   });
 
   it("uses an embedded sitemap manifest immediately without fetching it again", async () => {
@@ -144,7 +142,7 @@ describe("PredictionDetailLink", () => {
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
-  it("fails closed when the manifest cannot be loaded", async () => {
+  it("keeps the live card link when the static manifest is unavailable", async () => {
     vi.stubGlobal(
       "fetch",
       vi.fn(async () => new Response("missing", { status: 404 })),
@@ -159,8 +157,41 @@ describe("PredictionDetailLink", () => {
     );
 
     expect(await screen.findByText("unavailable")).toBeTruthy();
-    expect(
-      screen.queryByRole("link", { name: "View match details" }),
-    ).toBeNull();
+    const link = screen.getByRole("link", { name: "View match details" });
+    expect(link.getAttribute("href")).toBe(
+      "/sports-prediction/44/?league=soccer%2Feng.1",
+    );
+    fireEvent.click(link);
+    expect(readPredictionSnapshot("44")?.away_team).toBe("Chelsea");
+  });
+
+  it("does not create details URLs for malformed or unverifiable records", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => manifest([])),
+    );
+    const invalidRecords: Prediction[] = [
+      { ...PREDICTION, id: -1 },
+      { ...PREDICTION, leaguePath: undefined },
+      { ...PREDICTION, odds: { X: 3.4 } },
+      { ...PREDICTION, away_team: "Arsenal" },
+      {
+        ...PREDICTION,
+        id: 100_001,
+        leaguePath: undefined,
+        competition_cluster: "Supabase",
+      },
+    ];
+    render(
+      <MemoryRouter>
+        {invalidRecords.map((prediction, index) => (
+          <PredictionDetailLink key={index} prediction={prediction}>
+            Invalid match {index}
+          </PredictionDetailLink>
+        ))}
+      </MemoryRouter>,
+    );
+
+    expect(screen.queryAllByRole("link")).toHaveLength(0);
   });
 });

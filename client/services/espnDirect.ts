@@ -11,6 +11,7 @@
  */
 
 import type { Prediction } from "@/lib/prediction";
+import { eligibleMatchPrediction } from "@/lib/predictionEligibility";
 import {
   ESPN_SCOREBOARD_BASE,
   LEAGUE_KEY_TO_ESPN_PATH,
@@ -608,7 +609,6 @@ export function espnOddsRowToPrediction(
   row: EspnOddsRow,
   fetchedAt: string,
   market?: string,
-  index = 0,
 ): Prediction {
   const odds: Record<string, number> = {};
   if (isValidDecimalOdd(row.odds.home)) odds["1"] = row.odds.home;
@@ -645,16 +645,18 @@ export function espnOddsRowToPrediction(
       pick = row.odds.over <= row.odds.under ? overKey : underKey;
     } else if (row.odds.over_under != null) {
       pick = `O/U ${row.odds.over_under}`;
-    } else {
-      pick = "1";
     }
   }
 
   const parsedId = Number(row.event_id);
-  const id =
-    Number.isSafeInteger(parsedId) && parsedId > 0
-      ? parsedId
-      : stableId(`odds:${row.event_id}`, 200_000 + index + 1);
+  if (
+    !Number.isSafeInteger(parsedId) ||
+    parsedId <= 0 ||
+    String(parsedId) !== row.event_id
+  ) {
+    throw new Error("A canonical numeric ESPN event ID is required");
+  }
+  const id = parsedId;
 
   return {
     id,
@@ -691,10 +693,15 @@ export function espnOddsToPredictions(
   payload: EspnOddsPayload,
   market?: string,
 ): Prediction[] {
-  const fetchedAt = payload.fetchedAt || new Date().toISOString();
-  return payload.matches.map((row, index) =>
-    espnOddsRowToPrediction(row, fetchedAt, market, index),
-  );
+  return payload.matches.flatMap((row) => {
+    const prediction = eligibleMatchPrediction(
+      row,
+      payload.fetchedAt,
+      (candidate, fetchedAt) =>
+        espnOddsRowToPrediction(candidate, fetchedAt, market),
+    );
+    return prediction ? [prediction] : [];
+  });
 }
 
 // ── Basketball scoreboards ──────────────────────────────────────────────────
@@ -1068,6 +1075,9 @@ function normalizeEventSummary(
   const header = isRecord(raw.header) ? raw.header : {};
   const league = isRecord(header.league) ? header.league : {};
   const comp = asArray(header.competitions).find(isRecord);
+  const responseEventId =
+    asText(raw.id) || asText(comp?.id) || asText(header.id);
+  if (responseEventId !== eventId) return null;
   const competitors = comp ? asArray(comp.competitors).filter(isRecord) : [];
   if (competitors.length < 2) return null;
 
@@ -1184,6 +1194,15 @@ function normalizeEventSummary(
     typeof gameInfo.attendance === "number" && Number.isFinite(gameInfo.attendance) && gameInfo.attendance > 0
       ? gameInfo.attendance
       : undefined;
+  const homeTeam = sideName(home);
+  const awayTeam = sideName(away);
+  if (
+    !homeTeam ||
+    !awayTeam ||
+    homeTeam.toLocaleLowerCase() === awayTeam.toLocaleLowerCase()
+  ) {
+    return null;
+  }
 
   return {
     eventId,
@@ -1194,8 +1213,8 @@ function normalizeEventSummary(
     kickoff: comp ? asText(comp.date) || null : null,
     statusState,
     statusDetail,
-    homeTeam: sideName(home) || "Home",
-    awayTeam: sideName(away) || "Away",
+    homeTeam,
+    awayTeam,
     homeLogo: sideLogo(home) ?? undefined,
     awayLogo: sideLogo(away) ?? undefined,
     homeRecord: summaryTeamRecord(home),
@@ -1316,7 +1335,14 @@ export function espnSummaryToPrediction(summary: EspnEventSummary): Prediction {
     odds: summary.odds,
     is_premium: false,
   };
-  const pred = espnOddsRowToPrediction(row, summary.fetchedAt);
+  const pred = eligibleMatchPrediction(
+    row,
+    summary.fetchedAt,
+    espnOddsRowToPrediction,
+  );
+  if (!pred) {
+    throw new Error("ESPN summary has incomplete match or market data");
+  }
   const isFinished = summary.statusState === "post";
   const result =
     isFinished && summary.homeScore != null && summary.awayScore != null

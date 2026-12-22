@@ -145,7 +145,7 @@ export default function Index() {
     description:
       "Explore free daily football predictions, match analysis, live fixtures and historical results across competitions worldwide.",
     keywords:
-      "football predictions, today's predictions, free predictions, today's fixtures, live matches, today football predictions, daily tips, football odds, match analysis, sports betting tips today",
+      "football predictions, today's predictions, free predictions, today's fixtures, live matches, today football predictions, daily tips, football odds, match analysis, sports betting tips today, today's tips, nba today, nfl today, nba score, premier league, nfl scores",
     canonicalUrl: "https://dailyfreepredictions.hyper.co.ke/",
     faqItems: FAQ_ITEMS,
   });
